@@ -3,7 +3,7 @@
 	"name": "ninidev20",
 	"compatibility_date": "2026-12-09",
 	"compatibility_flags": ["nodejs_als"],
-	"main": ".svelte-kit/cloudflare/_worker.js",
+	"main": "worker/index.ts",
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"
@@ -11,5 +11,8 @@
 	"routes": [{ "pattern": "ninidev20.dev", "custom_domain": true }],
 	"workers_dev": true,
 	"preview_urls": true,
-	"observability": { "enabled": true }
+	"observability": { "enabled": true },
+	// Cada 15 minutos: anuncia en Discord las entradas nuevas de la bitácora.
+	"triggers": { "crons": ["*/15 * * * *"] },
+	"kv_namespaces": [{ "binding": "BITACORA_DISCORD", "id": "549f0bbe1692467fa542ee58cacdbd43" }]
 }
