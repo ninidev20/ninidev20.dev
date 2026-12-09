@@ -1,0 +1,8 @@
+// Solo para @sveltejs/adapter-cloudflare: le dice dónde escribir el Worker de SvelteKit.
+// El despliegue real usa wrangler.jsonc, cuyo `main` (worker/index.ts) importa ese Worker
+// y le añade el cron de la bitácora. Si `main` apuntara a worker/index.ts aquí, el
+// adaptador lo sobrescribiría.
+{
+	"main": ".svelte-kit/cloudflare/_worker.js",
+	"assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" }
+}
