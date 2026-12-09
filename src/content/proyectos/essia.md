@@ -3,6 +3,7 @@ titulo: ESSIA
 resumen: Familia de herramientas creativas open source («La esencia de crear»), empezando por ESSIA Eidos para edición visual y prototipado web.
 estado: En obra
 repo: https://github.com/ninidev20/essia-site
+demo: https://essia.ninidev20.dev
 orden: 2
 ---
 
