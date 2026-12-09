@@ -1,14 +1,9 @@
 <script lang="ts">
-	import { discord, redes, repo } from '#lib/sitio.ts';
+	import Seo from '#lib/Seo.svelte';
+	import { discord, repo } from '#lib/sitio.ts';
 </script>
 
-<svelte:head>
-	<title>NiniDev20 · Laboratorio open source</title>
-	<meta
-		name="description"
-		content="NiniDev20 es la comunidad open source de Ricardo Sanjur: un laboratorio para experimentar, construir y compartir. La web está en obra; el Discord ya está abierto."
-	/>
-</svelte:head>
+<Seo titulo="NiniDev20 · Laboratorio open source" descripcion="NiniDev20 es la comunidad open source de Ricardo Sanjur: un laboratorio para experimentar, construir y compartir. La web está en obra; el Discord ya está abierto." />
 
 <main class="obra">
 	<div class="nini">
@@ -38,18 +33,10 @@
 	</div>
 </main>
 
-<footer>
-	<h2 class="solo-lectores">Redes de NiniDev20</h2>
-	<ul>
-		{#each redes as red (red.nombre)}
-			<li><a href={red.url} rel="me noopener">{red.nombre}</a></li>
-		{/each}
-	</ul>
-</footer>
 
 <style>
 	.obra {
-		min-height: calc(100dvh - 5rem);
+		min-height: calc(100dvh - 12rem);
 		max-width: 72rem;
 		margin: 0 auto;
 		padding: clamp(2rem, 6vw, 4rem) clamp(1.25rem, 5vw, 3rem);
@@ -132,58 +119,5 @@
 		margin-top: 0.5rem;
 	}
 
-	.boton {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 3rem;
-		padding: 0.75rem 1.4rem;
-		border-radius: 999px;
-		border: 1px solid var(--borde);
-		background: var(--superficie);
-		color: var(--texto);
-		font-weight: 600;
-		text-decoration: none;
-	}
 
-	.boton:hover {
-		border-color: var(--violeta-claro);
-		color: var(--texto);
-	}
-
-	.boton.principal {
-		background: var(--violeta);
-		border-color: var(--violeta);
-	}
-
-	.boton.principal:hover {
-		background: #7c4ef0;
-	}
-
-	footer {
-		padding: 1.5rem clamp(1.25rem, 5vw, 3rem) 2rem;
-		border-top: 1px solid var(--borde);
-	}
-
-	footer ul {
-		list-style: none;
-		margin: 0 auto;
-		padding: 0;
-		max-width: 72rem;
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.5rem 1.25rem;
-	}
-
-	footer a {
-		display: inline-block;
-		padding: 0.5rem 0.25rem;
-		color: var(--texto-tenue);
-		text-decoration: none;
-	}
-
-	footer a:hover {
-		color: var(--texto);
-	}
 </style>

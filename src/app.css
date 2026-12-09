@@ -68,3 +68,70 @@ a:hover {
 	white-space: nowrap;
 	border: 0;
 }
+
+/* Páginas interiores */
+.pagina {
+	max-width: 46rem;
+	margin: 0 auto;
+	padding: clamp(1.5rem, 5vw, 3rem) clamp(1.25rem, 5vw, 3rem) 2rem;
+}
+
+.pagina h1 {
+	margin: 0 0 1rem;
+	font-family: var(--fuente-titulo);
+	font-size: clamp(2rem, 7vw, 3rem);
+	line-height: 1.08;
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+}
+
+.pagina h2 {
+	margin: 2.5rem 0 0.75rem;
+	font-family: var(--fuente-titulo);
+	font-size: clamp(1.35rem, 4.5vw, 1.75rem);
+	line-height: 1.2;
+}
+
+.pagina p {
+	color: var(--texto-suave);
+	margin: 0 0 1.1rem;
+}
+
+.pagina .entrada {
+	font-size: clamp(1.1rem, 3vw, 1.25rem);
+}
+
+.consola {
+	font-family: var(--fuente-codigo);
+	color: var(--violeta-claro);
+	font-size: 0.95rem;
+	margin: 0 0 0.75rem;
+}
+
+.boton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 3rem;
+	padding: 0.75rem 1.4rem;
+	border-radius: 999px;
+	border: 1px solid var(--borde);
+	background: var(--superficie);
+	color: var(--texto);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.boton:hover {
+	border-color: var(--violeta-claro);
+	color: var(--texto);
+}
+
+.boton.principal {
+	background: var(--violeta);
+	border-color: var(--violeta);
+}
+
+.boton.principal:hover {
+	background: #7c4ef0;
+}
