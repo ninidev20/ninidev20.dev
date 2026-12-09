@@ -10,6 +10,7 @@
 
 	const secciones = [
 		{ href: '/proyectos', texto: 'Proyectos' },
+		{ href: '/bitacora', texto: 'Bitácora' },
 		{ href: '/crea-con-nosotros', texto: 'Crea con nosotros' },
 		{ href: '/acerca', texto: 'Acerca de' }
 	];
@@ -26,7 +27,11 @@
 		<ul>
 			{#each secciones as s (s.href)}
 				<li>
-					<a href={s.href} aria-current={page.url.pathname === s.href ? 'page' : undefined}>
+					<a href={s.href} aria-current={page.url.pathname === s.href
+						? 'page'
+						: page.url.pathname.startsWith(s.href + '/')
+							? 'location'
+							: undefined}>
 						{s.texto}
 					</a>
 				</li>
@@ -110,11 +115,11 @@
 	}
 
 	nav a:hover,
-	nav a[aria-current='page'] {
+	nav a[aria-current] {
 		color: var(--texto);
 	}
 
-	nav a[aria-current='page'] {
+	nav a[aria-current] {
 		text-decoration: underline;
 		text-decoration-color: var(--violeta);
 		text-decoration-thickness: 2px;
