@@ -29,8 +29,12 @@ describe('aProyecto', () => {
 });
 
 describe('proyectos del sitio', () => {
-	it('en el lanzamiento solo está esta web, en obra', () => {
-		expect(proyectos.map((p) => [p.slug, p.estado])).toEqual([['ninidev20-dev', 'En obra']]);
+	it('incluye los proyectos públicos en obra en orden', () => {
+		expect(proyectos.map((p) => [p.slug, p.estado])).toEqual([
+			['ninidev20-dev', 'En obra'],
+			['essia', 'En obra']
+		]);
 		expect(proyectos[0].repo).toBe('https://github.com/ninidev20/ninidev20.dev');
+		expect(proyectos[1].repo).toBe('https://github.com/ninidev20/essia-site');
 	});
 });
