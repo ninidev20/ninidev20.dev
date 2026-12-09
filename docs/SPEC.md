@@ -75,7 +75,7 @@ El scroll cuenta el Acerca de. Cada escena es una sección a pantalla completa (
 
 - La animación debe ser **lo más fiel posible al logo actual** (`static/brand/nini.png`, 1254×1254). Nini no puede convertirse en otro personaje.
 - **Primer entregable:** un **SVG de Nini por capas** con ids estables: cuerpo/casco, visor, ojo izquierdo, ojo derecho, auricular, cresta, anillo orbital, destello y píxeles. Se valida superponiéndolo al PNG a varios tamaños hasta que coincidan. Este SVG se reutilizará para el avatar de VTuber, los stickers de Discord, etc.
-- Paleta: violeta `#8B5CF6` (con matices de `#A78BFA` a `#C084FC`), negro casi puro (`#0A0612`) y blanco.
+- Paleta (medida en el logo real, 2026-12-09): negro `#050110` (fondo y contornos), violetas saturados de `#7020F6` (profundo) a `#D865FB` (brillante, rosado) y blancos con un toque lavanda. La web usa estos colores, no aproximaciones; cualquier texto sobre violeta debe seguir pasando contraste AA.
 
 ## 8. Enlaces
 
