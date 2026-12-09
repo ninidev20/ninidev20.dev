@@ -3,22 +3,22 @@
 	"version": "0.0.1",
 	"private": true,
 	"type": "module",
-	"packageManager": "bun",
+	"packageManager": "bun@1.4.4",
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
 		"dev": "vite dev",
-		"build": "npm run clean && wrangler types --check && vite build",
+		"build": "bun run clean && wrangler types --check && vite build",
 		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
 		"prepare": "svelte-kit sync || echo ''",
-		"check": "npm run clean && wrangler types --check && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "bun run clean && wrangler types --check && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"gen": "npm run clean && wrangler types",
+		"gen": "bun run clean && wrangler types",
 		"test:unit": "vitest",
-		"test": "npm run test:unit -- --run",
-		"clean": "node -e \"require('fs').rmSync('.svelte-kit/cloudflare',{recursive:true,force:true})\""
+		"test": "vitest run",
+		"clean": "bun -e \"require('fs').rmSync('.svelte-kit/cloudflare',{recursive:true,force:true})\""
 	},
 	"devDependencies": {
 		"@fontsource/jetbrains-mono": "^5.3.1",
