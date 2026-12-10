@@ -17,3 +17,7 @@ npm run build    # build para Cloudflare Workers
 ```
 
 Hecho con SvelteKit y TypeScript. Se despliega en Cloudflare Workers con Workers Builds: cada push a `main` publica la web.
+
+## Licencia
+
+El código está bajo licencia [MIT](LICENSE). El nombre y la marca NiniDev20 (logo e identidad visual) no están incluidos en esa licencia.
