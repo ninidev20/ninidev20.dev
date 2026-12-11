@@ -1,5 +1,8 @@
 /** Enlaces oficiales de NiniDev20 (spec, sección 8). */
 
+/** Dirección pública: las URL de SEO y de vista previa deben ser absolutas. */
+export const origen = 'https://ninidev20.dev';
+
 export const discord = 'https://discord.gg/rSGZqsykDk';
 
 export const repo = 'https://github.com/ninidev20/ninidev20.dev';
@@ -19,3 +22,26 @@ export const redes: Red[] = [
 	{ nombre: 'Reddit', url: 'https://www.reddit.com/user/NiniDev20/' },
 	{ nombre: 'LinkedIn', url: 'https://www.linkedin.com/in/ricardo-sanjur-345014455/' }
 ];
+
+/**
+ * Rutas de las páginas a partir de los archivos `+page.svelte`.
+ * Las rutas con parámetros (`[slug]`) y los grupos se ignoran: esas páginas se agregan aparte.
+ */
+export function rutasDePaginas(archivos: string[]): string[] {
+	return archivos
+		.map((a) =>
+			a
+				.replace(/^.*\/routes/, '')
+				.replace(/\/\+page\.svelte$/, '')
+				.replace(/\/\([^)]+\)/g, '')
+		)
+		.filter((r) => !r.includes('['))
+		.map((r) => r || '/')
+		.sort();
+}
+
+/** XML del sitemap para una lista de rutas. */
+export function sitemapXml(rutas: string[]): string {
+	const urls = rutas.map((r) => `\t<url><loc>${origen}${r}</loc></url>`).join('\n');
+	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
