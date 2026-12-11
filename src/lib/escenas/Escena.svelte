@@ -8,6 +8,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import './revelar.css';
 
 	interface Props extends HTMLAttributes<HTMLElement> {
 		/** id de la sección, para enlazarla (`/#despertar`). */

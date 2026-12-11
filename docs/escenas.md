@@ -1,6 +1,16 @@
 # Escenas de Inicio
 
-La portada es una película contada con el scroll (spec, secciones 6 y 10). Cada escena es un componente en `src/lib/escenas/` envuelto en `Escena.svelte`. La escena 1, `Despertar.svelte`, es el ejemplo de referencia.
+La portada es una película contada con el scroll (spec, secciones 6 y 10). Cada escena es un componente en `src/lib/escenas/` envuelto en `Escena.svelte`, y `Pelicula.svelte` las pone en orden. La escena 1, `Despertar.svelte`, es el ejemplo de referencia.
+
+| # | Escena | Componente | Qué se mueve |
+| - | ------ | ---------- | ------------ |
+| 1 | Despertar | `Despertar.svelte` | Tecleo de `nini.wake()`, Nini se enciende al cargar; sale con el scroll. |
+| 2 | ¿Con quién hablas de esto? | `ConQuien.svelte` | Las burbujas del chat entran una a una (`.revelar`). |
+| 3 | Todo abierto | `TodoAbierto.svelte` | Cada bloque de código entra, su candado se abre y el velo se aclara. |
+| 4 | Nadie se queda fuera | `NadieFuera.svelte` | Los píxeles llegan desde fuera (`red.ts`) y después se trazan las líneas. |
+| 5 | Construir, aprender, divertirse | `Pilares.svelte` | Las tres tarjetas entran una por una (`.revelar`). |
+
+Las escenas 6 (La prueba) y 7 (Final) llegan con el ticket #7.
 
 ## Cómo se arma una escena
 
@@ -17,6 +27,19 @@ La portada es una película contada con el scroll (spec, secciones 6 y 10). Cada
 - `titulo`: id del encabezado que la nombra (`aria-labelledby`). La escena 1 lleva el único `h1`; las demás, `h2`.
 - `Escena` mide como mínimo una pantalla (`100svh`), recorta lo decorativo que se sale por los lados (`overflow-x: clip`) y declara la línea de tiempo `--escena`, que avanza mientras la escena cruza la pantalla.
 
+## Revelar al bajar
+
+`revelar.css` (lo importa `Escena.svelte`) da la clase `.revelar`: sus hijos directos entran (suben y aparecen) cuando el bloque llega a la pantalla. En cada hijo se puede poner `--orden` para escalonarlos, `--revelar-y` (desde dónde sube, `2rem` por defecto) y `--revelar-escala` (desde qué tamaño crece).
+
+```svelte
+<div class="texto revelar">
+	<h2 id="pilares-titulo">…</h2>
+	<p style="--orden: 1">…</p>
+</div>
+```
+
+Si lo que entra debe ser el propio bloque, envuélvelo: `.revelar` mide su línea de tiempo y no se mueve.
+
 ## Reglas de las animaciones
 
 Los tests de `src/lib/escenas/reglas.test.ts` revisan las tres primeras en todo `src/`.
@@ -32,7 +55,7 @@ Los tests de `src/lib/escenas/reglas.test.ts` revisan las tres primeras en todo 
    animation-range: exit 0% exit 60%;
    ```
 4. **El estado final es el CSS normal.** Los `@keyframes` describen de dónde viene cada cosa (`from`) y se usa `fill-mode: both`. Así, sin animaciones (movimiento reducido, navegador viejo, sin CSS de scroll) la escena se ve completa y legible.
-5. **Un elemento, una animación de `transform`.** Si algo entra al cargar y además sale con el scroll, van en elementos anidados (en Despertar: `.nini` sale, `.encendido` entra y `.flotar` flota).
+5. **Un elemento, una animación de `transform`.** Si algo entra al cargar y además sale con el scroll, van en elementos anidados (en Despertar: `.nini` sale, `.encendido` entra y `.flotar` flota). Por lo mismo, el elemento que declara un `view-timeline` no se mueve: se anima un hijo (en Todo abierto, el `li.bloque` mide y su `.tarjeta` entra).
 6. **Sin JavaScript.** Todo el contenido está en el HTML prerenderizado e Inicio no carga JS (`src/routes/+page.ts` tiene `csr = false`).
 7. **El scroll es del usuario.** Nada de `scroll-snap` obligatorio, `overflow: hidden` en el body ni escuchar la rueda: las animaciones siguen al scroll, no lo frenan.
 
