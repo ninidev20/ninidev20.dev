@@ -1,123 +1,14 @@
 <script lang="ts">
 	import Seo from '#lib/Seo.svelte';
-	import { discord, repo } from '#lib/sitio.ts';
+	import Despertar from '#lib/escenas/Despertar.svelte';
 </script>
 
-<Seo titulo="NiniDev20 · Laboratorio open source" descripcion="NiniDev20 es la comunidad open source de Ricardo Sanjur: un laboratorio para experimentar, construir y compartir. La web está en obra; el Discord ya está abierto." />
+<Seo
+	titulo="NiniDev20 · Laboratorio open source"
+	descripcion="NiniDev20 es la comunidad open source de Ricardo Sanjur: un laboratorio para experimentar, construir y compartir. La web está en obra; el Discord ya está abierto."
+/>
 
-<main class="obra">
-	<div class="nini">
-		<img
-			src="/brand/nini-480.webp"
-			srcset="/brand/nini-480.webp 480w, /brand/nini-960.webp 960w"
-			sizes="(min-width: 900px) 420px, 72vw"
-			width="480"
-			height="480"
-			alt="Nini, la mascota robótica morada de NiniDev20, sonriendo"
-			fetchpriority="high"
-		/>
-	</div>
-
-	<div class="texto">
-		<p class="consola" aria-hidden="true"><span>&gt;</span> nini.wake()</p>
-		<h1>Un laboratorio open source para experimentar, construir y compartir.</h1>
-		<p class="intro">
-			Soy Ricardo Sanjur, <strong>NiniDev20</strong>. Esta web está en obra, pero la comunidad ya está
-			abierta: ven a crear con nosotros.
-		</p>
-
-		<div class="acciones">
-			<a class="boton principal" href={discord} rel="noopener">Únete al Discord</a>
-			<a class="boton" href={repo} rel="noopener">Mira cómo se construye</a>
-		</div>
-	</div>
+<!-- La película de Inicio (spec, sección 6). Las escenas 2 a 7 llegan con los tickets #6 y #7. -->
+<main class="pelicula">
+	<Despertar />
 </main>
-
-
-<style>
-	.obra {
-		min-height: calc(100dvh - 12rem);
-		max-width: 72rem;
-		margin: 0 auto;
-		padding: clamp(2rem, 6vw, 4rem) clamp(1.25rem, 5vw, 3rem);
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: clamp(1.5rem, 5vw, 4rem);
-	}
-
-	.nini {
-		flex: 0 1 26rem;
-		position: relative;
-		max-width: 72vw;
-	}
-
-	.nini::before {
-		content: '';
-		position: absolute;
-		inset: -12%;
-		border-radius: 50%;
-		background: radial-gradient(circle, rgb(139 92 246 / 0.35), rgb(139 92 246 / 0) 65%);
-		z-index: -1;
-	}
-
-	.nini img {
-		border-radius: 50%;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.nini img {
-			animation: flotar 6s ease-in-out infinite;
-		}
-	}
-
-	@keyframes flotar {
-		50% {
-			transform: translateY(-10px);
-		}
-	}
-
-	.texto {
-		flex: 1 1 22rem;
-		max-width: 38rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-	}
-
-	.consola {
-		margin: 0;
-		font-family: var(--fuente-codigo);
-		color: var(--violeta-claro);
-		font-size: 1rem;
-	}
-
-	.consola span {
-		color: var(--texto-tenue);
-	}
-
-	h1 {
-		margin: 0;
-		font-family: var(--fuente-titulo);
-		font-size: clamp(1.9rem, 6.5vw, 3.4rem);
-		line-height: 1.08;
-		letter-spacing: -0.02em;
-		text-wrap: balance;
-	}
-
-	.intro {
-		margin: 0;
-		color: var(--texto-suave);
-		font-size: clamp(1.05rem, 2.6vw, 1.25rem);
-	}
-
-	.acciones {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		margin-top: 0.5rem;
-	}
-
-
-</style>
