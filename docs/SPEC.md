@@ -87,7 +87,7 @@ El scroll cuenta el Acerca de. Cada escena es una sección a pantalla completa (
 - TikTok: https://www.tiktok.com/@ninidev20
 - X: https://x.com/ninidev20
 - Reddit: https://www.reddit.com/user/NiniDev20/
-- LinkedIn: https://www.linkedin.com/in/ricardo-sanjur-345014455/
+- LinkedIn: https://www.linkedin.com/in/ninidev20/
 
 ## 9. Requisitos técnicos
 
