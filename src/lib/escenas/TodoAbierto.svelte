@@ -12,7 +12,7 @@
 	const bloques = [
 		{
 			archivo: 'LICENSE',
-			codigo: 'MIT License\n\nPermission is hereby granted, free of charge…'
+			codigo: 'GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3, 19 November 2007\n\nEveryone is permitted to copy and distribute…'
 		},
 		{
 			archivo: 'terminal',

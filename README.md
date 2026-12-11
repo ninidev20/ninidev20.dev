@@ -20,4 +20,6 @@ Hecho con SvelteKit y TypeScript. Se despliega en Cloudflare Workers con Workers
 
 ## Licencia
 
-El código está bajo licencia [MIT](LICENSE). El nombre y la marca NiniDev20 (logo e identidad visual) no están incluidos en esa licencia.
+El código está bajo la licencia [GNU AGPL v3 o posterior](LICENSE) (`AGPL-3.0-or-later`). Copyright (C) 2026 Ricardo A. Sanjur G. (NiniDev20). Si usas este código, aunque sea para ofrecer un servicio web, tienes que publicar tus cambios con la misma licencia. Lo que se publicó antes como MIT sigue siendo MIT.
+
+El nombre y la marca NiniDev20 (logo e identidad visual) no están incluidos en esa licencia.
