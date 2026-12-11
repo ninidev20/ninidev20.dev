@@ -1,6 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Pelicula from './Pelicula.svelte';
+import { proyectos } from '#lib/proyectos.ts';
 
 const { body } = render(Pelicula);
 
@@ -20,14 +21,14 @@ function escena(id: string): string {
 }
 
 describe('la película de Inicio', () => {
-	it('cuenta el Acerca de en orden: escenas 1 a 5', () => {
+	it('cuenta la película en orden: escenas 1 a 6', () => {
 		const ids = [...body.matchAll(/<section[^>]*\sid="([^"]+)"/g)].map((m) => m[1]);
-		expect(ids).toEqual(['despertar', 'con-quien', 'todo-abierto', 'nadie-fuera', 'pilares']);
+		expect(ids).toEqual(['despertar', 'con-quien', 'todo-abierto', 'nadie-fuera', 'pilares', 'la-prueba']);
 	});
 
 	it('tiene un solo h1 y cada escena se nombra con su h2', () => {
 		expect(body.match(/<h1/g)).toHaveLength(1);
-		for (const id of ['con-quien', 'todo-abierto', 'nadie-fuera', 'pilares']) {
+		for (const id of ['con-quien', 'todo-abierto', 'nadie-fuera', 'pilares', 'la-prueba']) {
 			expect(body).toMatch(
 				new RegExp(`<section[^>]*id="${id}"[^>]*aria-labelledby="${id}-titulo"`)
 			);
@@ -105,5 +106,26 @@ describe('escena 5: Construir, aprender, divertirse', () => {
 
 	it('cierra invitando a quien sea que le guste crear', () => {
 		expect(texto(html)).toContain('Si te gusta crear, este es tu lugar.');
+	});
+});
+
+describe('escena 6: La prueba', () => {
+	const html = escena('la-prueba');
+
+	it('muestra cada proyecto público con su repo y, si lo tiene, el enlace en vivo', () => {
+		for (const p of proyectos) {
+			expect(texto(html)).toContain(p.titulo);
+			expect(html).toContain(`href="${p.repo}"`);
+			if (p.demo) expect(html).toContain(`href="${p.demo}"`);
+		}
+	});
+
+	it('enlaza Myria y Eidos en vivo', () => {
+		expect(html).toContain('href="https://myria.ninidev20.dev"');
+		expect(html).toContain('href="https://eidos.essia.ninidev20.dev"');
+	});
+
+	it('lleva a la página de proyectos', () => {
+		expect(html).toContain('href="/proyectos"');
 	});
 });

@@ -9,8 +9,9 @@ La portada es una película contada con el scroll (spec, secciones 6 y 10). Cada
 | 3 | Todo abierto | `TodoAbierto.svelte` | Cada bloque de código entra, su candado se abre y el velo se aclara. |
 | 4 | Nadie se queda fuera | `NadieFuera.svelte` | Los píxeles llegan desde fuera (`red.ts`) y después se trazan las líneas. |
 | 5 | Construir, aprender, divertirse | `Pilares.svelte` | Las tres tarjetas entran una por una (`.revelar`). |
+| 6 | La prueba | `LaPrueba.svelte` | Las tarjetas de proyectos (de `src/content/proyectos/`) entran una por una (`.revelar`). |
 
-Las escenas 6 (La prueba) y 7 (Final) llegan con el ticket #7.
+La escena 6 muestra por ahora los proyectos; las últimas entradas de la bitácora y la escena 7 (Final) llegan con el ticket #7.
 
 ## Cómo se arma una escena
 

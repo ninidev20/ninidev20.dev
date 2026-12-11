@@ -32,10 +32,16 @@ describe('proyectos del sitio', () => {
 	it('incluye los proyectos públicos en obra en orden', () => {
 		expect(proyectos.map((p) => [p.slug, p.estado])).toEqual([
 			['ninidev20-dev', 'En obra'],
-			['essia', 'En obra']
+			['essia', 'En obra'],
+			['essia-eidos', 'En obra'],
+			['myria', 'En obra']
 		]);
 		expect(proyectos[0].repo).toBe('https://github.com/ninidev20/ninidev20.dev');
 		expect(proyectos[1].repo).toBe('https://github.com/ninidev20/essia-site');
 		expect(proyectos[1].demo).toBe('https://essia.ninidev20.dev');
+		expect(proyectos[2].repo).toBe('https://github.com/ninidev20/essia-eidos');
+		expect(proyectos[2].demo).toBe('https://eidos.essia.ninidev20.dev');
+		expect(proyectos[3].repo).toBe('https://github.com/ninidev20/myria');
+		expect(proyectos[3].demo).toBe('https://myria.ninidev20.dev');
 	});
 });
