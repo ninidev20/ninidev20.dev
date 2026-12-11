@@ -128,4 +128,4 @@ El scroll cuenta el Acerca de. Cada escena es una sección a pantalla completa (
 
 - Texto final (o aprobación) de las 3 entradas de la bitácora.
 - Conectar este repo a Workers Builds: requiere autorizar una vez la app de Cloudflare en GitHub. El agente hace el resto.
-- Licencia del repo (propuesta: MIT para el código; la marca Nini no queda cubierta por la licencia).
+- ~~Licencia del repo~~ Decidido por Ricardo el 2026-12-11: AGPL-3.0-or-later para el código (antes MIT); la marca Nini no queda cubierta por la licencia.
