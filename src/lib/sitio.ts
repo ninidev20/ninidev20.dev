@@ -20,7 +20,7 @@ export const redes: Red[] = [
 	{ nombre: 'TikTok', url: 'https://www.tiktok.com/@ninidev20' },
 	{ nombre: 'X', url: 'https://x.com/ninidev20' },
 	{ nombre: 'Reddit', url: 'https://www.reddit.com/user/NiniDev20/' },
-	{ nombre: 'LinkedIn', url: 'https://www.linkedin.com/in/ricardo-sanjur-345014455/' }
+	{ nombre: 'LinkedIn', url: 'https://www.linkedin.com/in/ninidev20/' }
 ];
 
 /**
