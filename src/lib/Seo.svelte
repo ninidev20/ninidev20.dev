@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { discord, origen, redes } from '#lib/sitio.ts';
 
 	interface Props {
 		titulo: string;
@@ -8,8 +9,32 @@
 
 	let { titulo, descripcion }: Props = $props();
 
-	const origen = 'https://ninidev20.dev';
 	const url = $derived(origen + page.url.pathname);
+	const imagen = `${origen}/og.jpg`;
+	const imagenAlt =
+		'Nini, la mascota robótica morada, junto al lema: un laboratorio open source para experimentar, construir y compartir.';
+
+	// Datos estructurados del sitio y de quien lo publica (solo en Inicio). Contenido fijo del repo.
+	const jsonLd = JSON.stringify({
+		'@context': 'https://schema.org',
+		'@graph': [
+			{
+				'@type': 'Organization',
+				'@id': `${origen}/#nini`,
+				name: 'NiniDev20',
+				url: `${origen}/`,
+				logo: `${origen}/brand/nini.png`,
+				sameAs: [discord, ...redes.map((r) => r.url)]
+			},
+			{
+				'@type': 'WebSite',
+				name: 'NiniDev20',
+				url: `${origen}/`,
+				inLanguage: 'es',
+				publisher: { '@id': `${origen}/#nini` }
+			}
+		]
+	}).replaceAll('<', '\\u003c');
 </script>
 
 <svelte:head>
@@ -22,12 +47,15 @@
 	<meta property="og:title" content={titulo} />
 	<meta property="og:description" content={descripcion} />
 	<meta property="og:url" content={url} />
-	<meta property="og:image" content="{origen}/og.jpg" />
+	<meta property="og:image" content={imagen} />
+	<meta property="og:image:type" content="image/jpeg" />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
-	<meta
-		property="og:image:alt"
-		content="Nini, la mascota robótica morada, junto al lema: un laboratorio open source para experimentar, construir y compartir."
-	/>
+	<meta property="og:image:alt" content={imagenAlt} />
 	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image:alt" content={imagenAlt} />
+	{#if page.url.pathname === '/'}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+		{@html `<script type="application/ld+json">${jsonLd}</script>`}
+	{/if}
 </svelte:head>
