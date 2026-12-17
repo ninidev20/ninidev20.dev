@@ -24,7 +24,7 @@
 					<div class="enlaces">
 						<a href={p.repo} rel="noopener">Código en GitHub<span class="solo-lectores"> de {p.titulo}</span></a>
 						{#if p.demo}
-							<a href={p.demo} rel="noopener">Verlo en vivo<span class="solo-lectores">: {p.titulo}</span></a>
+							<a href={p.demo} rel="external noopener">Verlo en vivo<span class="solo-lectores">: {p.titulo}</span></a>
 						{/if}
 					</div>
 				</article>

@@ -28,7 +28,7 @@
 					<p>{p.resumen}</p>
 					<div class="enlaces">
 						{#if p.demo}
-							<a href={p.demo} rel="noopener"
+							<a href={p.demo} rel="external noopener"
 								>Verlo en vivo<span class="solo-lectores">: {p.titulo}</span></a
 							>
 						{/if}
