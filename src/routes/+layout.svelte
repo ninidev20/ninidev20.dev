@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
 	import { redes, repo } from '#lib/sitio.ts';
+	import { iconosRedes } from '#lib/iconosRedes.ts';
 	import { barra, destinos, pie } from '#lib/destinos.ts';
 	import type { LayoutProps } from './$types';
 
@@ -106,7 +107,13 @@
 	<h2 class="solo-lectores">Redes de NiniDev20</h2>
 	<ul class="redes">
 		{#each redes as red (red.nombre)}
-			<li><a href={red.url} rel="me noopener">{red.nombre}</a></li>
+			<li>
+				<a href={red.url} rel="me noopener" aria-label={red.nombre} title={red.nombre}>
+					<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"
+						><path d={iconosRedes[red.nombre]} /></svg
+					>
+				</a>
+			</li>
 		{/each}
 	</ul>
 	<p>Hecho en abierto. <a href={repo} rel="noopener">El código está en GitHub</a>.</p>
@@ -342,11 +349,37 @@
 
 	.redes {
 		width: var(--ancho);
-		margin: 0 auto;
+		margin: 0.25rem auto 0;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: 0 1.25rem;
+		gap: 0;
+	}
+
+	/* Si las ocho no caben en una fila, dos filas parejas de cuatro. */
+	@media (max-width: 24.2rem) {
+		.redes {
+			display: grid;
+			grid-template-columns: repeat(4, 2.75rem);
+		}
+	}
+
+	.redes a {
+		justify-content: center;
+		width: 2.75rem;
+		border-radius: 50%;
+		transition:
+			color 0.15s,
+			background-color 0.15s;
+	}
+
+	.redes a:hover,
+	.redes a:focus-visible {
+		background: #2a2140;
+	}
+
+	.redes svg {
+		fill: currentColor;
 	}
 
 	.pie p {

@@ -1,14 +1,12 @@
 <!--
 	Nini despierta en la portada: la misma animación de la escena «Despertar»
 	de la película (cursor que teclea `> nini.wake()`, ojos, anillo, destello
-	y píxeles), ahora dentro del arte de la bienvenida.
+	y píxeles), ahora como protagonista de la bienvenida.
 
 	Va incrustada en el HTML (sin pedir nada a la red), así que se ve al instante.
 	Es CSS puro: sin JavaScript y, con movimiento reducido, se ve en su estado final.
 -->
-<script lang="ts">
-	import niniSvg from '../../../static/brand/nini.svg?raw';
-	import { niniDecorativa } from '../escenas/nini';
+<script lang="ts" module>
 	import { duracionTecleo, teclear } from '../escenas/tecleo';
 
 	const comando = 'nini.wake()';
@@ -16,6 +14,14 @@
 	const teclas = teclear(comando, tiempos);
 	/** Cuando se «pulsa Enter»: de aquí cuelga todo el encendido. */
 	const enter = duracionTecleo(comando, tiempos);
+	/** Lo que tarda el despertar completo (tecleo, ojos, anillo, destello y píxeles). */
+	export const duracionDespertar = enter + 1800;
+</script>
+
+<script lang="ts">
+	import niniSvg from '../../../static/brand/nini.svg?raw';
+	import { niniDecorativa } from '../escenas/nini';
+
 	const nini = niniDecorativa(niniSvg);
 </script>
 
@@ -48,11 +54,17 @@
 		display: contents;
 	}
 
+	/* La consola queda debajo de Nini, centrada, como una pastilla de terminal. */
 	.consola {
 		position: absolute;
-		left: 1rem;
-		bottom: 0.8rem;
+		left: 50%;
+		bottom: 0;
+		translate: -50% 0;
 		margin: 0;
+		padding: 0.4rem 0.85rem;
+		border: 1px solid #554171;
+		border-radius: 999px;
+		background: rgb(24 20 42 / 0.75);
 		color: #d3baf6;
 		font: 600 0.8rem/1.2 var(--fuente-codigo);
 		white-space: nowrap;

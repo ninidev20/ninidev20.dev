@@ -1,9 +1,35 @@
 <script lang="ts">
 	import Seo from '#lib/Seo.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
-	import NiniAnimada from '#lib/portada/NiniAnimada.svelte';
+	import NiniAnimada, { duracionDespertar } from '#lib/portada/NiniAnimada.svelte';
 	import TarjetaDestacado from '#lib/portada/TarjetaDestacado.svelte';
 	import { destacados, destinos } from '#lib/destinos.ts';
+
+	/*
+	 * Pasar el mouse por Nini o tocarla la despierta otra vez.
+	 * Mientras despierta no se reinicia: tocar varias veces seguidas no la traba.
+	 */
+	let vuelta = $state(0);
+	let despertando = true;
+	let espera: ReturnType<typeof setTimeout> | undefined;
+
+	function esperarDespertar() {
+		despertando = true;
+		clearTimeout(espera);
+		espera = setTimeout(() => (despertando = false), duracionDespertar);
+	}
+
+	$effect(() => {
+		esperarDespertar();
+		return () => clearTimeout(espera);
+	});
+
+	function despertarOtraVez(e: PointerEvent) {
+		if (e.type === 'pointerenter' && e.pointerType !== 'mouse') return;
+		if (despertando || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		vuelta += 1;
+		esperarDespertar();
+	}
 </script>
 
 <Seo
@@ -30,14 +56,19 @@
 					>
 				</div>
 			</div>
-			<div class="heroe-arte" aria-hidden="true">
+			<!-- Decorativa: el mouse o un toque solo repiten la animación. -->
+			<div
+				class="heroe-arte"
+				aria-hidden="true"
+				onpointerenter={despertarOtraVez}
+				onpointerdown={despertarOtraVez}
+			>
 				<span class="orbita o1"></span>
 				<span class="orbita o2"></span>
 				<span class="orbita o3"></span>
-				<span class="cruz arriba">+</span>
-				<span class="cruz abajo">+</span>
-				<NiniAnimada />
-				<small>FIG. 01 / NINI</small>
+				{#key vuelta}
+					<NiniAnimada />
+				{/key}
 			</div>
 		</section>
 	</div>
@@ -82,6 +113,8 @@
 
 <style>
 	.bienvenida {
+		/* Las órbitas de Nini pueden asomarse por los lados: sin barra horizontal. */
+		overflow-x: clip;
 		background: radial-gradient(ellipse at 81% 22%, #2e2051 0%, #18142e 40%, var(--noche) 77%);
 		color: #fbf7ff;
 	}
@@ -120,84 +153,108 @@
 		margin-top: 1.6rem;
 	}
 
+	/* Nini sin recuadro: flota en la bienvenida con su brillo y sus órbitas. */
 	.heroe-arte {
 		position: relative;
 		isolation: isolate;
-		aspect-ratio: 1.19;
+		aspect-ratio: 1;
 		display: grid;
 		/* Fila con alto definido: así Nini puede medirse en % del arte. */
 		grid-template-rows: minmax(0, 1fr);
 		place-items: center;
-		overflow: hidden;
-		border: 1px solid #554171;
-		border-radius: 1.1rem;
-		background: radial-gradient(ellipse at 56% 48%, #472b72, #261b43 58%, #18142a 89%);
+		--consola: 2.75rem;
+		padding-bottom: var(--consola);
+		--nini-ancho: 82%;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
 	}
 
 	.heroe-arte::before {
 		content: '';
 		position: absolute;
-		inset: 0;
+		inset: -12%;
 		z-index: -2;
-		background-image:
-			linear-gradient(#b08bea14 1px, transparent 1px),
-			linear-gradient(90deg, #b08bea14 1px, transparent 1px);
-		background-size: 27px 27px;
-		mask-image: radial-gradient(ellipse, #000 45%, transparent 96%);
-	}
-
-	/* Nini despierta aquí: ver NiniAnimada.svelte. */
-	.heroe-arte {
-		--nini-ancho: 62%;
+		translate: 0 calc(var(--consola, 2.75rem) / -2);
+		border-radius: 50%;
+		background: radial-gradient(circle, #4b2d7a 0%, #2a1d4a80 38%, transparent 68%);
+		pointer-events: none;
 	}
 
 	.orbita {
 		position: absolute;
 		z-index: -1;
-		width: 88%;
-		height: 38%;
+		/* Centradas sobre Nini (la consola ocupa el espacio de abajo). */
+		translate: 0 calc(var(--consola, 2.75rem) / -2);
+		width: 98%;
+		height: 42%;
 		border: 1px solid #d0a1f46b;
 		border-radius: 50%;
-		transform: rotate(-25deg);
+		--giro: -25deg;
+		transform: rotate(var(--giro));
+		pointer-events: none;
+	}
+
+	/* Un píxel viaja en cada órbita, como los de Nini. */
+	.orbita::after {
+		content: '';
+		position: absolute;
+		top: -4px;
+		left: calc(50% - 4px);
+		width: 8px;
+		height: 8px;
+		border-radius: 2px;
+		background: #f1c75b;
+		box-shadow: 0 0 10px #f1c75b99;
 	}
 
 	.o2 {
-		width: 92%;
-		height: 61%;
-		transform: rotate(25deg);
+		width: 104%;
+		height: 64%;
+		--giro: 25deg;
+		transform: rotate(var(--giro));
 		border-color: #d0a1f438;
 	}
 
+	.o2::after {
+		background: #4fd1c5;
+		box-shadow: 0 0 10px #4fd1c599;
+	}
+
 	.o3 {
-		width: 58%;
-		height: 72%;
-		transform: rotate(40deg);
+		width: 64%;
+		height: 80%;
+		--giro: 40deg;
+		transform: rotate(var(--giro));
 		border-color: #d0a1f43c;
 	}
 
-	.cruz {
-		position: absolute;
-		color: #c49eee;
-		font-size: 1.25rem;
+	.o3::after {
+		background: #ff8a7a;
+		box-shadow: 0 0 10px #ff8a7a99;
 	}
 
-	.arriba {
-		top: 9%;
-		left: 10%;
+	@media (prefers-reduced-motion: no-preference) {
+		.orbita {
+			animation: orbitar 38s linear infinite;
+		}
+
+		.o2 {
+			animation-duration: 52s;
+			animation-direction: reverse;
+		}
+
+		.o3 {
+			animation-duration: 30s;
+		}
 	}
 
-	.abajo {
-		right: 9%;
-		bottom: 10%;
-	}
-
-	.heroe-arte small {
-		position: absolute;
-		top: 0.9rem;
-		right: 1rem;
-		color: #d3baf6;
-		font: 600 0.65rem/1.2 var(--fuente-codigo);
-		letter-spacing: 0.08em;
+	@keyframes orbitar {
+		from {
+			transform: rotate(var(--giro));
+		}
+		to {
+			transform: rotate(calc(var(--giro) + 360deg));
+		}
 	}
 
 	.papel {
@@ -377,13 +434,11 @@
 		}
 
 		.heroe-arte {
-			aspect-ratio: 1.66;
-			max-height: 14.5rem;
-		}
-
-		.heroe-arte {
+			aspect-ratio: 1.2;
+			max-height: 19rem;
+			--consola: 2.6rem;
 			--nini-ancho: auto;
-			--nini-alto: 82%;
+			--nini-alto: 92%;
 		}
 
 		.puertas {
