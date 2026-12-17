@@ -2,7 +2,7 @@
  * Una sola fuente de destinos para la portada, la barra y /games/.
  *
  * Regla del rediseño (paquete de Arais, 2026-12-16): solo se enlazan rutas que
- * responden hoy. Cuando una ruta nueva esté lista (por ejemplo /kinetra/), se
+ * responden hoy. Cuando una ruta nueva esté lista, se
  * cambia aquí y en ningún otro lugar.
  *
  * `externo: true` marca lo que sirve otro Worker aunque viva en ninidev20.dev
@@ -26,8 +26,8 @@ const tabla = {
 	discord: { href: discord, externo: true },
 	github: { href: 'https://github.com/ninidev20', externo: true },
 	eidos: { href: '/eidos/', externo: true },
-	// La ruta /kinetra/ todavía no existe: se usa el subdominio publicado.
-	kinetra: { href: 'https://kinetra.essia.ninidev20.dev/', externo: true },
+	// Kinetra responde en ninidev20.dev/kinetra/ (PR #20 de ninidev20/essia-kinetra).
+	kinetra: { href: '/kinetra/', externo: true },
 	// Myria ya responde en ninidev20.dev/myria/ (PR #42 de ninidev20/myria).
 	myria: { href: '/myria/', externo: true },
 	myriaCatalogo: { href: '/myria/explorar', externo: true },
