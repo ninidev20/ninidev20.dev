@@ -21,7 +21,7 @@
 	descripcion="Juegos de NiniDev20 para abrir en el navegador: construye, compite o ponte de acuerdo con tus amigos dentro de Myria."
 />
 
-<!-- Directorio de juegos de NiniDev20, no el runtime de Myria: cada ficha abre el catálogo real. -->
+<!-- Directorio de juegos de NiniDev20, no el runtime de Myria: cada ficha abre su partida real en Myria. -->
 <main class="juegos">
 	<div class="bienvenida">
 		<div class="cabeza">
