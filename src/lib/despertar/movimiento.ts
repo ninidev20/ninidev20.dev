@@ -24,24 +24,6 @@ export function retrasos(cuantos: number, pasoMs: number): number[] {
 	return Array.from({ length: cuantos }, (_, i) => i * pasoMs);
 }
 
-/**
- * Fotogramas para recorrer una curva de principio a fin.
- * `punto(d)` da la posición a la distancia d (en SVG, getPointAtLength).
- * La zancada levanta la figura en las poses intermedias y la deja quieta al final.
- */
-export function fotogramasDeCurva(
-	largo: number,
-	tramos: number,
-	punto: (d: number) => { x: number; y: number },
-	zancada = 3
-): Keyframe[] {
-	return Array.from({ length: tramos + 1 }, (_, i) => {
-		const { x, y } = punto((i * largo) / tramos);
-		const alza = i > 0 && i < tramos && i % 2 === 1 ? zancada : 0;
-		return { transform: `translate(${round(x)}px, ${round(y - alza)}px)` };
-	});
-}
-
 /** Cuánto se movió algo entre dos medidas (FLIP). Null si no se movió. */
 export function desplazamiento(
 	antes: { left: number; top: number },
@@ -133,39 +115,7 @@ export function alEntrar(gesto: Gesto) {
 	};
 }
 
-/* ---------- Los cuatro gestos del guion ---------- */
-
-/** 01 · Myria: los bloques bajan 32 px y encajan de atrás hacia delante. */
-export const cubosQueCaen: Gesto = (pieza) => {
-	const cubos = [...pieza.querySelectorAll('[data-cubo]')];
-	const r = retrasos(cubos.length, 42);
-	return cubos.map((c, i) =>
-		animar(c, [{ transform: 'translateY(-32px)', opacity: 0.15 }, { transform: 'none', opacity: 1 }], 350, r[i])
-	);
-};
-
-/** 02 · ESSIA/Eidos: marco → barra → foto y texto → botón, trazo a trazo. */
-export const trazos: Gesto = (pieza) => {
-	const lineas = [...pieza.querySelectorAll('[data-trazo]')];
-	const r = retrasos(lineas.length, 45);
-	const animaciones = lineas.map((l, i) =>
-		animar(l, [{ strokeDasharray: '1', strokeDashoffset: 1 }, { strokeDasharray: '1', strokeDashoffset: 0 }], 480, r[i])
-	);
-	const fin = (r.at(-1) ?? 0) + 300;
-	for (const relleno of pieza.querySelectorAll('[data-relleno]')) {
-		animaciones.push(animar(relleno, [{ opacity: 0 }, { opacity: 1 }], 240, fin));
-	}
-	return animaciones;
-};
-
-/** 03 · Kinetra: la figura recorre la curva en una pasada (~980 ms) y se detiene. */
-export const recorrido: Gesto = (pieza) => {
-	const curva = pieza.querySelector<SVGPathElement>('[data-curva]');
-	const figura = pieza.querySelector('[data-figura]');
-	if (!curva || !figura) return [];
-	const largo = curva.getTotalLength();
-	return [animar(figura, fotogramasDeCurva(largo, 20, (d) => curva.getPointAtLength(d)), 980)];
-};
+/* ---------- Gesto de las tarjetas ---------- */
 
 /** 04 · Juegos: las tarjetas llegan en cascada, sin cambiar de orden. */
 export const cascada: Gesto = (pieza) => {

@@ -5,6 +5,11 @@
 <script lang="ts">
 	import type { Experiencia } from '#lib/destinos.ts';
 	import { alEntrar, cascada } from './movimiento';
+	import Vitrina from '#lib/vitrinas/Vitrina.svelte';
+	import type { Sola } from '#lib/vitrinas/myria/escena.ts';
+
+	/** Isla de Myria que se ve viva en cada tarjeta (se baja al acercarse; antes, su ilustración). */
+	const ISLA: Record<string, Sola> = { construye: 'construye', buscaminas: 'buscaminas', 'vuelta-al-faro': 'faro' };
 
 	let {
 		lista,
@@ -24,7 +29,21 @@
 	{#each lista as e (e.id)}
 		<li data-tarjeta data-categoria={e.categoria} hidden={visibles ? !visibles.has(e.id) : undefined}>
 			<article class="tarjeta">
-				<img src={e.ilustracion} alt="" width="800" height="380" loading="lazy" decoding="async" />
+				{#if ISLA[e.id]}
+					<Vitrina
+						clase="miniatura"
+						proporcion="2 / 1"
+						necesita3d
+						etiqueta="{e.nombre} en 3D"
+						cargar={() => import('#lib/vitrinas/myria/escena.ts').then((m) => m.miniaturas[ISLA[e.id]])}
+					>
+						{#snippet poster()}
+							<img src={e.ilustracion} alt="" width="800" height="380" loading="lazy" decoding="async" />
+						{/snippet}
+					</Vitrina>
+				{:else}
+					<img src={e.ilustracion} alt="" width="800" height="380" loading="lazy" decoding="async" />
+				{/if}
 				<div class="cuerpo">
 					<p class="etiqueta">{e.etiqueta}</p>
 					<h3>{e.nombre}</h3>
@@ -68,6 +87,12 @@
 		aspect-ratio: 2 / 1;
 		object-fit: cover;
 		background: #171126;
+	}
+
+	/* Cielo de Isla Umbral detrás de la isla (la escena se dibuja transparente). */
+	.tarjeta :global(.miniatura) {
+		border-radius: 0;
+		background: linear-gradient(180deg, #7f72c6 0%, #c9a6cf 55%, #f2c4ae 100%);
 	}
 
 	.cuerpo {
@@ -133,6 +158,19 @@
 			aspect-ratio: auto;
 			height: auto;
 			align-self: stretch;
+		}
+
+		/* La isla viva ocupa el lugar de la ilustración, un poco más ancha para que se lea. */
+		.tarjeta :global(.miniatura) {
+			width: 6.5rem;
+			flex-shrink: 0;
+			aspect-ratio: auto !important;
+			align-self: stretch;
+		}
+
+		.tarjeta :global(.miniatura img) {
+			width: 100%;
+			height: 100%;
 		}
 
 		.cuerpo {

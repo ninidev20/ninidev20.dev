@@ -2,9 +2,9 @@
 	import Seo from '#lib/Seo.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
 	import NiniAnimada, { duracionDespertar } from '#lib/portada/NiniAnimada.svelte';
-	import ArteMyria from '#lib/despertar/ArteMyria.svelte';
-	import ArteEidos from '#lib/despertar/ArteEidos.svelte';
-	import ArteKinetra from '#lib/despertar/ArteKinetra.svelte';
+	import Vitrina from '#lib/vitrinas/Vitrina.svelte';
+	import EidosVivo from '#lib/vitrinas/eidos/EidosVivo.svelte';
+	import KinetraVivo from '#lib/vitrinas/kinetra/KinetraVivo.svelte';
 	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
 	import { destinos, experiencias } from '#lib/destinos.ts';
 
@@ -86,7 +86,22 @@
 					>
 				</div>
 			</div>
-			<ArteMyria />
+		</div>
+		<div class="escenario">
+			<Vitrina
+				clase="vitrina-myria"
+				proporcion=""
+				etiqueta="Myria en 3D: Isla Umbral, el Buscaminas cooperativo, la pista de Vuelta al Faro y una casa que se construye"
+				necesita3d
+				cargar={() => import('#lib/vitrinas/myria/escena.ts').then((m) => m.default)}
+			>
+				{#snippet poster()}
+					<picture>
+						<source media="(max-width: 42.5rem)" srcset="/vitrinas/myria/poster-alto.webp" width="640" height="800" />
+						<img src="/vitrinas/myria/poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+					</picture>
+				{/snippet}
+			</Vitrina>
 		</div>
 	</section>
 
@@ -108,7 +123,9 @@
 					>
 				</div>
 			</div>
-			<ArteEidos />
+		</div>
+		<div class="escenario">
+			<EidosVivo />
 		</div>
 	</section>
 
@@ -124,7 +141,9 @@
 					>
 				</div>
 			</div>
-			<ArteKinetra />
+		</div>
+		<div class="escenario">
+			<KinetraVivo />
 		</div>
 	</section>
 
@@ -403,6 +422,28 @@
 	.myria {
 		--acento: #91edbf;
 		background: #10231f;
+	}
+
+	.escenario {
+		width: var(--ancho);
+		margin: clamp(1.5rem, 4vw, 2.75rem) auto 0;
+	}
+
+	/* Cielo de atardecer de Isla Umbral detrás de las islas (la escena se dibuja transparente). */
+	.escenario :global(.vitrina-myria) {
+		aspect-ratio: 16 / 9;
+		background: linear-gradient(180deg, #7f72c6 0%, #c9a6cf 52%, #f2c4ae 100%);
+		box-shadow: 0 1.5rem 3rem -1.5rem #000a;
+	}
+
+	.escenario :global(.vitrina-myria img) {
+		object-fit: cover;
+	}
+
+	@media (max-width: 42.5rem) {
+		.escenario :global(.vitrina-myria) {
+			aspect-ratio: 4 / 5;
+		}
 	}
 
 	.essia {
