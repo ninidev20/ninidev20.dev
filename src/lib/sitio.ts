@@ -7,25 +7,6 @@ export const discord = 'https://discord.gg/rSGZqsykDk';
 
 export const repo = 'https://github.com/ninidev20/ninidev20.dev';
 
-export interface Seccion {
-	href: string;
-	texto: string;
-	/** Las secciones de proyectos las sirve el Worker de cada proyecto, no esta web. */
-	proyecto?: boolean;
-}
-
-/**
- * Menú principal. ESSIA y Eidos viven en ninidev20.dev/essia y /eidos (decisión de
- * Ricardo, 2026-12-16): cada uno se sirve desde su propio repo y Worker.
- */
-export const secciones: Seccion[] = [
-	{ href: '/proyectos', texto: 'Proyectos' },
-	{ href: '/essia/', texto: 'ESSIA', proyecto: true },
-	{ href: '/eidos/', texto: 'Eidos', proyecto: true },
-	{ href: '/crea-con-nosotros', texto: 'Crea con nosotros' },
-	{ href: '/acerca', texto: 'Acerca de' }
-];
-
 export interface Red {
 	nombre: string;
 	url: string;
@@ -42,6 +23,9 @@ export const redes: Red[] = [
 	{ nombre: 'LinkedIn', url: 'https://www.linkedin.com/in/ninidev20/' }
 ];
 
+/** Páginas que viven con barra final (`trailingSlash: 'always'`), como /games/. */
+export const conBarraFinal = ['/games'];
+
 /**
  * Rutas de las páginas a partir de los archivos `+page.svelte`.
  * Las rutas con parámetros (`[slug]`) y los grupos se ignoran: esas páginas se agregan aparte.
@@ -56,6 +40,7 @@ export function rutasDePaginas(archivos: string[]): string[] {
 		)
 		.filter((r) => !r.includes('['))
 		.map((r) => r || '/')
+		.map((r) => (conBarraFinal.includes(r) ? `${r}/` : r))
 		.sort();
 }
 
