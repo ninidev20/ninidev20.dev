@@ -38,9 +38,9 @@ describe('proyectos del sitio', () => {
 		]);
 		expect(proyectos[0].repo).toBe('https://github.com/ninidev20/ninidev20.dev');
 		expect(proyectos[1].repo).toBe('https://github.com/ninidev20/essia-site');
-		expect(proyectos[1].demo).toBe('https://essia.ninidev20.dev');
+		expect(proyectos[1].demo).toBe('https://ninidev20.dev/essia/');
 		expect(proyectos[2].repo).toBe('https://github.com/ninidev20/essia-eidos');
-		expect(proyectos[2].demo).toBe('https://eidos.essia.ninidev20.dev');
+		expect(proyectos[2].demo).toBe('https://ninidev20.dev/eidos/');
 		expect(proyectos[3].repo).toBe('https://github.com/ninidev20/myria');
 		expect(proyectos[3].demo).toBe('https://myria.ninidev20.dev');
 	});
