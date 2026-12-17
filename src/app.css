@@ -9,6 +9,17 @@
 	--violeta-claro: #a78bfa;
 	--lila: #c4b5fd;
 
+	/* Rediseño por intenciones (paquete de Arais, 2026-12-16): noche para la bienvenida,
+	   papel claro para leer catálogos, menta para los juegos. */
+	--noche: #101020;
+	--papel: #f4f2ed;
+	--tinta: #1e1d2c;
+	--tinta-suave: #54536a;
+	--linea-papel: #d8d2e3;
+	--lila-boton: #cfbdff;
+	--menta: #baf0db;
+	--ancho: min(100% - 2.25rem, 77rem);
+
 	--fuente-titulo: 'Space Grotesk', system-ui, sans-serif;
 	--fuente-texto: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 	--fuente-codigo: 'JetBrains Mono', ui-monospace, monospace;
@@ -134,4 +145,118 @@ a:hover {
 
 .boton.principal:hover {
 	background: #7c4ef0;
+}
+
+@media (min-width: 42.5rem) {
+	:root {
+		--ancho: min(100% - 3.5rem, 77rem);
+	}
+}
+
+@media (min-width: 60rem) {
+	:root {
+		--ancho: min(100% - 7rem, 77rem);
+	}
+}
+
+/* Botones del rediseño (portada y /games/) */
+.accion {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6rem;
+	min-height: 2.85rem;
+	padding: 0.6rem 1.05rem;
+	border-radius: 0.5rem;
+	border: 1px solid transparent;
+	font-weight: 700;
+	font-size: 0.95rem;
+	line-height: 1.2;
+	text-decoration: none;
+	color: inherit;
+}
+
+.accion:hover {
+	filter: brightness(0.92);
+	color: inherit;
+}
+
+.accion.lila {
+	background: var(--lila-boton);
+	color: #241746;
+}
+
+.accion.menta {
+	background: var(--menta);
+	color: #17382f;
+}
+
+.accion.linea {
+	border-color: #726786;
+}
+
+.accion.oscura {
+	background: #242137;
+	color: #fff;
+}
+
+.acciones {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem 0.9rem;
+}
+
+.acciones > a:not(.accion) {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	min-height: 2.75rem;
+	font-weight: 700;
+	font-size: 0.92rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+.acciones > a:not(.accion):hover {
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+}
+
+/* Zona de lectura en papel claro */
+.papel {
+	background: var(--papel);
+	color: var(--tinta);
+	color-scheme: light;
+}
+
+.papel :focus-visible {
+	outline-color: var(--violeta);
+}
+
+.ojo {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	margin: 0;
+	font-weight: 700;
+	font-size: 0.85rem;
+	letter-spacing: 0.015em;
+}
+
+.ojo::before {
+	content: '';
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: #9a70fa;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		scroll-behavior: auto !important;
+		transition: none !important;
+	}
 }

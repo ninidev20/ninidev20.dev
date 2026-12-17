@@ -8,9 +8,10 @@ describe('sitemap', () => {
 				'/src/routes/+page.svelte',
 				'/src/routes/acerca/+page.svelte',
 				'/src/routes/(grupo)/proyectos/+page.svelte',
-				'/src/routes/bitacora/[slug]/+page.svelte'
+				'/src/routes/bitacora/[slug]/+page.svelte',
+				'/src/routes/games/+page.svelte'
 			])
-		).toEqual(['/', '/acerca', '/proyectos']);
+		).toEqual(['/', '/acerca', '/games/', '/proyectos']);
 	});
 
 	it('genera URL absolutas en https dentro de un urlset', () => {

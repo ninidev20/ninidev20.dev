@@ -3,35 +3,89 @@
 	import '@fontsource/jetbrains-mono/500.css';
 	import '../app.css';
 	import { page } from '$app/state';
-	import { redes, repo, secciones } from '#lib/sitio.ts';
+	import { afterNavigate } from '$app/navigation';
+	import { redes, repo } from '#lib/sitio.ts';
+	import { barra, destinos, pie } from '#lib/destinos.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	let menuAbierto = $state(false);
+	let resumenMenu: HTMLElement | undefined = $state();
+
+	/** La pestaña activa: Juegos en /games/; Herramientas la sirve otro Worker. */
+	function actual(href: string): 'page' | undefined {
+		if (href.startsWith('/#')) return undefined;
+		return page.url.pathname === href || page.url.pathname === href.replace(/\/$/, '')
+			? 'page'
+			: undefined;
+	}
+
+	function cerrarConEscape(e: KeyboardEvent) {
+		if (e.key === 'Escape' && menuAbierto) {
+			menuAbierto = false;
+			resumenMenu?.focus();
+		}
+	}
+
+	afterNavigate(() => {
+		menuAbierto = false;
+	});
 </script>
+
+<svelte:window onkeydown={cerrarConEscape} />
 
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 
 <header class="cabecera">
-	<a class="marca" href="/" aria-label="NiniDev20, inicio">
-		<img src="/brand/nini-480.webp" width="36" height="36" alt="" />
-		<span>NiniDev20</span>
-	</a>
-	<nav aria-label="Principal">
-		<ul>
-			{#each secciones as s (s.href)}
-				<li>
-					{#if s.proyecto}
-						<!-- Lo sirve otro Worker: se abre con una carga completa y el prerender no lo sigue. -->
-						<a href={s.href} rel="external">{s.texto}</a>
-					{:else}
-						<a href={s.href} aria-current={page.url.pathname === s.href ? 'page' : undefined}>
-							{s.texto}
-						</a>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	</nav>
+	<div class="barra">
+		<a class="marca" href="/" aria-label="NiniDev20, inicio">
+			<img src="/brand/nini-480.webp" width="40" height="40" alt="" />
+			<span>NiniDev<span class="veinte">20</span></span>
+		</a>
+
+		<nav class="escritorio" aria-label="Principal">
+			<ul>
+				{#each barra as s (s.href)}
+					<li>
+						<a
+							href={s.href}
+							rel={s.externo ? 'external' : undefined}
+							aria-current={actual(s.href)}>{s.texto}</a
+						>
+					</li>
+				{/each}
+			</ul>
+		</nav>
+
+		<a class="github" href={destinos.github.href} rel="noopener">
+			GitHub <span aria-hidden="true">↗</span>
+		</a>
+
+		<!-- Sin JavaScript, <details> abre y cierra igual; el script solo añade Escape y cerrar al elegir. -->
+		<details class="movil" bind:open={menuAbierto}>
+			<summary bind:this={resumenMenu}>Menú</summary>
+			<nav aria-label="Principal móvil">
+				<ul>
+					{#each barra as s (s.href)}
+						<li>
+							<a
+								href={s.href}
+								rel={s.externo ? 'external' : undefined}
+								aria-current={actual(s.href)}
+								onclick={() => (menuAbierto = false)}>{s.texto}</a
+							>
+						</li>
+					{/each}
+					<li>
+						<a href={destinos.github.href} rel="noopener" onclick={() => (menuAbierto = false)}
+							>GitHub <span aria-hidden="true">↗</span></a
+						>
+					</li>
+				</ul>
+			</nav>
+		</details>
+	</div>
 </header>
 
 <div id="contenido">
@@ -39,8 +93,18 @@
 </div>
 
 <footer class="pie">
+	<div class="pie-dentro">
+		<a class="marca" href="/"><span>NiniDev<span class="veinte">20</span></span></a>
+		<nav aria-label="Páginas">
+			<ul>
+				{#each pie as p (p.href)}
+					<li><a href={p.href} aria-current={actual(p.href)}>{p.texto}</a></li>
+				{/each}
+			</ul>
+		</nav>
+	</div>
 	<h2 class="solo-lectores">Redes de NiniDev20</h2>
-	<ul>
+	<ul class="redes">
 		{#each redes as red (red.nombre)}
 			<li><a href={red.url} rel="me noopener">{red.nombre}</a></li>
 		{/each}
@@ -65,41 +129,58 @@
 	}
 
 	.cabecera {
-		max-width: 72rem;
-		margin: 0 auto;
-		padding: 1rem clamp(1.25rem, 5vw, 3rem);
-		display: flex;
-		flex-wrap: wrap;
+		background: var(--noche);
+		border-bottom: 1px solid #302d49;
+		position: relative;
+		z-index: 3;
+	}
+
+	.barra {
+		width: var(--ancho);
+		margin-inline: auto;
+		min-height: 4.5rem;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem 1.5rem;
+		gap: 1.5rem;
 	}
 
 	.marca {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.45rem;
+		width: max-content;
 		min-height: 2.75rem;
 		color: var(--texto);
 		text-decoration: none;
 		font-family: var(--fuente-titulo);
-		font-size: 1.15rem;
+		font-size: 1.4rem;
+		letter-spacing: -0.04em;
+		line-height: 1;
 	}
 
 	.marca img {
 		border-radius: 50%;
 	}
 
-	nav ul {
+	.veinte {
+		color: #bd9aff;
+	}
+
+	.escritorio ul,
+	.movil ul,
+	.pie ul {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 1.25rem;
 	}
 
-	nav a {
+	.escritorio ul {
+		display: flex;
+		gap: 2.25rem;
+	}
+
+	.escritorio a {
 		display: inline-flex;
 		align-items: center;
 		min-height: 2.75rem;
@@ -108,37 +189,141 @@
 		font-weight: 500;
 	}
 
-	nav a:hover,
-	nav a[aria-current='page'] {
+	.escritorio a:hover,
+	.escritorio a[aria-current='page'] {
 		color: var(--texto);
 	}
 
-	nav a[aria-current='page'] {
+	.escritorio a[aria-current='page'] {
 		text-decoration: underline;
-		text-decoration-color: var(--violeta);
+		text-decoration-color: var(--violeta-claro);
 		text-decoration-thickness: 2px;
-		text-underline-offset: 0.4em;
+		text-underline-offset: 0.5em;
+	}
+
+	.github {
+		justify-self: end;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2.75rem;
+		padding: 0 0.9rem;
+		border: 1px solid #4a425f;
+		border-radius: 0.55rem;
+		color: var(--texto);
+		text-decoration: none;
+		font-size: 0.95rem;
+	}
+
+	.github:hover {
+		border-color: var(--violeta-claro);
+		color: var(--texto);
+	}
+
+	.movil {
+		display: none;
+	}
+
+	@media (max-width: 42.5rem) {
+		.barra {
+			grid-template-columns: 1fr auto;
+			min-height: 3.8rem;
+			gap: 0.75rem;
+		}
+
+		.escritorio,
+		.github {
+			display: none;
+		}
+
+		.movil {
+			display: block;
+		}
+
+		.movil summary {
+			list-style: none;
+			cursor: pointer;
+			display: inline-flex;
+			align-items: center;
+			min-height: 2.75rem;
+			padding: 0 0.9rem;
+			border: 1px solid #6a587e;
+			border-radius: 0.5rem;
+			font-weight: 700;
+			font-size: 0.95rem;
+			color: var(--texto);
+		}
+
+		.movil summary::-webkit-details-marker {
+			display: none;
+		}
+
+		.movil nav {
+			position: absolute;
+			right: 1rem;
+			top: calc(100% - 0.4rem);
+			min-width: 12rem;
+			padding: 0.5rem;
+			background: #242038;
+			border: 1px solid #726087;
+			border-radius: 0.65rem;
+			box-shadow: 0 9px 21px #0006;
+		}
+
+		.movil a {
+			display: flex;
+			align-items: center;
+			gap: 0.35rem;
+			min-height: 2.75rem;
+			padding: 0 0.75rem;
+			border-radius: 0.35rem;
+			color: var(--texto);
+			text-decoration: none;
+		}
+
+		.movil a:hover,
+		.movil a[aria-current='page'] {
+			background: #3d2b57;
+		}
+
+		.marca {
+			font-size: 1.3rem;
+		}
+
+		.pie-dentro {
+			flex-direction: column;
+			justify-content: center;
+		}
+
+		.pie-dentro ul {
+			justify-content: center;
+		}
 	}
 
 	.pie {
-		margin-top: 2rem;
-		padding: 1.5rem clamp(1.25rem, 5vw, 3rem) 2rem;
+		padding: 1.75rem 0 2rem;
 		border-top: 1px solid var(--borde);
+		background: var(--noche);
 		text-align: center;
 	}
 
-	.pie ul {
-		list-style: none;
-		margin: 0 auto;
-		padding: 0;
-		max-width: 72rem;
+	.pie-dentro {
+		width: var(--ancho);
+		margin: 0 auto 0.5rem;
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1.5rem;
+	}
+
+	.pie-dentro ul {
+		display: flex;
+		flex-wrap: wrap;
 		gap: 0 1.25rem;
 	}
 
-	.pie ul a {
+	.pie a {
 		display: inline-flex;
 		align-items: center;
 		min-height: 2.75rem;
@@ -146,13 +331,33 @@
 		text-decoration: none;
 	}
 
-	.pie ul a:hover {
+	.pie a:hover,
+	.pie a[aria-current='page'] {
 		color: var(--texto);
 	}
 
+	.pie .marca {
+		color: var(--texto);
+	}
+
+	.redes {
+		width: var(--ancho);
+		margin: 0 auto;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0 1.25rem;
+	}
+
 	.pie p {
-		margin: 0.75rem 0 0;
+		width: var(--ancho);
+		margin: 0.75rem auto 0;
 		color: var(--texto-tenue);
 		font-size: 0.95rem;
+	}
+
+	.pie p a {
+		display: inline;
+		color: var(--lila);
 	}
 </style>
