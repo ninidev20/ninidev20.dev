@@ -3,16 +3,10 @@
 	import '@fontsource/jetbrains-mono/500.css';
 	import '../app.css';
 	import { page } from '$app/state';
-	import { redes, repo } from '#lib/sitio.ts';
+	import { redes, repo, secciones } from '#lib/sitio.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-
-	const secciones = [
-		{ href: '/proyectos', texto: 'Proyectos' },
-		{ href: '/crea-con-nosotros', texto: 'Crea con nosotros' },
-		{ href: '/acerca', texto: 'Acerca de' }
-	];
 </script>
 
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -26,9 +20,14 @@
 		<ul>
 			{#each secciones as s (s.href)}
 				<li>
-					<a href={s.href} aria-current={page.url.pathname === s.href ? 'page' : undefined}>
-						{s.texto}
-					</a>
+					{#if s.proyecto}
+						<!-- Lo sirve otro Worker: se abre con una carga completa y el prerender no lo sigue. -->
+						<a href={s.href} rel="external">{s.texto}</a>
+					{:else}
+						<a href={s.href} aria-current={page.url.pathname === s.href ? 'page' : undefined}>
+							{s.texto}
+						</a>
+					{/if}
 				</li>
 			{/each}
 		</ul>

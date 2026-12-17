@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { discord, redes, repo } from './sitio';
+import { discord, redes, repo, secciones } from './sitio';
 
 describe('enlaces del sitio', () => {
+	it('el menú tiene las secciones de ESSIA y Eidos dentro de ninidev20.dev', () => {
+		const proyectos = secciones.filter((s) => s.proyecto).map((s) => [s.texto, s.href]);
+		expect(proyectos).toEqual([
+			['ESSIA', '/essia/'],
+			['Eidos', '/eidos/']
+		]);
+	});
+
 	it('usa la invitación permanente de Discord', () => {
 		expect(discord).toBe('https://discord.gg/rSGZqsykDk');
 	});

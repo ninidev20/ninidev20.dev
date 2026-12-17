@@ -3,7 +3,7 @@ titulo: ESSIA Eidos
 resumen: La primera herramienta de ESSIA. Diseñas tu página de forma visual en el navegador, sin cuenta, y te llevas el código en HTML o Svelte.
 estado: En obra
 repo: https://github.com/ninidev20/essia-eidos
-demo: https://eidos.essia.ninidev20.dev
+demo: https://ninidev20.dev/eidos/
 orden: 3
 ---
 
