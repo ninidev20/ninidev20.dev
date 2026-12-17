@@ -17,7 +17,7 @@ import Comunidad from './portada/Comunidad.svelte';
 const rutasPropias = rutasDePaginas(Object.keys(import.meta.glob('/src/routes/**/+page.svelte')));
 
 /** Rutas de ninidev20.dev que sirve otro Worker y se comprobaron en vivo (2026-12-17). */
-const deOtroWorker = ['/essia/', '/eidos/', '/myria/', '/myria/explorar', '/myria/jugar', '/myria/partida'];
+const deOtroWorker = ['/essia/', '/eidos/', '/kinetra/', '/myria/', '/myria/explorar', '/myria/jugar', '/myria/partida'];
 
 const todos = [
 	...Object.values(destinos).map((d) => d.href),
@@ -59,7 +59,7 @@ describe('sin enlaces muertos', () => {
 
 	it('no enlaza rutas que hoy dan 404 ni a Aevora', () => {
 		for (const href of todos) {
-			expect(href).not.toMatch(/\/kinetra\/?$|aevora/i);
+			expect(href).not.toMatch(/aevora/i);
 			expect(href.startsWith('/') || href.startsWith('https://')).toBe(true);
 		}
 	});
@@ -82,11 +82,9 @@ describe('destacados de la portada', () => {
 		}
 	});
 
-	it('Eidos y Kinetra abren sus apps publicadas', () => {
+	it('Eidos y Kinetra abren sus apps en ninidev20.dev', () => {
 		expect(destacados.find((d) => d.id === 'eidos')!.accion.href).toBe('/eidos/');
-		expect(destacados.find((d) => d.id === 'kinetra')!.accion.href).toBe(
-			'https://kinetra.essia.ninidev20.dev/'
-		);
+		expect(destacados.find((d) => d.id === 'kinetra')!.accion.href).toBe('/kinetra/');
 	});
 
 	it('la tarjeta marca el arte conceptual y carga la imagen en diferido', () => {
