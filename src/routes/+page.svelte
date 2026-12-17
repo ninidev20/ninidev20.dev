@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Seo from '#lib/Seo.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
+	import NiniAnimada from '#lib/portada/NiniAnimada.svelte';
 	import TarjetaDestacado from '#lib/portada/TarjetaDestacado.svelte';
 	import { destacados, destinos } from '#lib/destinos.ts';
 </script>
@@ -35,15 +36,7 @@
 				<span class="orbita o3"></span>
 				<span class="cruz arriba">+</span>
 				<span class="cruz abajo">+</span>
-				<img
-					src="/brand/nini-480.webp"
-					srcset="/brand/nini-480.webp 480w, /brand/nini-960.webp 960w"
-					sizes="(max-width: 42.5rem) 60vw, 32vw"
-					width="480"
-					height="480"
-					alt=""
-					fetchpriority="high"
-				/>
+				<NiniAnimada />
 				<small>FIG. 01 / NINI</small>
 			</div>
 		</section>
@@ -132,6 +125,8 @@
 		isolation: isolate;
 		aspect-ratio: 1.19;
 		display: grid;
+		/* Fila con alto definido: así Nini puede medirse en % del arte. */
+		grid-template-rows: minmax(0, 1fr);
 		place-items: center;
 		overflow: hidden;
 		border: 1px solid #554171;
@@ -151,11 +146,9 @@
 		mask-image: radial-gradient(ellipse, #000 45%, transparent 96%);
 	}
 
-	.heroe-arte img {
-		width: 62%;
-		height: auto;
-		border-radius: 50%;
-		mix-blend-mode: screen;
+	/* Nini despierta aquí: ver NiniAnimada.svelte. */
+	.heroe-arte {
+		--nini-ancho: 62%;
 	}
 
 	.orbita {
@@ -388,9 +381,9 @@
 			max-height: 14.5rem;
 		}
 
-		.heroe-arte img {
-			width: auto;
-			height: 82%;
+		.heroe-arte {
+			--nini-ancho: auto;
+			--nini-alto: 82%;
 		}
 
 		.puertas {
