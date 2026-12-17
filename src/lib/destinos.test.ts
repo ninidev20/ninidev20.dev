@@ -17,7 +17,7 @@ import Comunidad from './portada/Comunidad.svelte';
 const rutasPropias = rutasDePaginas(Object.keys(import.meta.glob('/src/routes/**/+page.svelte')));
 
 /** Rutas de ninidev20.dev que sirve otro Worker y se comprobaron en vivo (2026-12-17). */
-const deOtroWorker = ['/essia/', '/eidos/', '/myria/', '/myria/explorar', '/myria/jugar'];
+const deOtroWorker = ['/essia/', '/eidos/', '/myria/', '/myria/explorar', '/myria/jugar', '/myria/partida'];
 
 const todos = [
 	...Object.values(destinos).map((d) => d.href),
@@ -48,7 +48,7 @@ describe('sin enlaces muertos', () => {
 	it('cada ruta interna existe aquí o la sirve otro Worker y va marcada como externa', () => {
 		for (const d of [...Object.values(destinos), ...barra]) {
 			if (!d.href.startsWith('/')) continue;
-			const ruta = d.href.split('#')[0];
+			const ruta = d.href.split(/[?#]/)[0];
 			if (deOtroWorker.includes(ruta)) {
 				expect(d.externo, d.href).toBe(true);
 			} else {
@@ -107,8 +107,16 @@ describe('catálogo de juegos', () => {
 		]);
 	});
 
-	it('cada ficha abre el catálogo real de Myria', () => {
-		for (const e of experiencias) expect(e.accion.href).toBe('/myria/explorar');
+	it('cada ficha abre su partida real en Myria', () => {
+		expect(experiencias.map((e) => e.accion.href)).toEqual([
+			'/myria/partida?j=construye',
+			'/myria/partida?j=buscaminas',
+			'/myria/partida?j=vuelta-al-faro'
+		]);
+		for (const e of experiencias) {
+			expect(e.accion.texto).toBe('Jugar');
+			expect(e.accion.externo).toBe(true);
+		}
 	});
 
 	it('filtra por categoría y «todas» muestra todo', () => {

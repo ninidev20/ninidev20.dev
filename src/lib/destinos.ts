@@ -31,7 +31,8 @@ const tabla = {
 	// Myria ya responde en ninidev20.dev/myria/ (PR #42 de ninidev20/myria).
 	myria: { href: '/myria/', externo: true },
 	myriaCatalogo: { href: '/myria/explorar', externo: true },
-	myriaIslaUmbral: { href: '/myria/jugar', externo: true }
+	myriaIslaUmbral: { href: '/myria/jugar', externo: true },
+	myriaPartida: { href: '/myria/partida', externo: true }
 } satisfies Record<string, Destino>;
 
 export const destinos: { readonly [K in keyof typeof tabla]: Destino } = tabla;
@@ -123,8 +124,13 @@ export interface Experiencia {
 	etiqueta: string;
 	resumen: string;
 	ilustracion: string;
-	/** Mientras no haya un enlace estable por experiencia, todas abren el catálogo real de Myria. */
+	/** Abre la partida real de esa experiencia en Myria. */
 	accion: { texto: string } & Destino;
+}
+
+/** Enlace directo a la partida de una experiencia: /myria/partida?j=<id>. */
+function jugar(id: string): Experiencia['accion'] {
+	return { texto: 'Jugar', href: `${destinos.myriaPartida.href}?j=${id}`, externo: true };
 }
 
 /**
@@ -139,7 +145,7 @@ export const experiencias: Experiencia[] = [
 		etiqueta: 'Creatividad',
 		resumen: 'Recibe un tema, construye antes de que se acabe el tiempo y visita las obras.',
 		ilustracion: '/juegos/creatividad.svg',
-		accion: { texto: 'Buscar en Myria', ...destinos.myriaCatalogo }
+		accion: jugar('construye')
 	},
 	{
 		id: 'buscaminas',
@@ -148,7 +154,7 @@ export const experiencias: Experiencia[] = [
 		etiqueta: 'Cooperativo · Estrategia',
 		resumen: 'Recorre el tablero que tienes bajo los pies. Marca y revela casillas en equipo.',
 		ilustracion: '/juegos/estrategia.svg',
-		accion: { texto: 'Buscar en Myria', ...destinos.myriaCatalogo }
+		accion: jugar('buscaminas')
 	},
 	{
 		id: 'vuelta-al-faro',
@@ -157,7 +163,7 @@ export const experiencias: Experiencia[] = [
 		etiqueta: 'Carreras',
 		resumen: 'Corre en una pista con puntos de control y comparte la sala con tus amigos.',
 		ilustracion: '/juegos/carreras.svg',
-		accion: { texto: 'Buscar en Myria', ...destinos.myriaCatalogo }
+		accion: jugar('vuelta-al-faro')
 	}
 ];
 
