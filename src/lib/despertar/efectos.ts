@@ -17,6 +17,7 @@ import {
   stagger,
   utils,
 } from "animejs";
+import { avancePista, rampa } from "#lib/vitrinas/pista.ts";
 import { interaccionMyria } from "#lib/vitrinas/myria/interaccion.ts";
 
 type Limpieza = () => void;
@@ -76,26 +77,32 @@ export function encenderEfectos(raiz: HTMLElement): Limpieza {
   }
   limpiar.push(() => rotulos.disconnect());
 
-  // 3. Vitrinas: entran inclinadas desde el fondo y se enderezan mientras bajas, como si
-  // pasaran por la pantalla. Van atadas al scroll, así que también se ven al subir.
-  for (const e of raiz.querySelectorAll<HTMLElement>(".escenario")) {
-    const marco = e.firstElementChild as HTMLElement | null;
-    if (!marco) continue;
-    e.classList.add("en-3d");
-    const anim = animate(marco, {
-      rotateX: [26, 0],
-      scale: [0.86, 1],
-      translateY: ["4rem", "0rem"],
-      ease: "outQuad",
-      autoplay: onScroll({
-        target: e,
-        enter: "bottom top",
-        leave: "center center",
-        sync: 0.4,
-      }),
-    });
-    limpiar.push(() => (anim.revert(), e.classList.remove("en-3d")));
-  }
+  // 3. Vitrinas: llegan inclinadas desde el fondo y se enderezan justo cuando quedan fijas en
+  // el centro, como si pasaran por la pantalla. Van atadas al scroll, así que también al subir.
+  const fijos = [...raiz.querySelectorAll<HTMLElement>("[data-pista] > .fijo")];
+  for (const f of fijos) f.parentElement!.classList.add("en-3d");
+  let pendiente = 0;
+  const inclinar = () => {
+    pendiente = 0;
+    for (const f of fijos) {
+      const e = rampa(avancePista(f).llegada, 0, 0.9);
+      f.style.transform =
+        e >= 1
+          ? ""
+          : `translateY(${(1 - e) * 4}rem) rotateX(${(1 - e) * 26}deg) scale(${0.86 + e * 0.14})`;
+    }
+  };
+  const alBajar = () => (pendiente ||= requestAnimationFrame(inclinar));
+  addEventListener("scroll", alBajar, { passive: true });
+  inclinar();
+  limpiar.push(() => {
+    removeEventListener("scroll", alBajar);
+    cancelAnimationFrame(pendiente);
+    for (const f of fijos) {
+      f.style.transform = "";
+      f.parentElement!.classList.remove("en-3d");
+    }
+  });
 
   // 4. Costuras entre capítulos: una línea que se dibuja con el scroll y tres píxeles que la
   // recorren. Se arman aquí (son puro adorno) y se rehacen si cambia el ancho.
@@ -170,16 +177,6 @@ export function encenderEfectos(raiz: HTMLElement): Limpieza {
     for (const a of anims) a.revert();
     for (const c of capas) c.remove();
   });
-
-  // 5. Myria: cuánto bajaste por su capítulo lleva la cámara hacia Isla Umbral.
-  const myria = raiz.querySelector<HTMLElement>("#myria");
-  if (myria) {
-    const obs = onScroll({
-      target: myria,
-      onUpdate: (o) => (interaccionMyria.avance = o.progress),
-    });
-    limpiar.push(() => obs.revert());
-  }
 
   // 6. Nini: se aleja hacia el fondo cuando bajas, como si entraras al mundo.
   const nini = raiz.querySelector<HTMLElement>(".heroe-arte");

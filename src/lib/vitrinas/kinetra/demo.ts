@@ -2,7 +2,7 @@
 // Demo viva de Kinetra para la portada: el zorro de ejemplo con su rig y sus movimientos reales
 // (el motor de poses de ninidev20/essia-kinetra), dibujado en canvas 2D. Se baja solo cuando la
 // sección se acerca. Recorre «Montaje» con el esqueleto, camina, gira por las ocho direcciones
-// y corre; la barra de la línea de tiempo y la rejilla de direcciones siguen al zorro.
+// y corre a medida que bajas (ver pista.ts); la barra de la línea de tiempo y la rejilla de direcciones siguen al zorro.
 import { calcularPose, COLORES_PATA, CUADROS } from "./motor/pose.ts";
 import type {
   Direccion,
@@ -14,6 +14,7 @@ import type {
 import rigJson from "./motor/rig.json";
 import movimientosJson from "./motor/movimientos.json";
 import type { Demo } from "../tipos.ts";
+import { avancePista } from "../pista.ts";
 
 const rig = rigJson as unknown as Rig;
 const movimientos = movimientosJson as unknown as Movimientos;
@@ -256,16 +257,27 @@ export async function montarKinetra(lienzo: HTMLElement): Promise<Demo> {
     rotuloPie.textContent = `${m.montaje ? "Montaje" : "Animar"} · ${NOMBRE_ESTADO[m.estado]} · ${m.direccion} · cuadro ${cuadro + 1}`;
   }
 
+  /**
+   * El guion avanza con lo que bajas mientras el editor está fijo en el centro: montaje, caminar,
+   * girar por las ocho direcciones y correr. El zorro sigue moviéndose aunque te detengas.
+   */
+  function relojDelScroll() {
+    const t = avancePista(raiz).total;
+    const k = Math.min(0.999, Math.max(0, (t - 0.28) / (0.95 - 0.28)));
+    return k * total;
+  }
+
   function bucle(ahora: number) {
     const dt = Math.min(100, ahora - (ultimo || ahora));
     ultimo = ahora;
-    reloj += dt;
+    reloj = relojDelScroll();
     cuadroDe(dt, momento(reloj).estado);
     pintar();
     marco = requestAnimationFrame(bucle);
   }
 
   const alRedimensionar = () => pintar();
+  reloj = relojDelScroll();
   addEventListener("resize", alRedimensionar);
   pintar();
 

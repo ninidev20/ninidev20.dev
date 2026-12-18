@@ -4,8 +4,8 @@
 // nada y se queda el póster.
 import { hayWebGL2, type Demo, type Vitrina } from "./tipos.ts";
 
-/** Margen para empezar a bajar la demo antes de que se vea. */
-const CERCA = "80% 0px 80% 0px";
+/** Margen para bajar la demo con tiempo: cuando la sección asoma, ya está en marcha. */
+const CERCA = "150% 0px 150% 0px";
 
 export function despertarVitrina(
   marco: HTMLElement,

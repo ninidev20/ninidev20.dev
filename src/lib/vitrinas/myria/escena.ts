@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { crearRotulos, type Pieza, type Rotulo } from "./rotulos.ts";
 import type { Demo } from "../tipos.ts";
 import { interaccionMyria } from "./interaccion.ts";
+import { avancePista } from "../pista.ts";
 
 const RUTA = "/vitrinas/myria";
 
@@ -675,8 +676,10 @@ export async function montarMyria(
     // sección vuela hacia Isla Umbral, y el mouse o la inclinación del celular la mueven un poco.
     mirar.x += (interaccionMyria.mirarX - mirar.x) * Math.min(1, dt * 4);
     mirar.y += (interaccionMyria.mirarY - mirar.y) * Math.min(1, dt * 4);
-    avance += (interaccionMyria.avance - avance) * Math.min(1, dt * 6);
-    const entrar = sola ? 0 : THREE.MathUtils.smootherstep(avance, 0.42, 0.98);
+    // La cámara llega a Isla Umbral mientras la vitrina está fija en el centro de la pantalla.
+    const meta = sola ? 0 : avancePista(lienzo).total;
+    avance += (meta - avance) * Math.min(1, dt * 6);
+    const entrar = sola ? 0 : THREE.MathUtils.smootherstep(avance, 0.3, 0.85);
     const a =
       (sola ? 0.9 : 0.55) +
       t * (sola ? 0.1 : 0.06) +

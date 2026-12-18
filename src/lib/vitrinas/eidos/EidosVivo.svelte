@@ -3,11 +3,13 @@
 	ejemplo «Bruma» y barra de creación) que arma la página sola, bloque a bloque, como si alguien la
 	estuviera haciendo. No es el editor: es HTML y CSS con los mismos colores, iconos y textos.
 
-	El HTML del prerender ya trae la página terminada (es su póster). Con JS, cuando la sección
-	entra en pantalla, la vacía y la vuelve a armar en bucle; al salir de pantalla se detiene.
-	Con movimiento reducido o sin JS se queda terminada.
+	El HTML del prerender ya trae la página terminada (es su póster). Con JS, el editor queda fijo
+	en el centro de la pantalla y la página se arma a medida que bajas (ver pista.ts): bloques,
+	vista de celular y exportar. Al subir se desarma. Con movimiento reducido o sin JS se queda
+	terminada.
 -->
 <script lang="ts">
+	import { avancePista } from '../pista.ts';
 	/** Iconos de Eidos (Icon.svelte del repo essia-eidos, 24×24, línea de 1.7). */
 	const ICONOS = {
 		undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
@@ -66,11 +68,19 @@
 
 	const rotulo = $derived(seleccion ? GUION[seleccion - 1].rotulo : '');
 
+	/** Etapas: 0 hoja vacía, 1 a 8 los bloques del guion, 9 vista de celular, 10 exportada. */
+	const ETAPAS = FINAL + 2;
+
 	function vivir(figura: HTMLElement) {
 		if (typeof IntersectionObserver === 'undefined') return;
 		const reducido = matchMedia('(prefers-reduced-motion: reduce)');
 		const marco = figura.querySelector<HTMLElement>('.marco')!;
 		let control: AbortController | undefined;
+		let etapa = ETAPAS;
+		let meta = ETAPAS;
+		let avisar: (() => void) | undefined;
+		let mirando = 0;
+		let apurado = false;
 
 		const esperar = (ms: number, senal: AbortSignal) =>
 			new Promise<void>((listo, falla) => {
@@ -89,10 +99,10 @@
 
 		async function clic(selector: string, senal: AbortSignal) {
 			apuntar(selector);
-			await esperar(650, senal);
+			await esperar(380, senal);
 			cursor.clic = true;
 			tocando = selector;
-			await esperar(170, senal);
+			await esperar(110, senal);
 			cursor.clic = false;
 			tocando = '';
 		}
@@ -100,87 +110,131 @@
 		/** El ancho del marco decide si el editor se ve como en computadora o en celular. */
 		const angosto = () => marco.clientWidth < 34 * 16;
 
-		async function guion(senal: AbortSignal) {
-			for (;;) {
-				desvanecer = false;
-				paso = 0;
-				letras = 0;
-				seleccion = 0;
-				celular = false;
-				exportado = false;
-				cursor = { ...cursor, visible: false };
-				await esperar(700, senal);
-				for (let i = 0; i < GUION.length; i++) {
-					await clic(`[data-herramienta="${GUION[i].herramienta}"]`, senal);
-					paso = i + 1;
-					seleccion = i + 1;
-					if (i === 3) {
-						for (let l = 1; l <= TITULO.length; l++) {
-							letras = l;
-							await esperar(55, senal);
-						}
+		/** Deja el editor tal como se ve en la etapa `n`, sin animar (al subir o al saltar lejos). */
+		function poner(n: number) {
+			paso = Math.min(n, FINAL);
+			letras = n >= 4 ? TITULO.length : 0;
+			seleccion = n >= 1 && n <= FINAL ? n : 0;
+			celular = n === FINAL + 1 && !angosto();
+			exportado = n >= ETAPAS;
+			desvanecer = false;
+			etapa = n;
+		}
+
+		/** Juega el paso de la etapa actual a la siguiente, con el cursor. */
+		async function avanzar(senal: AbortSignal) {
+			const n = etapa + 1;
+			if (n <= FINAL) {
+				await clic(`[data-herramienta="${GUION[n - 1].herramienta}"]`, senal);
+				paso = n;
+				seleccion = n;
+				if (n === 4) {
+					for (let l = 1; l <= TITULO.length; l++) {
+						letras = l;
+						await esperar(16, senal);
 					}
-					await esperar(i === 5 ? 650 : 420, senal);
 				}
+			} else if (n === FINAL + 1) {
 				seleccion = 0;
-				await esperar(900, senal);
 				if (!angosto()) {
 					await clic('[data-vista="celular"]', senal);
 					celular = true;
-					await esperar(2600, senal);
-					await clic('[data-vista="computadora"]', senal);
-					celular = false;
 				}
+			} else {
+				celular = false;
 				await clic('[data-exportar]', senal);
 				exportado = true;
-				cursor = { ...cursor, visible: false };
-				await esperar(2400, senal);
-				exportado = false;
-				desvanecer = true;
-				await esperar(500, senal);
+			}
+			etapa = n;
+		}
+
+		/** Persigue la etapa que marca el scroll: paso a paso si va cerca, de golpe si va lejos. */
+		async function seguir(senal: AbortSignal) {
+			poner(meta);
+			for (;;) {
+				if (etapa === meta) {
+					// Mientras espera, el cursor ya apunta a la herramienta que sigue.
+					const n = etapa + 1;
+					if (n <= FINAL) apuntar(`[data-herramienta="${GUION[n - 1].herramienta}"]`);
+					else if (n === FINAL + 1 && !angosto()) apuntar('[data-vista="celular"]');
+					else if (n === ETAPAS) apuntar('[data-exportar]');
+					else cursor = { ...cursor, visible: false };
+					await new Promise<void>((listo) => (avisar = listo));
+					avisar = undefined;
+					if (senal.aborted) return;
+				} else if (meta < etapa || apurado) {
+					// Al subir, o si la vitrina ya se va a soltar, se pone de golpe: el final
+					// siempre se alcanza a ver con el editor entero en pantalla.
+					poner(meta);
+				} else if (meta - etapa > 1) {
+					// Si bajas rápido, salta hasta el paso anterior y anima solo el último:
+					// lo que se ve siempre va al día con lo que bajaste.
+					poner(meta - 1);
+				} else {
+					await avanzar(senal);
+				}
 			}
 		}
 
-		function detener() {
-			control?.abort();
-			control = undefined;
+		/** Etapa según lo recorrido: arranca al asomar y termina antes de que la vitrina se suelte. */
+		function medir() {
+			const avance = avancePista(figura);
+			const t = avance.total;
+			const k = Math.min(1, Math.max(0, (t - 0.28) / (0.78 - 0.28)));
+			const n = Math.floor(k * ETAPAS + 1e-6);
+			const antes = apurado;
+			apurado = avance.fija > 0.62 && etapa < n;
+			if (n !== meta || (apurado && !antes)) {
+				meta = n;
+				avisar?.();
+			}
+			mirando = requestAnimationFrame(medir);
 		}
 
 		function terminar() {
-			detener();
+			control?.abort();
+			control = undefined;
+			avisar?.();
+			cancelAnimationFrame(mirando);
 			paso = FINAL;
 			letras = TITULO.length;
 			seleccion = 0;
 			celular = false;
-			desvanecer = false;
 			exportado = false;
+			desvanecer = false;
+			etapa = ETAPAS;
 			cursor = { ...cursor, visible: false };
 		}
 
-		let visible = false;
+		let cerca = false;
 		const aplicar = () => {
-			const debe = visible && !document.hidden && !reducido.matches;
+			const debe = cerca && !document.hidden && !reducido.matches;
 			if (debe && !control) {
 				control = new AbortController();
-				guion(control.signal).catch(() => {});
+				cancelAnimationFrame(mirando);
+				mirando = requestAnimationFrame(medir);
+				const t = avancePista(figura).total;
+				meta = Math.floor(Math.min(1, Math.max(0, (t - 0.28) / 0.5)) * ETAPAS + 1e-6);
+				seguir(control.signal).catch(() => {});
 			} else if (!debe && control) {
 				terminar();
 			}
 		};
 
-		const enPantalla = new IntersectionObserver(
+		// Empieza a seguir el scroll antes de asomar, para llegar ya en marcha.
+		const vigia = new IntersectionObserver(
 			(entradas) => {
-				visible = entradas.some((e) => e.isIntersecting);
+				cerca = entradas.some((e) => e.isIntersecting);
 				aplicar();
 			},
-			{ threshold: 0.35 }
+			{ rootMargin: '40% 0px 40% 0px' }
 		);
-		enPantalla.observe(figura);
+		vigia.observe(figura);
 		document.addEventListener('visibilitychange', aplicar);
 		reducido.addEventListener('change', aplicar);
 		return () => {
-			detener();
-			enPantalla.disconnect();
+			terminar();
+			vigia.disconnect();
 			document.removeEventListener('visibilitychange', aplicar);
 			reducido.removeEventListener('change', aplicar);
 		};
@@ -748,7 +802,7 @@
 		filter: drop-shadow(0 2px 3px #0008);
 		opacity: 0;
 		transition:
-			translate 620ms var(--curva),
+			translate 420ms var(--curva),
 			opacity 300ms ease,
 			scale 120ms ease;
 	}

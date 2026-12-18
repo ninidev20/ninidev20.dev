@@ -6,6 +6,7 @@
 	import EidosVivo from '#lib/vitrinas/eidos/EidosVivo.svelte';
 	import KinetraVivo from '#lib/vitrinas/kinetra/KinetraVivo.svelte';
 	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
+	import { fijarPista } from '#lib/vitrinas/pista.ts';
 	import { destinos, experiencias } from '#lib/destinos.ts';
 
 	/*
@@ -110,7 +111,8 @@
 				</div>
 			</div>
 		</div>
-		<div class="escenario">
+		<div class="escenario pista-myria" data-pista {@attach fijarPista}>
+			<div class="fijo">
 			<Vitrina
 				clase="vitrina-myria"
 				proporcion=""
@@ -126,6 +128,7 @@
 					</picture>
 				{/snippet}
 			</Vitrina>
+			</div>
 		</div>
 	</section>
 
@@ -148,8 +151,8 @@
 				</div>
 			</div>
 		</div>
-		<div class="escenario">
-			<EidosVivo />
+		<div class="escenario pista-eidos" data-pista {@attach fijarPista}>
+			<div class="fijo"><EidosVivo /></div>
 		</div>
 	</section>
 
@@ -166,8 +169,8 @@
 				</div>
 			</div>
 		</div>
-		<div class="escenario">
-			<KinetraVivo />
+		<div class="escenario pista-kinetra" data-pista {@attach fijarPista}>
+			<div class="fijo"><KinetraVivo /></div>
 		</div>
 	</section>
 
@@ -476,6 +479,33 @@
 	.escenario {
 		width: var(--ancho);
 		margin: clamp(1.5rem, 4vw, 2.75rem) auto 0;
+	}
+
+	/*
+	 * Pista: la vitrina se queda fija en el centro de la pantalla mientras bajas, y su demo
+	 * avanza con lo que recorres. Así lo importante pasa con la vitrina entera a la vista.
+	 */
+	@media (prefers-reduced-motion: no-preference) {
+		/* Espacio que recorres con la vitrina fija (dentro de la caja, no como relleno: el sticky
+		   solo se mueve dentro del contenido de su padre). */
+		.escenario[data-pista]::after {
+			content: '';
+			display: block;
+			height: var(--recorrido);
+		}
+		.fijo {
+			position: sticky;
+			top: var(--tope-fijo, 12svh);
+		}
+		.pista-myria {
+			--recorrido: 120svh;
+		}
+		.pista-eidos {
+			--recorrido: 170svh;
+		}
+		.pista-kinetra {
+			--recorrido: 130svh;
+		}
 	}
 
 	/* Cielo de atardecer de Isla Umbral detrás de las islas (la escena se dibuja transparente). */
