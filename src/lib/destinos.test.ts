@@ -3,14 +3,12 @@ import { render } from 'svelte/server';
 import {
 	barra,
 	contarExperiencias,
-	destacados,
 	destinos,
 	experiencias,
 	filtrar,
 	pie
 } from './destinos';
 import { rutasDePaginas } from './sitio';
-import TarjetaDestacado from './portada/TarjetaDestacado.svelte';
 import Comunidad from './portada/Comunidad.svelte';
 
 /** Rutas que sirve esta web (las demás de ninidev20.dev las sirve otro Worker y van marcadas). */
@@ -21,7 +19,6 @@ const deOtroWorker = ['/essia/', '/eidos/', '/kinetra/', '/myria/', '/myria/expl
 
 const todos = [
 	...Object.values(destinos).map((d) => d.href),
-	...destacados.flatMap((d) => [d.accion.href, d.codigo]),
 	...experiencias.map((e) => e.accion.href)
 ];
 
@@ -62,37 +59,6 @@ describe('sin enlaces muertos', () => {
 			expect(href).not.toMatch(/aevora/i);
 			expect(href.startsWith('/') || href.startsWith('https://')).toBe(true);
 		}
-	});
-
-	it('el código de cada destacado está en un repo público de ninidev20', () => {
-		expect(destacados.map((d) => d.codigo)).toEqual([
-			'https://github.com/ninidev20/myria',
-			'https://github.com/ninidev20/essia-eidos',
-			'https://github.com/ninidev20/essia-kinetra'
-		]);
-	});
-});
-
-describe('destacados de la portada', () => {
-	it('son tres, con estado y acción', () => {
-		expect(destacados.map((d) => d.nombre)).toEqual(['Myria', 'Eidos', 'Kinetra']);
-		for (const d of destacados) {
-			expect(d.estado).toBeTruthy();
-			expect(d.accion.texto).toBeTruthy();
-		}
-	});
-
-	it('Eidos y Kinetra abren sus apps en ninidev20.dev', () => {
-		expect(destacados.find((d) => d.id === 'eidos')!.accion.href).toBe('/eidos/');
-		expect(destacados.find((d) => d.id === 'kinetra')!.accion.href).toBe('/kinetra/');
-	});
-
-	it('la tarjeta marca el arte conceptual y carga la imagen en diferido', () => {
-		const { body } = render(TarjetaDestacado, { props: { d: destacados[0] } });
-		expect(body).toContain('Arte conceptual');
-		expect(body).toContain('loading="lazy"');
-		expect(body).toContain('rel="external"');
-		expect(body).toContain('href="https://github.com/ninidev20/myria"');
 	});
 });
 
