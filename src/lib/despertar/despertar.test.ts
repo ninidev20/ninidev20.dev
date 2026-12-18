@@ -154,7 +154,7 @@ describe("portada «Despertar» sin JavaScript", () => {
 
   it("el título solo desplaza la línea de acento, y no con movimiento reducido", () => {
     expect(portadaFuente).toMatch(
-      /@media \(prefers-reduced-motion: no-preference\) \{\s*h1 em \{\s*animation: acento 420ms/,
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*h1 em \{\s*animation: acento 620ms var\(--curva-nini\)/,
     );
   });
 
@@ -189,5 +189,32 @@ describe("efectos de la portada", () => {
     expect(pagina).toContain("import('#lib/despertar/efectos.ts')");
     expect(pagina).not.toMatch(/^\s*import .*(animejs|efectos)/m);
     expect(pagina).toContain("prefers-reduced-motion");
+  });
+});
+
+describe("ronda 5: héroe vivo, demos que se tocan", () => {
+  it("el héroe trae la islita armada en el HTML, sin 3D ni imágenes", () => {
+    const isla = portada.match(/<svg[^>]*class="isla-heroe[\s\S]*?<\/svg>/)?.[0] ?? "";
+    expect(isla).not.toBe("");
+    expect((isla.match(/<use /g) ?? []).length).toBeGreaterThan(40);
+    expect(portadaFuente).toMatch(/<IslaHeroe/);
+  });
+
+  it("cada demo trae su línea de código y un control real", () => {
+    expect(portada).toMatch(/isla\.girar\(0°\)/);
+    expect(portada).toMatch(/Girar la isla/);
+    expect(portada).toMatch(/Cambiar color/);
+    expect(portada).toMatch(/zorro\.animar\(/);
+    expect((portada.match(/class="consola(?: svelte-[a-z0-9]+)?"/g) ?? []).length).toBe(4); // la del héroe (nini.wake) y una por demo
+  });
+
+  it("Eidos no arranca en blanco", () => {
+    const eidos = render(EidosVivo).body;
+    expect(eidos).toMatch(/Bruma/);
+    expect(eidos).toMatch(/data-bloque/);
+  });
+
+  it("una sola curva de movimiento para toda la portada", () => {
+    expect(portadaFuente).toMatch(/--curva-nini: cubic-bezier\(0\.16, ?1, ?0\.3, ?1\)/);
   });
 });

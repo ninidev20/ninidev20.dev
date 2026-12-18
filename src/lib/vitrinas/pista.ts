@@ -19,7 +19,7 @@ const limitar = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** Cuánto llevas de la pista que contiene a `el` (sin pista, como si ya la hubieras pasado). */
 export function avancePista(el: Element): Avance {
   const pista = el.closest<HTMLElement>("[data-pista]");
-  const fijo = pista?.firstElementChild as HTMLElement | null;
+  const fijo = pista?.querySelector<HTMLElement>(":scope > .fijo") ?? null;
   if (!pista || !fijo || getComputedStyle(fijo).position !== "sticky")
     return QUIETO;
   const r = pista.getBoundingClientRect();
@@ -38,15 +38,17 @@ export function rampa(x: number, desde: number, hasta: number): number {
 }
 
 /**
- * Centra la vitrina fija en la pantalla según su alto real.
+ * Centra la vitrina fija en la pantalla según su alto real, y deja su alto en `--alto-fijo` (en
+ * computadora el texto del capítulo se fija a su lado con ese mismo alto).
  * Va en el primer render, sin esperar a que bajen las demos.
  */
 export function fijarPista(pista: HTMLElement): () => void {
-  const fijo = pista.firstElementChild as HTMLElement;
+  const fijo = pista.querySelector<HTMLElement>(":scope > .fijo")!;
   const medir = () => {
-    const libre = innerHeight - fijo.offsetHeight;
-    const tope = Math.max(12, libre / 2);
+    const alto = fijo.offsetHeight;
+    const tope = Math.max(12, (innerHeight - alto) / 2);
     pista.style.setProperty("--tope-fijo", `${Math.max(8, Math.round(tope))}px`);
+    pista.style.setProperty("--alto-fijo", `${alto}px`);
   };
   const ro = new ResizeObserver(medir);
   ro.observe(fijo);

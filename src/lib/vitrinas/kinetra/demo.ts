@@ -15,6 +15,7 @@ import rigJson from "./motor/rig.json";
 import movimientosJson from "./motor/movimientos.json";
 import type { Demo } from "../tipos.ts";
 import { avancePista } from "../pista.ts";
+import { control } from "../control.svelte.ts";
 
 const rig = rigJson as unknown as Rig;
 const movimientos = movimientosJson as unknown as Movimientos;
@@ -112,36 +113,24 @@ function dibujar(
   }
   ctx.filter = "none";
   if (!esqueleto) return;
+  // Montaje: los huesos del rig, finos y translúcidos encima del dibujo (sin las bolitas de las
+  // articulaciones, que en tamaño chico tapaban al zorro).
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const v = (x: number, y: number) => [tx + x * s, ty + y * s] as const;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  ctx.globalAlpha = 0.55;
   for (const hueso of pose.huesos) {
     const j = hueso.id.startsWith("pata") ? +hueso.id.slice(4) : -1;
     ctx.strokeStyle = j >= 0 ? COLORES_PATA[j] : VIOLETA;
-    ctx.lineWidth = Math.max(2, s * 3.2);
+    ctx.lineWidth = Math.max(1.5, s * 2.2);
     ctx.beginPath();
     hueso.puntos.forEach(([x, y], k) =>
       k ? ctx.lineTo(...v(x, y)) : ctx.moveTo(...v(x, y)),
     );
     ctx.stroke();
   }
-  for (const art of pose.articulaciones) {
-    const [x, y] = v(...art.punto);
-    ctx.beginPath();
-    ctx.arc(
-      x,
-      y,
-      Math.max(3, s * (art.tipo === "capa" ? 7 : 4.5)),
-      0,
-      Math.PI * 2,
-    );
-    ctx.fillStyle = art.tipo === "capa" ? "#fff" : "#1b1530";
-    ctx.strokeStyle = art.tipo === "capa" ? VIOLETA : "#fff";
-    ctx.lineWidth = Math.max(1.5, s * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
+  ctx.globalAlpha = 1;
 }
 
 export async function montarKinetra(lienzo: HTMLElement): Promise<Demo> {
@@ -216,8 +205,15 @@ export async function montarKinetra(lienzo: HTMLElement): Promise<Demo> {
     }
   }
 
+  /** El guion del scroll, salvo que la persona haya elegido caminar o correr con el botón. */
+  function momentoVisto(t: number) {
+    const m = momento(t);
+    const forzado = control.kinetra.forzado;
+    return forzado ? { ...m, estado: forzado, montaje: false } : m;
+  }
+
   function pintar() {
-    const m = momento(reloj);
+    const m = momentoVisto(reloj);
     ajustar(principal);
     dibujar(
       ctx,
@@ -252,6 +248,8 @@ export async function montarKinetra(lienzo: HTMLElement): Promise<Demo> {
         ),
       );
       raiz.classList.toggle("montaje", !!m.montaje);
+      control.kinetra.estado = m.estado;
+      control.kinetra.direccion = m.direccion;
     }
     cuadros.forEach((c, k) => c.classList.toggle("actual", k === cuadro));
     rotuloPie.textContent = `${m.montaje ? "Montaje" : "Animar"} · ${NOMBRE_ESTADO[m.estado]} · ${m.direccion} · cuadro ${cuadro + 1}`;
@@ -271,7 +269,7 @@ export async function montarKinetra(lienzo: HTMLElement): Promise<Demo> {
     const dt = Math.min(100, ahora - (ultimo || ahora));
     ultimo = ahora;
     reloj = relojDelScroll();
-    cuadroDe(dt, momento(reloj).estado);
+    cuadroDe(dt, momentoVisto(reloj).estado);
     pintar();
     marco = requestAnimationFrame(bucle);
   }

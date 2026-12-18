@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
 	import { avancePista } from '../pista.ts';
+	import { control as ajustes, TEMAS_BRUMA } from '../control.svelte.ts';
 	/** Iconos de Eidos (Icon.svelte del repo essia-eidos, 24×24, línea de 1.7). */
 	const ICONOS = {
 		undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
@@ -70,6 +71,27 @@
 
 	/** Etapas: 0 hoja vacía, 1 a 8 los bloques del guion, 9 vista de celular, 10 exportada. */
 	const ETAPAS = FINAL + 2;
+	/**
+	 * La demo nunca arranca con la hoja en blanco (parecería que no cargó): empieza con el menú,
+	 * la portada en dos columnas y el rótulo, y construye encima desde el título.
+	 */
+	const INICIO = 3;
+
+	/** Lo que diría el código del paso `n`, para la línea de al lado. */
+	function accionDe(n: number): string {
+		if (n >= ETAPAS) return "pagina.exportar('bruma.html')";
+		if (n === FINAL + 1) return "vista.cambiar('celular')";
+		return `pagina.agregar('${GUION[Math.max(1, n) - 1].rotulo}')`;
+	}
+
+	/** Tocar un bloque de la página lo selecciona y le cambia el color a toda la página. */
+	function tocarBloque(e: MouseEvent) {
+		const bloque = (e.target as HTMLElement).closest<HTMLElement>('[data-bloque]');
+		if (!bloque) return;
+		seleccion = +bloque.dataset.bloque!;
+		ajustes.eidos.tema = (ajustes.eidos.tema + 1) % TEMAS_BRUMA.length;
+		ajustes.eidos.accion = `bloque.color('${TEMAS_BRUMA[ajustes.eidos.tema].nombre}')`;
+	}
 
 	function vivir(figura: HTMLElement) {
 		if (typeof IntersectionObserver === 'undefined') return;
@@ -112,6 +134,8 @@
 
 		/** Deja el editor tal como se ve en la etapa `n`, sin animar (al subir o al saltar lejos). */
 		function poner(n: number) {
+			n = Math.max(INICIO, n);
+			ajustes.eidos.accion = accionDe(n);
 			paso = Math.min(n, FINAL);
 			letras = n >= 4 ? TITULO.length : 0;
 			seleccion = n >= 1 && n <= FINAL ? n : 0;
@@ -124,6 +148,7 @@
 		/** Juega el paso de la etapa actual a la siguiente, con el cursor. */
 		async function avanzar(senal: AbortSignal) {
 			const n = etapa + 1;
+			ajustes.eidos.accion = accionDe(n);
 			if (n <= FINAL) {
 				await clic(`[data-herramienta="${GUION[n - 1].herramienta}"]`, senal);
 				paso = n;
@@ -181,7 +206,7 @@
 			const avance = avancePista(figura);
 			const t = avance.total;
 			const k = Math.min(1, Math.max(0, (t - 0.28) / (0.78 - 0.28)));
-			const n = Math.floor(k * ETAPAS + 1e-6);
+			const n = INICIO + Math.floor(k * (ETAPAS - INICIO) + 1e-6);
 			const antes = apurado;
 			apurado = avance.fija > 0.62 && etapa < n;
 			if (n !== meta || (apurado && !antes)) {
@@ -214,7 +239,7 @@
 				cancelAnimationFrame(mirando);
 				mirando = requestAnimationFrame(medir);
 				const t = avancePista(figura).total;
-				meta = Math.floor(Math.min(1, Math.max(0, (t - 0.28) / 0.5)) * ETAPAS + 1e-6);
+				meta = INICIO + Math.floor(Math.min(1, Math.max(0, (t - 0.28) / 0.5)) * (ETAPAS - INICIO) + 1e-6);
 				seguir(control.signal).catch(() => {});
 			} else if (!debe && control) {
 				terminar();
@@ -300,22 +325,24 @@
 		</header>
 
 		<div class="mesa">
-			<div class="hoja" class:celular>
-				<section class="b-nav" class:ve={paso >= 1} class:sel={seleccion === 1}>
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (el botón de al lado hace lo mismo con teclado) -->
+			<div class="hoja" class:celular onclick={tocarBloque} style:--verde={TEMAS_BRUMA[ajustes.eidos.tema].color}>
+				<section class="b-nav" data-bloque="1" class:ve={paso >= 1} class:sel={seleccion === 1}>
 					<strong>Bruma</strong>
 					<span class="menu"><span>Origen</span><span>Cafés</span><span>Visítanos</span></span>
 				</section>
-				<section class="b-heroe" class:ve={paso >= 2} class:sel={seleccion === 2}>
+				<section class="b-heroe" data-bloque="2" class:ve={paso >= 2} class:sel={seleccion === 2}>
 					<div class="col">
-						<p class="pequeno" class:ve={paso >= 3} class:sel={seleccion === 3}>BOQUETE, PANAMÁ</p>
-						<p class="titulo" class:ve={paso >= 4} class:sel={seleccion === 4}>
+						<p class="pequeno" data-bloque="3" class:ve={paso >= 3} class:sel={seleccion === 3}>BOQUETE, PANAMÁ</p>
+						<p class="titulo" data-bloque="4" class:ve={paso >= 4} class:sel={seleccion === 4}>
 							{TITULO.slice(0, letras)}<span class="caret" class:escribe={paso === 4 && letras < TITULO.length}></span>
 						</p>
-						<p class="bajada" class:ve={paso >= 5} class:sel={seleccion === 5}>Del corazón de Chiriquí a tu taza.</p>
-						<span class="cta" class:ve={paso >= 7} class:sel={seleccion === 7}>Explorar cafés ↗</span>
+						<p class="bajada" data-bloque="5" class:ve={paso >= 5} class:sel={seleccion === 5}>Del corazón de Chiriquí a tu taza.</p>
+						<span class="cta" data-bloque="7" class:ve={paso >= 7} class:sel={seleccion === 7}>Explorar cafés ↗</span>
 					</div>
 					<div class="col">
 						<img
+							data-bloque="6"
 							class:ve={paso >= 6}
 							class:sel={seleccion === 6}
 							src="/vitrinas/eidos/bruma.webp"
@@ -327,7 +354,7 @@
 						/>
 					</div>
 				</section>
-				<section class="b-datos" class:ve={paso >= 8} class:sel={seleccion === 8}>
+				<section class="b-datos" data-bloque="8" class:ve={paso >= 8} class:sel={seleccion === 8}>
 					{#each DATOS as [t, d] (t)}
 						<div><strong>{t}</strong><span>{d}</span></div>
 					{/each}
@@ -379,7 +406,7 @@
 		--violeta: #9b6bff;
 		--marfil: #f7f1e6;
 		--verde: #1f3a2a;
-		--curva: cubic-bezier(0.22, 1, 0.36, 1);
+		--curva: var(--curva-nini, cubic-bezier(0.16, 1, 0.3, 1));
 		--serif: 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, Georgia, serif;
 	}
 	.marco {
@@ -521,7 +548,10 @@
 		background: var(--marfil);
 		color: var(--verde);
 		font-family: var(--serif);
-		transition: width 700ms var(--curva);
+		cursor: pointer;
+		transition:
+			width 700ms var(--curva),
+			color 400ms var(--curva);
 	}
 
 	/* Cada bloque aparece con un pequeño salto y se marca como seleccionado. */

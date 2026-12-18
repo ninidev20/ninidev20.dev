@@ -546,9 +546,13 @@
 		.celda {
 			order: var(--i);
 		}
+		/* En angosto, una sola fila de claves debajo de los números: se lee sin apretarse. */
 		.pista {
 			grid-template-columns: repeat(8, 1fr);
-			grid-auto-rows: calc(26 * var(--u));
+			grid-auto-rows: calc(34 * var(--u));
+		}
+		.pista > .clave:nth-child(n + 19) {
+			display: none;
 		}
 		.controles {
 			gap: calc(12 * var(--u));

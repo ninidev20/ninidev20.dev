@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { crearRotulos, type Pieza, type Rotulo } from "./rotulos.ts";
 import type { Demo } from "../tipos.ts";
 import { interaccionMyria } from "./interaccion.ts";
+import { control } from "../control.svelte.ts";
 import { avancePista } from "../pista.ts";
 
 const RUTA = "/vitrinas/myria";
@@ -643,6 +644,64 @@ export async function montarMyria(
   let cerrada = false;
   let avance = 0;
   const mirar = { x: 0, y: 0 };
+
+  // La isla se gira arrastrando (o con el botón de al lado). En celular solo el arrastre de lado:
+  // bajar con el dedo sigue moviendo la página.
+  let giro = 0;
+  let velocidad = 0;
+  let meta = 0;
+  let pedidosVistos = control.myria.pedidos;
+  let arrastre: { id: number; x: number; t: number } | null = null;
+  const marcoMyria = lienzo.parentElement;
+  const alPresionar = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    arrastre = { id: e.pointerId, x: e.clientX, t: performance.now() };
+    velocidad = 0;
+    marcoMyria?.classList.add("arrastrando");
+  };
+  const alArrastrar = (e: PointerEvent) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const ahora = performance.now();
+    const ancho = marcoMyria?.clientWidth || 600;
+    const delta = ((e.clientX - arrastre.x) / ancho) * Math.PI * 1.6;
+    giro -= delta;
+    meta = giro;
+    velocidad = -delta / Math.max(0.008, (ahora - arrastre.t) / 1000);
+    arrastre.x = e.clientX;
+    arrastre.t = ahora;
+  };
+  const alSoltar = (e: PointerEvent) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    // Si se quedó quieto antes de soltar, casi no sigue girando.
+    if (performance.now() - arrastre.t > 90) velocidad *= 0.2;
+    arrastre = null;
+    marcoMyria?.classList.remove("arrastrando");
+  };
+  if (!sola && marcoMyria) {
+    marcoMyria.addEventListener("pointerdown", alPresionar);
+    addEventListener("pointermove", alArrastrar, { passive: true });
+    addEventListener("pointerup", alSoltar);
+    addEventListener("pointercancel", alSoltar);
+  }
+  function girarIsla(dt: number) {
+    if (control.myria.pedidos !== pedidosVistos) {
+      meta += (control.myria.pedidos - pedidosVistos) * (Math.PI / 2);
+      pedidosVistos = control.myria.pedidos;
+      velocidad = 0;
+    }
+    if (!arrastre) {
+      if (Math.abs(velocidad) > 0.02) {
+        // Inercia: la isla sigue girando un poco al soltarla.
+        giro += velocidad * dt;
+        meta = giro;
+        velocidad *= Math.exp(-dt * 3.2);
+      } else {
+        giro += (meta - giro) * Math.min(1, dt * 5);
+      }
+    }
+    const grados = Math.round(THREE.MathUtils.radToDeg(giro));
+    if (grados !== control.myria.giro) control.myria.giro = grados;
+  }
   const objetivoCamara = new THREE.Vector3();
   const focoUmbral = new THREE.Vector3(-6.5, 0.6, 1.5);
   let primerCuadro: () => void;
@@ -680,7 +739,9 @@ export async function montarMyria(
     const meta = sola ? 0 : avancePista(lienzo).total;
     avance += (meta - avance) * Math.min(1, dt * 6);
     const entrar = sola ? 0 : THREE.MathUtils.smootherstep(avance, 0.3, 0.85);
+    if (!sola) girarIsla(dt);
     const a =
+      giro +
       (sola ? 0.9 : 0.55) +
       t * (sola ? 0.1 : 0.06) +
       mirar.x * 0.28 -
@@ -852,6 +913,10 @@ export async function montarMyria(
       cerrada = true;
       pausada = true;
       observador.disconnect();
+      marcoMyria?.removeEventListener("pointerdown", alPresionar);
+      removeEventListener("pointermove", alArrastrar);
+      removeEventListener("pointerup", alSoltar);
+      removeEventListener("pointercancel", alSoltar);
       for (const d of desechables) d.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

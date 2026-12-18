@@ -7,6 +7,9 @@
 	import KinetraVivo from '#lib/vitrinas/kinetra/KinetraVivo.svelte';
 	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
 	import { fijarPista } from '#lib/vitrinas/pista.ts';
+	import Consola from '#lib/vitrinas/Consola.svelte';
+	import IslaHeroe from '#lib/portada/IslaHeroe.svelte';
+	import { control, TEMAS_BRUMA } from '#lib/vitrinas/control.svelte.ts';
 	import { destinos, experiencias } from '#lib/destinos.ts';
 
 	/*
@@ -51,6 +54,17 @@
 		};
 	}
 
+	/** Controles de al lado de cada demo (también funcionan con teclado). */
+	function cambiarColor() {
+		control.eidos.tema = (control.eidos.tema + 1) % TEMAS_BRUMA.length;
+		control.eidos.accion = `pagina.tema('${TEMAS_BRUMA[control.eidos.tema].nombre}')`;
+	}
+
+	function alternarZorro() {
+		control.kinetra.forzado = control.kinetra.estado === 'correr' ? 'caminar' : 'correr';
+		control.kinetra.estado = control.kinetra.forzado;
+	}
+
 	function despertarOtraVez(e: PointerEvent) {
 		if (e.type === 'pointerenter' && e.pointerType !== 'mouse') return;
 		if (despertando || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -91,6 +105,7 @@
 				<span class="orbita o1"></span>
 				<span class="orbita o2"></span>
 				<span class="orbita o3"></span>
+				<div class="isla"><IslaHeroe /></div>
 				{#key vuelta}
 					<NiniAnimada />
 				{/key}
@@ -99,7 +114,7 @@
 	</div>
 
 	<section class="capitulo myria" id="myria" aria-labelledby="myria-titulo">
-		<div class="dentro">
+		<div class="escenario pista-myria" data-pista {@attach fijarPista}>
 			<div class="relato">
 				<p class="marbete">01 / Jugar · Myria</p>
 				<h2 id="myria-titulo">Un mundo <em>por bloques.</em></h2>
@@ -110,30 +125,34 @@
 					>
 				</div>
 			</div>
-		</div>
-		<div class="escenario pista-myria" data-pista {@attach fijarPista}>
 			<div class="fijo">
-			<Vitrina
-				clase="vitrina-myria"
-				proporcion=""
-				desborde
-				etiqueta="Myria en 3D: Isla Umbral, el Buscaminas cooperativo, la pista de Vuelta al Faro y una casa que se construye"
-				necesita3d
-				cargar={() => import('#lib/vitrinas/myria/escena.ts').then((m) => m.default)}
-			>
-				{#snippet poster()}
-					<picture>
-						<source media="(max-width: 42.5rem)" srcset="/vitrinas/myria/poster-alto.webp" width="640" height="800" />
-						<img src="/vitrinas/myria/poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
-					</picture>
-				{/snippet}
-			</Vitrina>
+				<Vitrina
+					clase="vitrina-myria"
+					proporcion=""
+					desborde
+					etiqueta="Myria en 3D: Isla Umbral, el Buscaminas cooperativo, la pista de Vuelta al Faro y una casa que se construye"
+					necesita3d
+					cargar={() => import('#lib/vitrinas/myria/escena.ts').then((m) => m.default)}
+				>
+					{#snippet poster()}
+						<picture>
+							<source media="(max-width: 42.5rem)" srcset="/vitrinas/myria/poster-alto.webp" width="640" height="800" />
+							<img src="/vitrinas/myria/poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+						</picture>
+					{/snippet}
+				</Vitrina>
+				<Consola
+					codigo="isla.girar({control.myria.giro}°)"
+					boton="Girar la isla"
+					nota="o arrástrala"
+					accion={() => (control.myria.pedidos += 1)}
+				/>
 			</div>
 		</div>
 	</section>
 
 	<section class="capitulo essia" id="crear" aria-labelledby="essia-titulo">
-		<div class="dentro">
+		<div class="escenario pista-eidos" data-pista {@attach fijarPista}>
 			<div class="relato">
 				<p class="marbete">02 / Crear · ESSIA / Eidos</p>
 				<h2 id="essia-titulo">Del primer trazo <em>a tu página.</em></h2>
@@ -150,14 +169,20 @@
 					>
 				</div>
 			</div>
-		</div>
-		<div class="escenario pista-eidos" data-pista {@attach fijarPista}>
-			<div class="fijo"><EidosVivo /></div>
+			<div class="fijo">
+				<EidosVivo />
+				<Consola
+					codigo={control.eidos.accion}
+					boton="Cambiar color"
+					nota="o toca un bloque"
+					accion={cambiarColor}
+				/>
+			</div>
 		</div>
 	</section>
 
 	<section class="capitulo kinetra" id="kinetra" aria-labelledby="kinetra-titulo">
-		<div class="dentro">
+		<div class="escenario pista-kinetra" data-pista {@attach fijarPista}>
 			<div class="relato">
 				<p class="marbete">03 / Animar · ESSIA / Kinetra</p>
 				<h2 id="kinetra-titulo">Tu dibujo <em>da el primer paso.</em></h2>
@@ -168,9 +193,14 @@
 					>
 				</div>
 			</div>
-		</div>
-		<div class="escenario pista-kinetra" data-pista {@attach fijarPista}>
-			<div class="fijo"><KinetraVivo /></div>
+			<div class="fijo">
+				<KinetraVivo />
+				<Consola
+					codigo="zorro.animar('{control.kinetra.estado}', '{control.kinetra.direccion}')"
+					boton={control.kinetra.estado === 'correr' ? 'Que camine' : 'Que corra'}
+					accion={alternarZorro}
+				/>
+			</div>
 		</div>
 	</section>
 
@@ -194,12 +224,17 @@
 </main>
 
 <style>
-	/* Colores del guion: cada capítulo trae su fondo y su acento. */
+	/*
+	 * Una sola base y un solo ritmo: cada capítulo cambia solo su acento, y todo lo que se mueve
+	 * usa la misma curva (--curva-nini) con duraciones de 420, 620 o 760 ms.
+	 */
 	.portada {
-		--base: #101016;
-		--texto-d: #f6f3fa;
-		--suave-d: #bfbbcb;
+		--base: #120e1c;
+		--texto-d: #f7f4fb;
+		--suave-d: #d6d1e3;
 		--acento: #c49bff;
+		--curva-nini: cubic-bezier(0.16, 1, 0.3, 1);
+		--aire: clamp(3.5rem, 8vw, 7rem);
 		background: var(--base);
 		color: var(--texto-d);
 		/* Las costuras se ubican respecto de la portada; lo que sale de Myria no da barra horizontal. */
@@ -261,7 +296,7 @@
 		gap: 0.45rem;
 		margin: 0;
 		color: var(--acento);
-		font: 600 0.72rem/1.45 var(--fuente-codigo);
+		font: 600 0.78rem/1.45 var(--fuente-codigo);
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 	}
@@ -304,7 +339,7 @@
 
 	@media (prefers-reduced-motion: no-preference) {
 		h1 em {
-			animation: acento 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+			animation: acento 620ms var(--curva-nini) both;
 		}
 	}
 
@@ -321,7 +356,8 @@
 		max-width: 40ch;
 		margin: 1rem 0 1.5rem;
 		color: var(--suave-d);
-		line-height: 1.55;
+		font-size: clamp(1.05rem, 1.6vw, 1.15rem);
+		line-height: 1.6;
 	}
 
 	.entrada {
@@ -378,7 +414,7 @@
 		place-items: center;
 		--consola: 2.75rem;
 		padding-bottom: var(--consola);
-		--nini-ancho: 82%;
+		--nini-ancho: 56%;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
@@ -405,6 +441,20 @@
 		transform: rotate(var(--giro));
 		pointer-events: none;
 	}
+	/* Nini despierta flotando sobre una islita de Myria que se arma bloque a bloque. */
+	.isla {
+		position: absolute;
+		z-index: -1;
+		left: 50%;
+		bottom: calc(var(--consola) + 0.4rem);
+		width: 78%;
+		translate: -50% 0;
+		pointer-events: none;
+	}
+	.heroe-arte :global(.encendido) {
+		translate: 0 -24%;
+	}
+
 	/* Un píxel viaja en cada órbita, como los de Nini. */
 	.orbita::after {
 		content: '';
@@ -464,21 +514,45 @@
 	}
 
 
+	/*
+	 * Una sola base para toda la página: cada capítulo solo cambia el acento y un brillo suave de
+	 * ese color que se funde con el siguiente (sin bordes ni cortes de fondo).
+	 */
 	.capitulo {
-		padding: clamp(2.8rem, 7vw, 6.25rem) 0;
-		border-top: 1px solid #ffffff2d;
+		--brillo: color-mix(in srgb, var(--acento) 13%, transparent);
+		padding: var(--aire) 0;
+		background: radial-gradient(70% 55% at 72% 50%, var(--brillo), transparent 72%);
 		/* El ancla deja ver el rótulo bajo la barra. */
 		scroll-margin-top: 0;
 	}
 
 	.myria {
 		--acento: #91edbf;
-		background: #10231f;
+	}
+
+	.essia {
+		--acento: #c8adff;
+	}
+
+	.kinetra {
+		--acento: #ffbf7d;
+	}
+
+	.juegos {
+		--acento: #c49bff;
 	}
 
 	.escenario {
 		width: var(--ancho);
-		margin: clamp(1.5rem, 4vw, 2.75rem) auto 0;
+		margin-inline: auto;
+	}
+
+	.relato {
+		margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+	}
+
+	.relato .acciones {
+		margin-bottom: 0;
 	}
 
 	/*
@@ -508,6 +582,47 @@
 		}
 	}
 
+	/*
+	 * En pantalla ancha el texto del capítulo va al lado de la demo y se queda fijo con ella:
+	 * título, demo y control se ven juntos todo el tramo.
+	 */
+	@media (min-width: 64rem) {
+		.escenario {
+			display: grid;
+			grid-template-columns: minmax(0, 0.78fr) minmax(0, 2fr);
+			column-gap: clamp(2rem, 4vw, 4rem);
+			align-items: center;
+		}
+		.relato {
+			grid-area: 1 / 1;
+			margin: 0;
+		}
+		.fijo {
+			grid-area: 1 / 2;
+		}
+		.relato h2 {
+			font-size: clamp(2.3rem, 3.6vw, 3.6rem);
+		}
+	}
+
+	@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+		.escenario[data-pista] {
+			align-items: start;
+		}
+		.escenario[data-pista]::after {
+			grid-area: 1 / 1 / 2 / 3;
+			height: calc(var(--alto-fijo, 0px) + var(--recorrido));
+		}
+		.escenario[data-pista] .relato {
+			position: sticky;
+			top: var(--tope-fijo, 12svh);
+			min-height: var(--alto-fijo, auto);
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+		}
+	}
+
 	/* Cielo de atardecer de Isla Umbral detrás de las islas (la escena se dibuja transparente). */
 	.escenario :global(.vitrina-myria) {
 		aspect-ratio: 16 / 9;
@@ -515,8 +630,26 @@
 		box-shadow: 0 1.5rem 3rem -1.5rem #000a;
 	}
 
+	/* La isla se gira arrastrando de lado; bajar con el dedo sigue moviendo la página. */
+	.escenario :global(.vitrina-myria.viva) {
+		cursor: grab;
+		touch-action: pan-y;
+	}
+
+	.escenario :global(.vitrina-myria.arrastrando) {
+		cursor: grabbing;
+	}
+
 	.escenario :global(.vitrina-myria img) {
 		object-fit: cover;
+	}
+
+	/* El control de cada demo aparece cuando la demo está viva (antes no tendría qué mover). */
+	.fijo:has(:global(.vitrina:not(.viva))) :global(.consola button),
+	.fijo:has(:global(.kinetra-vivo:not(.viva))) :global(.consola button),
+	.fijo:has(:global(.vitrina:not(.viva))) :global(.consola small),
+	.fijo:has(:global(.kinetra-vivo:not(.viva))) :global(.consola small) {
+		visibility: hidden;
 	}
 
 	@media (max-width: 42.5rem) {
@@ -525,24 +658,9 @@
 		}
 	}
 
-	.essia {
-		--acento: #c8adff;
-		background: #1c1530;
-	}
-
-	.kinetra {
-		--acento: #ffbf7d;
-		background: #281b17;
-	}
-
-	.juegos {
-		--acento: #c49bff;
-		background: #171123;
-	}
-
 	.cierre {
-		background: #171123;
-		padding-top: 0.5rem;		/* Sin colapso de márgenes: la comunidad no deja una franja negra antes del pie. */
+		padding-top: 0.5rem;
+		/* Sin colapso de márgenes: la comunidad no deja una franja negra antes del pie. */
 		display: flow-root;
 	}
 
@@ -567,7 +685,7 @@
 			max-height: 17rem;
 			--consola: 2.6rem;
 			--nini-ancho: auto;
-			--nini-alto: 92%;
+			--nini-alto: 60%;
 		}
 	}
 </style>

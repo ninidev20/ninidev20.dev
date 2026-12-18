@@ -64,7 +64,7 @@ export function encenderEfectos(raiz: HTMLElement): Limpieza {
         const original = m.innerHTML;
         const anim = animate(m, {
           innerHTML: scrambleText({ chars: "A-Z0-9/·" }),
-          duration: 900,
+          duration: 760,
           onComplete: () => (m.innerHTML = original),
         });
         limpiar.push(() => (anim.cancel(), (m.innerHTML = original)));
@@ -184,7 +184,7 @@ export function encenderEfectos(raiz: HTMLElement): Limpieza {
     const anim = animate(nini, {
       translateY: ["0rem", "5rem"],
       scale: [1, 0.78],
-      opacity: [1, 0.35],
+      opacity: [1, 0.6],
       ease: "linear",
       autoplay: onScroll({
         target: nini,
