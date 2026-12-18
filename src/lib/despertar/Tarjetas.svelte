@@ -68,6 +68,11 @@
 		gap: 0.75rem;
 	}
 
+	/* Las tarjetas se inclinan hacia el mouse (efectos.ts en la portada). */
+	li {
+		perspective: 900px;
+	}
+
 	li[hidden] {
 		display: none;
 	}

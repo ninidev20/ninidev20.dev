@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { crearRotulos, type Pieza, type Rotulo } from "./rotulos.ts";
 import type { Demo } from "../tipos.ts";
+import { interaccionMyria } from "./interaccion.ts";
 
 const RUTA = "/vitrinas/myria";
 
@@ -75,6 +76,8 @@ export async function montarMyria(
 
   const escena = new THREE.Scene();
   const camara = new THREE.PerspectiveCamera(34, 1, 0.5, 200);
+  // La cámara va en la escena: lo que vuela cerca de ti cuelga de ella.
+  escena.add(camara);
   const desechables: { dispose(): void }[] = [];
   const guardar = <T extends { dispose(): void }>(x: T) => (
     desechables.push(x),
@@ -503,12 +506,144 @@ export async function montarMyria(
     }
   }
 
+  // --- Lo que se sale del marco (solo en la vitrina grande): bloques sueltos y una isla chica
+  // con un carro que pasan cerca de ti y cruzan el borde de la vitrina sobre la página.
+  type Volador = {
+    objeto: THREE.Object3D;
+    periodo: number;
+    fase: number;
+    /** Recorrido en el plano de la cámara: x en anchos de lienzo, y en altos de marco. */
+    desde: [number, number];
+    hasta: [number, number];
+    hondo: number;
+    giro: number;
+  };
+  const voladores: Volador[] = [];
+  if (!sola) {
+    const bloqueSuelto = (material: THREE.Material | THREE.Material[]) => {
+      const m = new THREE.Mesh(caja, material);
+      m.castShadow = true;
+      return m;
+    };
+    const conPasto = [
+      matTierra,
+      matTierra,
+      matPasto,
+      matTierra,
+      matTierra,
+      matTierra,
+    ];
+    const ambar = estandar(BLOQUE.ambar, undefined, 0.7);
+    const vidrio = guardar(
+      new THREE.MeshStandardMaterial({
+        color: BLOQUE.vidrio,
+        roughness: 0.15,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.85,
+      }),
+    );
+    // Isla chica con un carro de Vuelta al Faro encima.
+    const islita = isla(1.7, 2);
+    const carro = new THREE.Group();
+    const parte = (
+      an: number,
+      al: number,
+      fo: number,
+      x: number,
+      y: number,
+      z: number,
+      tinte: string,
+    ) => {
+      const m = new THREE.Mesh(caja, estandar(tinte, undefined, 0.6));
+      m.scale.set(an, al, fo);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      carro.add(m);
+    };
+    parte(1.1, 0.32, 0.62, 0, 0.34, 0, JUGADORES[1]);
+    parte(0.55, 0.28, 0.54, -0.08, 0.64, 0, "#F2E9DA");
+    for (const [x, z] of [
+      [0.36, 0.33],
+      [-0.36, 0.33],
+      [0.36, -0.33],
+      [-0.36, -0.33],
+    ])
+      parte(0.26, 0.26, 0.12, x, 0.16, z, "#1B2433");
+    islita.add(carro);
+    const chico = <T extends THREE.Object3D>(o: T, k: number) => (
+      o.scale.setScalar(k),
+      o
+    );
+    voladores.push(
+      {
+        objeto: chico(bloqueSuelto(conPasto), 0.6),
+        periodo: 11,
+        fase: 0,
+        desde: [-0.7, 1.12],
+        hasta: [0.5, -1.12],
+        hondo: 10,
+        giro: 1.3,
+      },
+      {
+        objeto: chico(bloqueSuelto(ambar), 0.5),
+        periodo: 13,
+        fase: 0.45,
+        desde: [0.8, 1.1],
+        hasta: [-0.3, -1.1],
+        hondo: 13,
+        giro: -1,
+      },
+      {
+        objeto: chico(bloqueSuelto(vidrio), 0.45),
+        periodo: 9.5,
+        fase: 0.7,
+        desde: [-0.15, -1.12],
+        hasta: [0.65, 1.12],
+        hondo: 9,
+        giro: 1.7,
+      },
+      {
+        objeto: chico(islita, 0.55),
+        periodo: 28,
+        fase: 0.15,
+        desde: [0.85, 0.98],
+        hasta: [-0.85, 1.04],
+        hondo: 24,
+        giro: 0.12,
+      },
+    );
+    for (const v of voladores) camara.add(v.objeto);
+  }
+
+  function moverVoladores(acercar: number) {
+    if (!voladores.length) return;
+    const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+    const marco = (camara.userData.marco as number) || 1;
+    for (const v of voladores) {
+      const k = (t / v.periodo + v.fase) % 1;
+      // Con la sección avanzada, lo que vuela pasa todavía más cerca.
+      const d = v.hondo * (1 - acercar * 0.35);
+      const alto = d * tan;
+      const ancho = alto * camara.aspect;
+      const x = THREE.MathUtils.lerp(v.desde[0], v.hasta[0], k) * ancho;
+      const y =
+        (THREE.MathUtils.lerp(v.desde[1], v.hasta[1], k) * alto) / marco;
+      v.objeto.position.set(x, y + Math.sin(k * Math.PI) * alto * 0.12, -d);
+      v.objeto.rotation.set(t * v.giro * 0.7, t * v.giro, t * v.giro * 0.4);
+    }
+  }
+
   // --- Animación.
   let t = 0;
   let antes = 0;
   let cuadro = 0;
   let pausada = true;
   let cerrada = false;
+  let avance = 0;
+  const mirar = { x: 0, y: 0 };
+  const objetivoCamara = new THREE.Vector3();
+  const focoUmbral = new THREE.Vector3(-6.5, 0.6, 1.5);
   let primerCuadro: () => void;
   const listo = new Promise<void>((r) => (primerCuadro = r));
 
@@ -521,11 +656,13 @@ export async function montarMyria(
     // En vertical la cámara se aleja para que entren las cuatro islas.
     // Una isla sola en un marco angosto (la tarjeta en celular) también se aleja.
     const base = sola === "faro" ? 14.5 : 11.5;
+    // Si el lienzo es más alto que el marco (vitrina que desborda), la cámara se aleja en la misma
+    // proporción para que las islas sigan llenando el marco.
+    const marco = sola ? 1 : h / (lienzo.parentElement?.clientHeight || h);
+    camara.userData.marco = marco;
     camara.userData.lejos = sola
       ? base * Math.max(1, 1 / (w / h))
-      : w / h < 1
-        ? 40
-        : 35;
+      : (w / h / marco < 1 ? 40 : 35) * marco;
     camara.updateProjectionMatrix();
   }
   const observador = new ResizeObserver(ajustar);
@@ -534,11 +671,27 @@ export async function montarMyria(
 
   function actualizar(dt: number) {
     t += dt;
-    // Cámara en órbita lenta alrededor del archipiélago.
-    const a = (sola ? 0.9 : 0.55) + t * (sola ? 0.1 : 0.06);
-    const lejos = camara.userData.lejos ?? 36;
-    camara.position.set(Math.sin(a) * lejos, lejos * 0.62, Math.cos(a) * lejos);
-    camara.lookAt(0, -0.5, 0);
+    // Cámara en órbita lenta alrededor del archipiélago. En la vitrina grande, al bajar por la
+    // sección vuela hacia Isla Umbral, y el mouse o la inclinación del celular la mueven un poco.
+    mirar.x += (interaccionMyria.mirarX - mirar.x) * Math.min(1, dt * 4);
+    mirar.y += (interaccionMyria.mirarY - mirar.y) * Math.min(1, dt * 4);
+    avance += (interaccionMyria.avance - avance) * Math.min(1, dt * 6);
+    const entrar = sola ? 0 : THREE.MathUtils.smootherstep(avance, 0.42, 0.98);
+    const a =
+      (sola ? 0.9 : 0.55) +
+      t * (sola ? 0.1 : 0.06) +
+      mirar.x * 0.28 -
+      entrar * 0.5;
+    const lejos = (camara.userData.lejos ?? 36) * (1 - entrar * 0.62);
+    const altura = 0.62 - entrar * 0.3 + mirar.y * 0.12;
+    const foco = objetivoCamara.set(0, -0.5, 0).lerp(focoUmbral, entrar);
+    camara.position.set(
+      foco.x + Math.sin(a) * lejos,
+      foco.y + lejos * altura,
+      foco.z + Math.cos(a) * lejos,
+    );
+    camara.lookAt(foco);
+    moverVoladores(entrar);
     for (const i of islas)
       i.grupo.position.y = i.base + Math.sin(t * 0.7 + i.fase) * 0.35;
 

@@ -27,6 +27,29 @@
 		return () => clearTimeout(espera);
 	});
 
+	/**
+	 * Efectos con anime.js: se bajan cuando la página ya cargó y el navegador está libre, y no se
+	 * bajan con movimiento reducido. La portada se lee completa sin ellos.
+	 */
+	function efectos(raiz: HTMLElement) {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		let apagar: (() => void) | undefined;
+		let cancelado = false;
+		const ir = () =>
+			import('#lib/despertar/efectos.ts').then((m) => {
+				if (!cancelado) apagar = m.encenderEfectos(raiz);
+			});
+		const libre = () =>
+			'requestIdleCallback' in window ? requestIdleCallback(ir, { timeout: 1500 }) : setTimeout(ir, 300);
+		if (document.readyState === 'complete') libre();
+		else addEventListener('load', libre, { once: true });
+		return () => {
+			cancelado = true;
+			removeEventListener('load', libre);
+			apagar?.();
+		};
+	}
+
 	function despertarOtraVez(e: PointerEvent) {
 		if (e.type === 'pointerenter' && e.pointerType !== 'mouse') return;
 		if (despertando || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -45,7 +68,7 @@
 	Todo se lee y se navega desde el primer render; al bajar, cada proyecto
 	demuestra una sola cosa y queda quieto en su estado final.
 -->
-<main class="portada">
+<main class="portada" {@attach efectos}>
 	<div class="bienvenida">
 		<section class="heroe" aria-labelledby="titulo">
 			<div class="heroe-texto">
@@ -91,6 +114,7 @@
 			<Vitrina
 				clase="vitrina-myria"
 				proporcion=""
+				desborde
 				etiqueta="Myria en 3D: Isla Umbral, el Buscaminas cooperativo, la pista de Vuelta al Faro y una casa que se construye"
 				necesita3d
 				cargar={() => import('#lib/vitrinas/myria/escena.ts').then((m) => m.default)}
@@ -175,6 +199,31 @@
 		--acento: #c49bff;
 		background: var(--base);
 		color: var(--texto-d);
+		/* Las costuras se ubican respecto de la portada; lo que sale de Myria no da barra horizontal. */
+		position: relative;
+		overflow-x: clip;
+	}
+
+	/* Costura entre capítulos (la arma efectos.ts): línea que se dibuja y píxeles que la recorren. */
+	.portada :global(.costura) {
+		position: absolute;
+		left: 0;
+		z-index: 1;
+		width: 100%;
+		height: 80px;
+		overflow: visible;
+		pointer-events: none;
+	}
+	.portada :global(.costura path) {
+		fill: none;
+		stroke: #d0a1f466;
+		stroke-width: 1.5;
+	}
+
+	/* Las vitrinas pasan por la pantalla en 3D (efectos.ts las inclina al bajar). */
+	.escenario:global(.en-3d) {
+		perspective: 1400px;
+		perspective-origin: 50% 0%;
 	}
 
 	.bienvenida {

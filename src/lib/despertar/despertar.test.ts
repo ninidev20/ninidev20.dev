@@ -181,3 +181,13 @@ describe("/games/ sin JavaScript", () => {
       expect(juegos).toContain(t);
   });
 });
+
+describe("efectos de la portada", () => {
+  it("anime.js y los efectos se bajan aparte, después de pintar", async () => {
+    const { readFileSync } = await import("node:fs");
+    const pagina = readFileSync("src/routes/+page.svelte", "utf8");
+    expect(pagina).toContain("import('#lib/despertar/efectos.ts')");
+    expect(pagina).not.toMatch(/^\s*import .*(animejs|efectos)/m);
+    expect(pagina).toContain("prefers-reduced-motion");
+  });
+});

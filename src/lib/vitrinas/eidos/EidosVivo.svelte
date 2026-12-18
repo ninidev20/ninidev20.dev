@@ -62,6 +62,7 @@
 	let tocando = $state('');
 	let cursor = $state({ x: 0, y: 0, visible: false, clic: false });
 	let desvanecer = $state(false);
+	let exportado = $state(false);
 
 	const rotulo = $derived(seleccion ? GUION[seleccion - 1].rotulo : '');
 
@@ -106,6 +107,7 @@
 				letras = 0;
 				seleccion = 0;
 				celular = false;
+				exportado = false;
 				cursor = { ...cursor, visible: false };
 				await esperar(700, senal);
 				for (let i = 0; i < GUION.length; i++) {
@@ -129,8 +131,11 @@
 					await clic('[data-vista="computadora"]', senal);
 					celular = false;
 				}
+				await clic('[data-exportar]', senal);
+				exportado = true;
 				cursor = { ...cursor, visible: false };
 				await esperar(2400, senal);
+				exportado = false;
 				desvanecer = true;
 				await esperar(500, senal);
 			}
@@ -148,6 +153,7 @@
 			seleccion = 0;
 			celular = false;
 			desvanecer = false;
+			exportado = false;
 			cursor = { ...cursor, visible: false };
 		}
 
@@ -234,7 +240,7 @@
 			</span>
 			<span class="fin">
 				<span class="previa">{@render icono('eye')}<b>Vista previa</b></span>
-				<span class="exportar">{@render icono('download')}<b>Exportar</b></span>
+				<span class="exportar" data-exportar>{@render icono('download')}<b>Exportar</b></span>
 				<span class="mas">{@render icono('more')}</span>
 			</span>
 		</header>
@@ -296,6 +302,9 @@
 		>
 			<path d="M4 2.5 19.5 12l-7 1.6-3.4 6.6Z" />
 		</svg>
+		<p class="aviso" class:ve={exportado} aria-hidden="true">
+			<span>✓</span> Página lista: <b>bruma.html</b>
+		</p>
 	</div>
 </figure>
 
@@ -689,6 +698,41 @@
 	}
 
 	/* Cursor de la persona que arma la página */
+	.aviso {
+		position: absolute;
+		z-index: 4;
+		right: calc(18 * var(--u));
+		top: calc(64 * var(--u));
+		display: flex;
+		align-items: center;
+		gap: calc(8 * var(--u));
+		margin: 0;
+		padding: calc(10 * var(--u)) calc(14 * var(--u));
+		border-radius: calc(10 * var(--u));
+		background: #1d162b;
+		color: #f4eefc;
+		font-size: calc(15 * var(--u));
+		box-shadow: 0 calc(10 * var(--u)) calc(28 * var(--u)) calc(-10 * var(--u)) #000a;
+		opacity: 0;
+		translate: 0 calc(-10 * var(--u));
+		transition:
+			opacity 260ms ease,
+			translate 420ms var(--curva);
+	}
+	.aviso span {
+		display: grid;
+		place-items: center;
+		width: calc(20 * var(--u));
+		height: calc(20 * var(--u));
+		border-radius: 50%;
+		background: #4fd1c5;
+		color: #10201d;
+		font-weight: 700;
+	}
+	.aviso.ve {
+		opacity: 1;
+		translate: 0 0;
+	}
 	.cursor {
 		position: absolute;
 		z-index: 5;

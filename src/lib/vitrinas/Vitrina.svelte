@@ -13,6 +13,7 @@
 		necesita3d = false,
 		proporcion = '16 / 10',
 		clase = '',
+		desborde = false,
 		poster
 	}: {
 		cargar: () => Promise<Vitrina>;
@@ -21,6 +22,8 @@
 		necesita3d?: boolean;
 		proporcion?: string;
 		clase?: string;
+		/** La demo se dibuja más grande que el marco: lo que vuela puede salirse de él. */
+		desborde?: boolean;
 		poster: Snippet;
 	} = $props();
 
@@ -32,7 +35,7 @@
 	}
 </script>
 
-<figure class="vitrina {clase}" class:viva style:aspect-ratio={proporcion || undefined} aria-label={etiqueta} {@attach despertar}>
+<figure class="vitrina {clase}" class:viva class:desborde style:aspect-ratio={proporcion || undefined} aria-label={etiqueta} {@attach despertar}>
 	<div class="poster" aria-hidden={viva}>{@render poster()}</div>
 	<div class="lienzo" data-lienzo aria-hidden="true"></div>
 </figure>
@@ -51,7 +54,25 @@
 		inset: 0;
 	}
 	.poster {
+		overflow: hidden;
+		border-radius: inherit;
 		transition: opacity 600ms ease;
+	}
+	/* El lienzo sobresale del marco por arriba y por abajo, sin tapar los clics de la página. */
+	.desborde {
+		overflow: visible;
+	}
+	.desborde .lienzo {
+		inset: -18% -6%;
+		z-index: 2;
+		pointer-events: none;
+		/* Los bordes del lienzo se desvanecen: lo que sale del marco nunca se ve cortado. */
+		-webkit-mask-image: linear-gradient(transparent, #000 13%, #000 87%, transparent),
+			linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+		-webkit-mask-composite: source-in;
+		mask-image: linear-gradient(transparent, #000 13%, #000 87%, transparent),
+			linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+		mask-composite: intersect;
 	}
 	.poster > :global(*) {
 		width: 100%;
