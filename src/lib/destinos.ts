@@ -30,6 +30,8 @@ const tabla = {
 	kinetra: { href: '/kinetra/', externo: true },
 	// Myria ya responde en ninidev20.dev/myria/ (PR #42 de ninidev20/myria).
 	myria: { href: '/myria/', externo: true },
+	// Prototipo del arco 01 (Ricardo pidió sumar Aevora a la portada el 2026-12-26).
+	aevora: { href: '/aevora/', externo: true },
 	myriaCatalogo: { href: '/myria/explorar', externo: true },
 	myriaIslaUmbral: { href: '/myria/jugar', externo: true },
 	myriaPartida: { href: '/myria/partida', externo: true }
@@ -39,8 +41,8 @@ export const destinos: { readonly [K in keyof typeof tabla]: Destino } = tabla;
 
 /** Barra global: intenciones, no productos. GitHub va aparte como salida secundaria. */
 export const barra: ({ texto: string } & Destino)[] = [
-	{ texto: 'Herramientas', ...destinos.herramientas },
 	{ texto: 'Juegos', ...destinos.juegos },
+	{ texto: 'Herramientas', ...destinos.herramientas },
 	{ texto: 'Comunidad', ...destinos.comunidad }
 ];
 
@@ -70,8 +72,7 @@ function jugar(id: string): Experiencia['accion'] {
 }
 
 /**
- * Catálogo de /games/: datos estáticos. Solo lo que ya existe dentro de Myria.
- * Aevora no aparece aquí hasta que Ricardo lo autorice.
+ * Partidas que viven dentro de Myria. Los juegos completos están en juegos.ts.
  */
 export const experiencias: Experiencia[] = [
 	{

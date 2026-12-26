@@ -126,36 +126,30 @@ describe("tarjetas de juegos", () => {
 describe("portada «Despertar» sin JavaScript", () => {
   it("el título y las dos acciones están en el HTML", () => {
     expect(portada).toMatch(
-      /<h1[^>]*>Crea cosas\.<br[^>]*><em[^>]*>Entra a mundos\.<\/em><\/h1>/,
+      /<h1[^>]*>Entra a mundos\.<br[^>]*><em[^>]*>Crea cosas\.<\/em><\/h1>/,
     );
     expect(portada).toContain('href="/essia/"');
     expect(portada).toContain('href="/games/"');
   });
 
   it("cada capítulo enlaza su destino real", () => {
-    for (const href of ["/myria/jugar", "/eidos/", "/essia/", "/kinetra/"]) {
+    for (const href of ["/myria/jugar", "/eidos/", "/essia/", "/aevora/"]) {
       expect(portada, href).toContain(`href="${href}"`);
     }
     for (const e of experiencias)
       expect(portada).toContain(`href="${e.accion.href}"`);
   });
 
-  it("los capítulos van en orden: Myria, ESSIA/Eidos, Kinetra, Juegos y la comunidad", () => {
+  it("primero los juegos, después Myria, las herramientas y la comunidad", () => {
     const orden = [
+      'id="titulo"',
+      'id="juegos"',
       'id="myria"',
       'id="crear"',
-      'id="kinetra"',
-      'id="juegos"',
       'id="comunidad"',
     ].map((id) => portada.indexOf(id));
     expect(orden.every((n) => n > 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
-  });
-
-  it("el título solo desplaza la línea de acento, y no con movimiento reducido", () => {
-    expect(portadaFuente).toMatch(
-      /@media \(prefers-reduced-motion: no-preference\) \{\s*h1 em \{\s*animation: acento 620ms var\(--curva-nini\)/,
-    );
   });
 
   it("nada pesado en el primer render: imágenes en diferido, sin video, iframe ni 3D", () => {
@@ -193,19 +187,10 @@ describe("efectos de la portada", () => {
 });
 
 describe("ronda 5: héroe vivo, demos que se tocan", () => {
-  it("el héroe trae la islita armada en el HTML, sin 3D ni imágenes", () => {
-    const isla = portada.match(/<svg[^>]*class="isla-heroe[\s\S]*?<\/svg>/)?.[0] ?? "";
-    expect(isla).not.toBe("");
-    expect((isla.match(/<use /g) ?? []).length).toBeGreaterThan(40);
-    expect(portadaFuente).toMatch(/<IslaHeroe/);
-  });
-
   it("cada demo trae su línea de código y un control real", () => {
     expect(portada).toMatch(/isla\.girar\(0°\)/);
     expect(portada).toMatch(/Girar la isla/);
     expect(portada).toMatch(/Cambiar color/);
-    expect(portada).toMatch(/zorro\.animar\(/);
-    expect((portada.match(/class="consola(?: svelte-[a-z0-9]+)?"/g) ?? []).length).toBe(4); // la del héroe (nini.wake) y una por demo
   });
 
   it("Eidos no arranca en blanco", () => {

@@ -1,0 +1,108 @@
+/**
+ * Los juegos de NiniDev20: una sola lista para la portada y /games/.
+ *
+ * Para sumar un juego se agrega aquí su ficha con un clip de juego real (static/juegos/clips/) y
+ * aparece solo en las dos páginas. El primero de la lista es el destacado de la portada.
+ * Regla de la spec: solo entran juegos con repo público, y cada uno dice cómo está de verdad.
+ */
+import { destinos, type Destino } from './destinos';
+
+export const ESTADOS_JUEGO = {
+	juega: 'Juega ya',
+	pruebas: 'En pruebas',
+	camino: 'En camino'
+} as const;
+export type EstadoJuego = keyof typeof ESTADOS_JUEGO;
+
+export interface Juego {
+	id: string;
+	nombre: string;
+	genero: string;
+	/** Una frase que da ganas de entrar. */
+	frase: string;
+	resumen: string;
+	estado: EstadoJuego;
+	repo: string;
+	/** Dónde se juega. Sin esto, la ficha lleva al código. */
+	jugar?: Destino;
+	/** Video corto y mudo de juego real, con el mismo primer cuadro que su imagen. */
+	clip?: string;
+	poster: string;
+	/** El arte es de píxeles: se agranda sin suavizar. */
+	pixel?: boolean;
+	/** Qué se ve en el clip, para quien no lo ve. */
+	descripcion: string;
+	/** Color del juego y fondo sobre el que se lee su texto. */
+	acento: string;
+	fondo: string;
+}
+
+const clip = (id: string) => ({ clip: `/juegos/clips/${id}.mp4`, poster: `/juegos/clips/${id}.webp` });
+const repo = (id: string) => `https://github.com/ninidev20/${id}`;
+
+export const juegos: readonly Juego[] = [
+	{
+		id: 'noctara',
+		nombre: 'Noctara',
+		genero: 'Acción · Hordas sin fin',
+		frase: 'Te vuelves lo que practicas.',
+		resumen: 'Inventa tus hechizos, renace en otra raza y mira hasta qué ola de la noche llegas.',
+		estado: 'camino',
+		repo: repo('noctara'),
+		...clip('noctara'),
+		pixel: true,
+		descripcion: 'Noctara: un héroe con martillo pelea contra una horda en un bosque de noche',
+		acento: '#ffb44d',
+		fondo: '#12262b'
+	},
+	{
+		id: 'aevora',
+		nombre: 'Aevora',
+		genero: 'Aventura · Fantasía acogedora',
+		frase: 'Un pueblo con un misterio en el molino.',
+		resumen: 'Camina, habla con la gente y hornea pan. Hoy se prueba el prototipo; este pueblo nuevo se está armando.',
+		estado: 'pruebas',
+		repo: repo('aevora'),
+		jugar: destinos.aevora,
+		...clip('aevora'),
+		pixel: true,
+		descripcion: 'Aevora: un viajero de bufanda amarilla cruza la plaza de un pueblo con cerezos, un pozo y un molino',
+		acento: '#ffc4d8',
+		fondo: '#3a2234'
+	},
+	{
+		id: 'myria',
+		nombre: 'Myria',
+		genero: 'Mundos de bloques',
+		frase: 'Un mundo por bloques.',
+		resumen: 'Explora Isla Umbral, construye y juega con tus amigos por enlace.',
+		estado: 'juega',
+		repo: repo('myria'),
+		jugar: destinos.myriaIslaUmbral,
+		poster: '/vitrinas/myria/poster.webp',
+		descripcion: 'Myria: una isla flotante hecha de bloques, con un árbol y un arco de piedra',
+		acento: '#91edbf',
+		fondo: '#2b2352'
+	},
+	{
+		id: 'pumzaka',
+		nombre: 'Pumzaka',
+		genero: 'Disparos · Todos contra todos',
+		frase: 'Abres el enlace y ya estás disparando.',
+		resumen: 'Metralleta, sniper y bazuca en un patio de contenedores, con un diablo rojo en el medio.',
+		estado: 'camino',
+		repo: repo('pumzaka'),
+		...clip('pumzaka'),
+		descripcion: 'Pumzaka: un obrero baila frente a un bus diablo rojo y luego se ve la partida en primera persona',
+		acento: '#ffcc2e',
+		fondo: '#3b1220'
+	}
+];
+
+export const destacado = juegos[0];
+
+/** El botón de cada juego según cómo está: jugar, probar o mirar el código. */
+export function accionDe(j: Juego): { texto: string } & Destino {
+	if (j.jugar) return { texto: j.estado === 'juega' ? 'Jugar' : 'Probar', ...j.jugar };
+	return { texto: 'Ver el código', href: j.repo, externo: true };
+}

@@ -11,6 +11,7 @@ La web de **NiniDev20**, la identidad open source de Ricardo Sanjur y su comunid
 - No publiques ideas de proyectos futuros en la web: un proyecto aparece cuando su repo es público.
 - Antes de decir «listo»: tests, check, build y navegador real a 320, 360 y 390 px. Di qué se verificó y qué no.
 - Copia en español (idioma de la v1).
+- **Juego nuevo o que cambió de estado:** se edita solo `src/lib/juegos.ts` (el primero de la lista es el destacado) y se deja su clip de juego real en `static/juegos/clips/` (MP4 mudo de 640 × 360, menos de 800 KB, con su WebP del primer cuadro).
 
 ## Agent skills
 

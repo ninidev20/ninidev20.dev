@@ -3,14 +3,14 @@
 	import Comunidad from '#lib/portada/Comunidad.svelte';
 	import NiniAnimada, { duracionDespertar } from '#lib/portada/NiniAnimada.svelte';
 	import Vitrina from '#lib/vitrinas/Vitrina.svelte';
-	import EidosVivo from '#lib/vitrinas/eidos/EidosVivo.svelte';
-	import KinetraVivo from '#lib/vitrinas/kinetra/KinetraVivo.svelte';
-	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
 	import { fijarPista } from '#lib/vitrinas/pista.ts';
 	import Consola from '#lib/vitrinas/Consola.svelte';
-	import IslaHeroe from '#lib/portada/IslaHeroe.svelte';
-	import { control, TEMAS_BRUMA } from '#lib/vitrinas/control.svelte.ts';
+	import Herramientas from '#lib/portada/Herramientas.svelte';
+	import Destacado from '#lib/juegos/Destacado.svelte';
+	import Estante from '#lib/juegos/Estante.svelte';
+	import { control } from '#lib/vitrinas/control.svelte.ts';
 	import { destinos, experiencias } from '#lib/destinos.ts';
+	import { destacado, juegos } from '#lib/juegos.ts';
 
 	/*
 	 * Pasar el mouse por Nini o tocarla la despierta otra vez.
@@ -54,17 +54,6 @@
 		};
 	}
 
-	/** Controles de al lado de cada demo (también funcionan con teclado). */
-	function cambiarColor() {
-		control.eidos.tema = (control.eidos.tema + 1) % TEMAS_BRUMA.length;
-		control.eidos.accion = `pagina.tema('${TEMAS_BRUMA[control.eidos.tema].nombre}')`;
-	}
-
-	function alternarZorro() {
-		control.kinetra.forzado = control.kinetra.estado === 'correr' ? 'caminar' : 'correr';
-		control.kinetra.estado = control.kinetra.forzado;
-	}
-
 	function despertarOtraVez(e: PointerEvent) {
 		if (e.type === 'pointerenter' && e.pointerType !== 'mouse') return;
 		if (despertando || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -74,56 +63,48 @@
 </script>
 
 <Seo
-	titulo="NiniDev20 · Laboratorio open source"
-	descripcion="NiniDev20 es un laboratorio open source: herramientas para crear y juegos para compartir, hechos para abrirse en el navegador."
+	titulo="NiniDev20 · Juegos y herramientas de navegador"
+	descripcion="Juegos que se abren en el navegador y herramientas abiertas para crear: Noctara, Aevora, Myria, Pumzaka, Eidos y Kinetra. Hechos en Panamá, en abierto."
 />
 
 <!--
-	Portada «Despertar» (guion de Arais, 2026-12-17): una página editorial normal.
-	Todo se lee y se navega desde el primer render; al bajar, cada proyecto
-	demuestra una sola cosa y queda quieto en su estado final.
+	Portada: sala de juegos (2026-12-26). Primero los juegos, con el destacado jugándose detrás del
+	título; después Myria por dentro y las herramientas. Todo sale de src/lib/juegos.ts.
 -->
 <main class="portada" {@attach efectos}>
-	<div class="bienvenida">
-		<section class="heroe" aria-labelledby="titulo">
-			<div class="heroe-texto">
-				<p class="marbete"><span class="punto" aria-hidden="true"></span>Estudio independiente · Panamá</p>
-				<h1 id="titulo">Crea cosas.<br /><em>Entra a mundos.</em></h1>
-				<p class="entrada">Herramientas abiertas para crear. Mundos y juegos de navegador para compartir.</p>
-				<div class="acciones">
-					<a class="boton relleno" href={destinos.herramientas.href} rel="external">Explorar herramientas</a>
-					<a class="boton" href={destinos.juegos.href}>Ver juegos <span aria-hidden="true">→</span></a>
-				</div>
-			</div>
+	<Destacado juego={destacado}>
+		{#snippet nini()}
 			<!-- Decorativa: el mouse o un toque solo repiten la animación. -->
-			<div
-				class="heroe-arte"
-				aria-hidden="true"
-				onpointerenter={despertarOtraVez}
-				onpointerdown={despertarOtraVez}
-			>
-				<span class="orbita o1"></span>
-				<span class="orbita o2"></span>
-				<span class="orbita o3"></span>
-				<div class="isla"><IslaHeroe /></div>
+			<div class="heroe-arte" aria-hidden="true" onpointerenter={despertarOtraVez} onpointerdown={despertarOtraVez}>
 				{#key vuelta}
 					<NiniAnimada />
 				{/key}
 			</div>
-		</section>
-	</div>
+		{/snippet}
+	</Destacado>
+
+	<section class="capitulo juegos" id="juegos" aria-labelledby="juegos-titulo">
+		<div class="dentro">
+			<h2 id="juegos-titulo">¿Qué jugamos <em>hoy?</em></h2>
+			<Estante lista={juegos.slice(1)} />
+		</div>
+	</section>
 
 	<section class="capitulo myria" id="myria" aria-labelledby="myria-titulo">
 		<div class="escenario pista-myria" data-pista {@attach fijarPista}>
 			<div class="relato">
-				<p class="marbete">01 / Jugar · Myria</p>
-				<h2 id="myria-titulo">Un mundo <em>por bloques.</em></h2>
-				<p>Explora Isla Umbral, construye y prueba las experiencias de Myria con tus amigos.</p>
+				<h2 id="myria-titulo">Myria <em>por dentro.</em></h2>
+				<p>Gira la isla, entra a caminarla o ve directo a una partida con tus amigos.</p>
 				<div class="acciones">
 					<a class="boton" href={destinos.myriaIslaUmbral.href} rel="external"
 						>Entrar a Isla Umbral <span aria-hidden="true">→</span></a
 					>
 				</div>
+				<ul class="partidas">
+					{#each experiencias as e (e.id)}
+						<li><a href={e.accion.href} rel="external">{e.nombre}</a></li>
+					{/each}
+				</ul>
 			</div>
 			<div class="fijo">
 				<Vitrina
@@ -151,72 +132,7 @@
 		</div>
 	</section>
 
-	<section class="capitulo essia" id="crear" aria-labelledby="essia-titulo">
-		<div class="escenario pista-eidos" data-pista {@attach fijarPista}>
-			<div class="relato">
-				<p class="marbete">02 / Crear · ESSIA / Eidos</p>
-				<h2 id="essia-titulo">Del primer trazo <em>a tu página.</em></h2>
-				<p>
-					ESSIA reúne herramientas creativas abiertas. En Eidos armas tu página bloque a bloque,
-					directamente en el lienzo.
-				</p>
-				<div class="acciones">
-					<a class="boton" href={destinos.eidos.href} rel="external"
-						>Abrir Eidos <span aria-hidden="true">→</span></a
-					>
-					<a class="enlace" href={destinos.herramientas.href} rel="external"
-						>Conocer ESSIA <span aria-hidden="true">→</span></a
-					>
-				</div>
-			</div>
-			<div class="fijo">
-				<EidosVivo />
-				<Consola
-					codigo={control.eidos.accion}
-					boton="Cambiar color"
-					nota="o toca un bloque"
-					accion={cambiarColor}
-				/>
-			</div>
-		</div>
-	</section>
-
-	<section class="capitulo kinetra" id="kinetra" aria-labelledby="kinetra-titulo">
-		<div class="escenario pista-kinetra" data-pista {@attach fijarPista}>
-			<div class="relato">
-				<p class="marbete">03 / Animar · ESSIA / Kinetra</p>
-				<h2 id="kinetra-titulo">Tu dibujo <em>da el primer paso.</em></h2>
-				<p>Articula un personaje 2D y prueba cómo se mueve, sin dibujar de nuevo cada fotograma.</p>
-				<div class="acciones">
-					<a class="boton" href={destinos.kinetra.href} rel="external"
-						>Abrir Kinetra <span aria-hidden="true">→</span></a
-					>
-				</div>
-			</div>
-			<div class="fijo">
-				<KinetraVivo />
-				<Consola
-					codigo="zorro.animar('{control.kinetra.estado}', '{control.kinetra.direccion}')"
-					boton={control.kinetra.estado === 'correr' ? 'Que camine' : 'Que corra'}
-					accion={alternarZorro}
-				/>
-			</div>
-		</div>
-	</section>
-
-	<section class="capitulo juegos" id="juegos" aria-labelledby="juegos-titulo">
-		<div class="dentro una">
-			<p class="marbete">04 / Catálogo · Juegos</p>
-			<h2 id="juegos-titulo">¿Qué jugamos <em>hoy?</em></h2>
-			<p>Construcción, estrategia o carreras. Elige una experiencia y entra directo a su ficha.</p>
-			<Tarjetas lista={experiencias} />
-			<div class="acciones">
-				<a class="boton relleno" href={destinos.juegos.href}
-					>Ver todos los juegos <span aria-hidden="true">→</span></a
-				>
-			</div>
-		</div>
-	</section>
+	<Herramientas />
 
 	<div class="cierre">
 		<Comunidad />
@@ -264,95 +180,28 @@
 		perspective-origin: 50% 0%;
 	}
 
-	.bienvenida {
-		/* Las órbitas de Nini pueden asomarse por los lados: sin barra horizontal. */
-		overflow-x: clip;
-		background: radial-gradient(ellipse at 78% 40%, #2a1b48 0%, #18132a 32%, var(--base) 66%);
-	}
-
-	.heroe,
 	.dentro {
 		width: var(--ancho);
 		margin-inline: auto;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		align-items: center;
-		gap: clamp(1.25rem, 5vw, 4.9rem);
 	}
 
-	.heroe {
-		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-		padding: clamp(2.2rem, 7vw, 6rem) 0;
-		min-height: min(36rem, 80vh);
-	}
-
-	.dentro.una {
-		display: block;
-	}
-
-	.marbete {
-		display: flex;
-		align-items: center;
-		gap: 0.45rem;
-		margin: 0;
-		color: var(--acento);
-		font: 600 0.78rem/1.45 var(--fuente-codigo);
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-	}
-
-	.punto {
-		width: 0.5rem;
-		height: 0.5rem;
-		border-radius: 50%;
-		background: var(--acento);
-	}
-
-	h1,
-	h2 {
-		margin: 0.85rem 0;
+	.portada :global(.capitulo h2) {
+		margin: 0 0 0.85rem;
 		font-family: var(--fuente-titulo);
+		font-size: clamp(2.3rem, 5.1vw, 4.5rem);
 		font-weight: 700;
-		line-height: 1.02;
-		letter-spacing: -0.06em;
+		/* Las letras entran recortadas por renglón: con menos alto se les corta la cola a la g y la y. */
+		line-height: 1.2;
+		letter-spacing: -0.045em;
 		text-wrap: balance;
 	}
 
-	h1 {
-		font-size: clamp(2.75rem, 7vw, 6.25rem);
-	}
-
-	h2 {
-		font-size: clamp(2.3rem, 5.1vw, 4.5rem);
-	}
-
-	h1 em,
-	h2 em {
+	.portada :global(.capitulo h2 em) {
 		color: var(--acento);
 		font-style: normal;
 	}
 
-	/* La única animación del título: la línea de acento sube 7 px, sin esconder nada. */
-	h1 em {
-		display: inline-block;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		h1 em {
-			animation: acento 620ms var(--curva-nini) both;
-		}
-	}
-
-	@keyframes acento {
-		from {
-			opacity: 0.85;
-			transform: translateY(7px);
-		}
-	}
-
-	.relato > p:not(.marbete),
-	.una > p:not(.marbete),
-	.entrada {
+	.relato > p {
 		max-width: 40ch;
 		margin: 1rem 0 1.5rem;
 		color: var(--suave-d);
@@ -360,8 +209,23 @@
 		line-height: 1.6;
 	}
 
-	.entrada {
-		font-size: clamp(1.05rem, 2vw, 1.2rem);
+	.partidas {
+		list-style: none;
+		margin: 1rem 0 0;
+		padding: 0;
+	}
+
+	.partidas a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--acento);
+		font-weight: 600;
+		text-underline-offset: 0.25em;
+	}
+
+	.partidas a:hover {
+		color: #fff;
 	}
 
 	.boton {
@@ -384,141 +248,32 @@
 		color: #fff;
 	}
 
-	.boton.relleno {
-		background: var(--acento);
-		border-color: transparent;
-		color: #171122;
-	}
-
-	.boton.relleno:hover {
-		filter: brightness(1.08);
-		color: #171122;
-	}
-
-	.portada .enlace {
-		font-weight: 600;
-	}
-
 	.portada :focus-visible {
 		outline-color: #fff;
 	}
 
-	/* Nini sin recuadro: flota en la bienvenida con su brillo y sus órbitas. */
+	/* Nini flota frente al mundo del destacado, asomada al borde de la sección que sigue. */
 	.heroe-arte {
-		position: relative;
-		isolation: isolate;
+		position: absolute;
+		z-index: 2;
+		right: max(1rem, calc((100% - 77rem) / 2));
+		bottom: -2.25rem;
+		width: clamp(11rem, 19vw, 17rem);
 		aspect-ratio: 1;
 		display: grid;
-		/* Fila con alto definido: así Nini puede medirse en % del arte. */
 		grid-template-rows: minmax(0, 1fr);
 		place-items: center;
-		--consola: 2.75rem;
-		padding-bottom: var(--consola);
-		--nini-ancho: 56%;
+		padding-bottom: 2.75rem;
+		--nini-ancho: 100%;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
-	.heroe-arte::before {
-		content: '';
-		position: absolute;
-		inset: -12%;
-		z-index: -2;
-		translate: 0 calc(var(--consola, 2.75rem) / -2);
-		border-radius: 50%;
-		background: radial-gradient(circle, #4b2d7a 0%, #2a1d4a80 38%, transparent 68%);
-		pointer-events: none;
-	}
-	.orbita {
-		position: absolute;
-		z-index: -1;
-		/* Centradas sobre Nini (la consola ocupa el espacio de abajo). */
-		translate: 0 calc(var(--consola, 2.75rem) / -2);
-		width: 98%;
-		height: 42%;
-		border: 1px solid #d0a1f46b;
-		border-radius: 50%;
-		--giro: -25deg;
-		transform: rotate(var(--giro));
-		pointer-events: none;
-	}
-	/* Nini despierta flotando sobre una islita de Myria que se arma bloque a bloque. */
-	.isla {
-		position: absolute;
-		z-index: -1;
-		left: 50%;
-		bottom: calc(var(--consola) + 0.4rem);
-		width: 78%;
-		translate: -50% 0;
-		pointer-events: none;
-	}
-	.heroe-arte :global(.encendido) {
-		translate: 0 -24%;
-	}
-
-	/* Un píxel viaja en cada órbita, como los de Nini. */
-	.orbita::after {
-		content: '';
-		position: absolute;
-		top: -4px;
-		left: calc(50% - 4px);
-		width: 8px;
-		height: 8px;
-		border-radius: 2px;
-		background: #f1c75b;
-		box-shadow: 0 0 10px #f1c75b99;
-	}
-	.o2 {
-		width: 104%;
-		height: 64%;
-		--giro: 25deg;
-		transform: rotate(var(--giro));
-		border-color: #d0a1f438;
-	}
-	.o2::after {
-		background: #4fd1c5;
-		box-shadow: 0 0 10px #4fd1c599;
-	}
-	.o3 {
-		width: 64%;
-		height: 80%;
-		--giro: 40deg;
-		transform: rotate(var(--giro));
-		border-color: #d0a1f43c;
-	}
-	.o3::after {
-		background: #ff8a7a;
-		box-shadow: 0 0 10px #ff8a7a99;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.orbita {
-			animation: orbitar 38s linear infinite;
-		}
-
-		.o2 {
-			animation-duration: 52s;
-			animation-direction: reverse;
-		}
-
-		.o3 {
-			animation-duration: 30s;
-		}
-	}
-
-	@keyframes orbitar {
-		from {
-			transform: rotate(var(--giro));
-		}
-		to {
-			transform: rotate(calc(var(--giro) + 360deg));
-		}
-	}
-
 
 	/*
 	 * Una sola base para toda la página: cada capítulo solo cambia el acento y un brillo suave de
 	 * ese color que se funde con el siguiente (sin bordes ni cortes de fondo).
 	 */
-	.capitulo {
+	.portada :global(.capitulo) {
 		--brillo: color-mix(in srgb, var(--acento) 13%, transparent);
 		padding: var(--aire) 0;
 		background: radial-gradient(70% 55% at 72% 50%, var(--brillo), transparent 72%);
@@ -530,16 +285,8 @@
 		--acento: #91edbf;
 	}
 
-	.essia {
+	.portada :global(.herramientas) {
 		--acento: #c8adff;
-	}
-
-	.kinetra {
-		--acento: #ffbf7d;
-	}
-
-	.juegos {
-		--acento: #c49bff;
 	}
 
 	.escenario {
@@ -572,13 +319,7 @@
 			top: var(--tope-fijo, 12svh);
 		}
 		.pista-myria {
-			--recorrido: 120svh;
-		}
-		.pista-eidos {
-			--recorrido: 170svh;
-		}
-		.pista-kinetra {
-			--recorrido: 130svh;
+			--recorrido: 70svh;
 		}
 	}
 
@@ -646,9 +387,7 @@
 
 	/* El control de cada demo aparece cuando la demo está viva (antes no tendría qué mover). */
 	.fijo:has(:global(.vitrina:not(.viva))) :global(.consola button),
-	.fijo:has(:global(.kinetra-vivo:not(.viva))) :global(.consola button),
-	.fijo:has(:global(.vitrina:not(.viva))) :global(.consola small),
-	.fijo:has(:global(.kinetra-vivo:not(.viva))) :global(.consola small) {
+	.fijo:has(:global(.vitrina:not(.viva))) :global(.consola small) {
 		visibility: hidden;
 	}
 
@@ -665,27 +404,13 @@
 	}
 
 	@media (max-width: 42.5rem) {
-		.heroe,
-		.dentro {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.heroe {
-			min-height: 0;
-			padding: 2.2rem 0 1rem;
-			gap: 1.25rem;
-		}
-
-		h1 {
-			font-size: clamp(2.5rem, 12.5vw, 4rem);
-		}
-
 		.heroe-arte {
-			aspect-ratio: 1.2;
-			max-height: 17rem;
-			--consola: 2.6rem;
-			--nini-ancho: auto;
-			--nini-alto: 60%;
+			top: 0.25rem;
+			right: auto;
+			left: 0.5rem;
+			bottom: auto;
+			width: 7.5rem;
+			padding-bottom: 2.1rem;
 		}
 	}
 </style>
