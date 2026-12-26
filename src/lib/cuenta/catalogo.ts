@@ -1,11 +1,12 @@
 /**
  * Lo que se ve en la biblioteca y lo que se vende. Nada de aquí es secreto.
  *
- * Encender una venta: en Polar, crear el producto con el beneficio License Keys y un Checkout Link
+ * Preparar una venta: en Polar, crear el producto con el beneficio License Keys y un Checkout Link
  * cuya Success URL sea https://ninidev20.dev/cuenta?gracias=<juego>. Después se llenan ORGANIZACION
- * y los datos de `venta`. Mientras falte alguno, el juego va completo y gratis.
+ * y los datos de `venta`. Con eso una compra ya entra a la cuenta, pero no se ofrece a nadie.
+ * Encenderla: `abierta: true`. Hasta entonces el juego va completo y gratis.
  */
-export const ORGANIZACION = '';
+export const ORGANIZACION = '0437f4cc-f6db-4fca-a383-4d38bb158579';
 
 export interface Venta {
 	precio: string;
@@ -13,6 +14,8 @@ export interface Venta {
 	pago: string;
 	/** ID del beneficio License Keys: así la clave de un juego no abre otro. */
 	beneficio: string;
+	/** Si se ofrece al público. */
+	abierta: boolean;
 }
 export interface JuegoDeCuenta {
 	id: string;
@@ -34,7 +37,12 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		imagen: '/juegos/clips/noctara.webp',
 		pixel: true,
 		nota: 'Hordas sin fin',
-		venta: { precio: '4.99 USD', pago: '', beneficio: '' },
+		venta: {
+			precio: '4.99 USD',
+			pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt',
+			beneficio: '9304ffc0-6214-457b-8fc1-2ac38a8763ff',
+			abierta: false
+		},
 		logros: [
 			{ id: 'regalada', nombre: 'A caballo regalado', nota: 'Llegar a la ola 10 con el arma del principio.' },
 			{ id: 'intocable', nombre: 'Ni me despeinaste', nota: 'Atravesar 60 ataques en una vida.' },
@@ -76,5 +84,8 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 ];
 
 export const juegoDe = (id: unknown) => catalogo.find((j) => j.id === id);
-export const seVende = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
+/** Lista para recibir compras, se ofrezca o no. */
+export const seCobra = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
 	!!(organizacion && j.venta?.pago && j.venta.beneficio);
+export const seVende = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
+	!!j.venta?.abierta && seCobra(j, organizacion);

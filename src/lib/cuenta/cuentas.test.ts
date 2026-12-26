@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { catalogo, seVende } from './catalogo';
+import { catalogo, seCobra, seVende } from './catalogo';
 import { apodo, correoDe, Cuentas, MUDANZAS, PIN, SESION, type Base, type Orden } from './cuentas';
 import { porGitHub, porGoogle } from './puertas';
 
@@ -16,7 +16,7 @@ function base(): Base {
 	return { prepare: (s) => orden(s), batch: async (o) => { for (const x of o) await x.run(); } };
 }
 const ORG = 'org-1';
-const juegos = catalogo.map((j) => (j.id === 'noctara' ? { ...j, venta: { precio: '4.99 USD', pago: 'https://buy.polar.sh/x', beneficio: 'ben-1' } } : j));
+const juegos = catalogo.map((j) => (j.id === 'noctara' ? { ...j, venta: { precio: '4.99 USD', pago: 'https://buy.polar.sh/x', beneficio: 'ben-1', abierta: false } } : j));
 
 let t: number, c: Cuentas, buenas: Set<string>, caida: boolean, pedidos: string[];
 /** Polar de mentira: una ficha de comprador por clave, `ficha-<clave>`. */
@@ -136,7 +136,8 @@ describe('compras', () => {
 		await c.revisar(id);
 		expect((await c.ficha(id)).juegos).toEqual([]);
 	});
-	it('la venta sigue apagada hasta tener los datos de Polar', () => {
+	it('Noctara puede recibir compras, pero la venta sigue apagada', () => {
+		expect(catalogo.filter((j) => seCobra(j)).map((j) => j.id)).toEqual(['noctara']);
 		expect(catalogo.filter((j) => seVende(j))).toEqual([]);
 	});
 });
