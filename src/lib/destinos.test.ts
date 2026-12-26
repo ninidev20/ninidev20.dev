@@ -15,7 +15,7 @@ import Comunidad from './portada/Comunidad.svelte';
 const rutasPropias = rutasDePaginas(Object.keys(import.meta.glob('/src/routes/**/+page.svelte')));
 
 /** Rutas de ninidev20.dev que sirve otro Worker y se comprobaron en vivo (2026-12-17). */
-const deOtroWorker = ['/essia/', '/eidos/', '/kinetra/', '/myria/', '/myria/explorar', '/myria/jugar', '/myria/partida'];
+const deOtroWorker = ['/essia/', '/eidos/', '/kinetra/', '/myria/', '/myria/explorar', '/myria/mundos', '/myria/partida', '/aevora/', '/noctara/', '/pumzaka/'];
 
 const todos = [
 	...Object.values(destinos).map((d) => d.href),
@@ -23,10 +23,10 @@ const todos = [
 ];
 
 describe('barra global', () => {
-	it('separa intenciones: Herramientas · Juegos · Comunidad', () => {
+	it('separa intenciones: Juegos · Herramientas · Comunidad', () => {
 		expect(barra.map((b) => [b.texto, b.href])).toEqual([
-			['Herramientas', '/essia/'],
 			['Juegos', '/games/'],
+			['Herramientas', '/essia/'],
 			['Comunidad', '/#comunidad'],
 			['Tu cuenta', '/cuenta']
 		]);
@@ -55,9 +55,8 @@ describe('sin enlaces muertos', () => {
 		}
 	});
 
-	it('no enlaza rutas que hoy dan 404 ni a Aevora', () => {
+	it('todo enlace es una ruta del dominio o una dirección completa', () => {
 		for (const href of todos) {
-			expect(href).not.toMatch(/aevora/i);
 			expect(href.startsWith('/') || href.startsWith('https://')).toBe(true);
 		}
 	});

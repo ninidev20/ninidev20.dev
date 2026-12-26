@@ -31,8 +31,12 @@ const tabla = {
 	kinetra: { href: '/kinetra/', externo: true },
 	// Myria ya responde en ninidev20.dev/myria/ (PR #42 de ninidev20/myria).
 	myria: { href: '/myria/', externo: true },
+	// Prototipo del arco 01 (Ricardo pidió sumar Aevora a la portada el 2026-12-26).
+	aevora: { href: '/aevora/', externo: true },
+	noctara: { href: '/noctara/', externo: true },
+	pumzaka: { href: '/pumzaka/', externo: true },
 	myriaCatalogo: { href: '/myria/explorar', externo: true },
-	myriaIslaUmbral: { href: '/myria/jugar', externo: true },
+	myriaMundos: { href: '/myria/mundos', externo: true },
 	myriaPartida: { href: '/myria/partida', externo: true }
 } satisfies Record<string, Destino>;
 
@@ -40,8 +44,8 @@ export const destinos: { readonly [K in keyof typeof tabla]: Destino } = tabla;
 
 /** Barra global: intenciones, no productos. GitHub va aparte como salida secundaria. */
 export const barra: ({ texto: string } & Destino)[] = [
-	{ texto: 'Herramientas', ...destinos.herramientas },
 	{ texto: 'Juegos', ...destinos.juegos },
+	{ texto: 'Herramientas', ...destinos.herramientas },
 	{ texto: 'Comunidad', ...destinos.comunidad },
 	{ texto: 'Tu cuenta', ...destinos.cuenta }
 ];
@@ -61,6 +65,7 @@ export interface Experiencia {
 	categoria: Categoria;
 	etiqueta: string;
 	resumen: string;
+	/** Foto de la partida real. */
 	ilustracion: string;
 	/** Abre la partida real de esa experiencia en Myria. */
 	accion: { texto: string } & Destino;
@@ -72,8 +77,7 @@ function jugar(id: string): Experiencia['accion'] {
 }
 
 /**
- * Catálogo de /games/: datos estáticos. Solo lo que ya existe dentro de Myria.
- * Aevora no aparece aquí hasta que Ricardo lo autorice.
+ * Partidas que viven dentro de Myria. Los juegos completos están en juegos.ts.
  */
 export const experiencias: Experiencia[] = [
 	{
@@ -82,7 +86,7 @@ export const experiencias: Experiencia[] = [
 		categoria: 'creatividad',
 		etiqueta: 'Creatividad',
 		resumen: 'Recibe un tema, construye antes de que se acabe el tiempo y visita las obras.',
-		ilustracion: '/juegos/creatividad.svg',
+		ilustracion: '/juegos/partidas/construye.webp',
 		accion: jugar('construye')
 	},
 	{
@@ -91,7 +95,7 @@ export const experiencias: Experiencia[] = [
 		categoria: 'estrategia',
 		etiqueta: 'Cooperativo · Estrategia',
 		resumen: 'Recorre el tablero que tienes bajo los pies. Marca y revela casillas en equipo.',
-		ilustracion: '/juegos/estrategia.svg',
+		ilustracion: '/juegos/partidas/buscaminas.webp',
 		accion: jugar('buscaminas')
 	},
 	{
@@ -100,7 +104,7 @@ export const experiencias: Experiencia[] = [
 		categoria: 'carreras',
 		etiqueta: 'Carreras',
 		resumen: 'Corre en una pista con puntos de control y comparte la sala con tus amigos.',
-		ilustracion: '/juegos/carreras.svg',
+		ilustracion: '/juegos/partidas/vuelta-al-faro.webp',
 		accion: jugar('vuelta-al-faro')
 	}
 ];

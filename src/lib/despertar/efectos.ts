@@ -18,7 +18,6 @@ import {
   utils,
 } from "animejs";
 import { avancePista, rampa } from "#lib/vitrinas/pista.ts";
-import { interaccionMyria } from "#lib/vitrinas/myria/interaccion.ts";
 
 type Limpieza = () => void;
 
@@ -213,8 +212,6 @@ export function encenderEfectos(raiz: HTMLElement): Limpieza {
         : 0;
   };
   const mirar = (x: number, y: number) => {
-    interaccionMyria.mirarX = utils.clamp(x, -1, 1);
-    interaccionMyria.mirarY = utils.clamp(y, -1, 1);
     tx = x * 14;
     ty = y * 10;
     if (nini && !cuadro) cuadro = requestAnimationFrame(seguir);
@@ -235,7 +232,6 @@ export function encenderEfectos(raiz: HTMLElement): Limpieza {
     cancelAnimationFrame(cuadro);
     cuadro = 0;
     if (nini) nini.style.translate = "";
-    interaccionMyria.mirarX = interaccionMyria.mirarY = 0;
   });
 
   // 8. Tarjetas de juegos: se inclinan hacia el mouse, como una carta en la mano.

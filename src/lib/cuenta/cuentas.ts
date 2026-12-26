@@ -1,16 +1,8 @@
-// La cuenta NiniDev20: una sola para todos los juegos. Se entra con la llave del aparato (huella,
-// cara o PIN), sin correo ni contraseña que guardar. De cada quien se sabe el apodo que puso, sus
-// compras y sus partidas guardadas. Nada más.
-import {
-	generateAuthenticationOptions,
-	generateRegistrationOptions,
-	verifyAuthenticationResponse,
-	verifyRegistrationResponse,
-	type AuthenticationResponseJSON,
-	type AuthenticatorTransport,
-	type RegistrationResponseJSON
-} from '@simplewebauthn/server';
+// La cuenta NiniDev20: una sola para todos los juegos. Se entra con Google, con GitHub o con un PIN
+// que llega al correo; si el correo es el mismo, es la misma cuenta. De cada quien se sabe el correo,
+// el apodo que puso, sus compras y sus partidas guardadas. Nada más.
 import { catalogo, juegoDe, ORGANIZACION, seVende } from './catalogo.ts';
+import type { Persona } from './puertas.ts';
 
 export interface Resultado<T> {
 	results: T[];
@@ -27,10 +19,6 @@ export interface Base {
 	prepare(sql: string): Orden;
 	batch(o: Orden[]): Promise<unknown>;
 }
-export interface Sitio {
-	origen: string;
-	rp: string;
-}
 /** Un error que se le puede leer a la persona. */
 export class Malo extends Error {
 	constructor(
@@ -42,14 +30,12 @@ export class Malo extends Error {
 }
 export interface Ficha {
 	nombre: string;
+	correo: string;
 	/** Juegos comprados. */
 	juegos: string[];
 	/** Logros ganados en cada juego, según su partida guardada. */
 	logros: Record<string, string[]>;
-	llaves: { id: string; creada: number }[];
 }
-type Que = 'crear' | 'entrar' | 'llave' | 'codigo';
-
 const MIN = 60_000;
 const DIA = 24 * 60 * MIN;
 export const SESION = 180 * DIA;
@@ -57,15 +43,18 @@ export const SESION = 180 * DIA;
 export const MUDANZAS = 3;
 export const PESO_PARTIDA = 400_000;
 const POLAR = 'https://api.polar.sh/v1/customer-portal/license-keys';
-const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/** El PIN vence pronto y aguanta pocos intentos: son solo seis números. */
+export const PIN = { dura: 10 * MIN, intentos: 5, espera: MIN, porHora: 5, porDia: 90 };
 
 const TABLAS = [
-	`CREATE TABLE IF NOT EXISTS cuentas (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, creada INTEGER NOT NULL)`,
-	`CREATE TABLE IF NOT EXISTS llaves (id TEXT PRIMARY KEY, cuenta TEXT NOT NULL, publica TEXT NOT NULL, usos INTEGER NOT NULL, por TEXT NOT NULL, creada INTEGER NOT NULL)`,
-	`CREATE INDEX IF NOT EXISTS llaves_cuenta ON llaves(cuenta)`,
+	`CREATE TABLE IF NOT EXISTS cuentas (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, correo TEXT NOT NULL UNIQUE, creada INTEGER NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS puertas (puerta TEXT NOT NULL, sujeto TEXT NOT NULL, cuenta TEXT NOT NULL, PRIMARY KEY (puerta, sujeto))`,
+	`CREATE INDEX IF NOT EXISTS puertas_cuenta ON puertas(cuenta)`,
 	`CREATE TABLE IF NOT EXISTS sesiones (huella TEXT PRIMARY KEY, cuenta TEXT NOT NULL, vence INTEGER NOT NULL)`,
 	`CREATE INDEX IF NOT EXISTS sesiones_cuenta ON sesiones(cuenta)`,
-	`CREATE TABLE IF NOT EXISTS retos (reto TEXT PRIMARY KEY, que TEXT NOT NULL, cuenta TEXT NOT NULL, nombre TEXT NOT NULL, vence INTEGER NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS pines (correo TEXT PRIMARY KEY, huella TEXT NOT NULL, intentos INTEGER NOT NULL, vence INTEGER NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS envios (correo TEXT NOT NULL, cuando INTEGER NOT NULL)`,
+	`CREATE INDEX IF NOT EXISTS envios_cuando ON envios(cuando)`,
 	`CREATE TABLE IF NOT EXISTS compras (clave TEXT PRIMARY KEY, juego TEXT NOT NULL, cuenta TEXT NOT NULL, creada INTEGER NOT NULL, revisada INTEGER NOT NULL)`,
 	`CREATE INDEX IF NOT EXISTS compras_cuenta ON compras(cuenta)`,
 	`CREATE TABLE IF NOT EXISTS mudanzas (clave TEXT NOT NULL, cuando INTEGER NOT NULL)`,
@@ -73,11 +62,16 @@ const TABLAS = [
 ];
 
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const deB64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const azar = (n: number) => b64(crypto.getRandomValues(new Uint8Array(n)));
 const huella = async (s: string) => b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
 export const apodo = (x: unknown) =>
 	(typeof x === 'string' ? x : '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 24) || 'Jugador';
+
+export function correoDe(x: unknown) {
+	const c = typeof x === 'string' ? x.trim().toLowerCase() : '';
+	if (c.length > 254 || !/^[^\s@<>"',;:\\()[\]]+@[^\s@.]+(\.[^\s@.]+)+$/.test(c)) throw new Malo(400, 'Revisa el correo: algo no cuadra.');
+	return c;
+}
 
 /** Solo cuentan los logros que el juego tiene de verdad, una vez cada uno. */
 function ganados(id: string, texto: string | null) {
@@ -118,101 +112,43 @@ export class Cuentas {
 		return (await (await this.q(sql, ...v)).all<T>()).results;
 	}
 
-	// ── Retos: cada uno sirve una sola vez, para lo que se pidió ──
-	private async esperar(que: Que, reto: string, cuenta = '', nombre = '', dura = 5 * MIN) {
-		const t = this.ahora();
-		await this.correr('DELETE FROM retos WHERE vence < ?', t);
-		const n = await this.uno<{ n: number }>('SELECT COUNT(*) AS n FROM retos');
-		if ((n?.n ?? 0) > 3000) throw new Malo(503, 'Hay mucha gente entrando. Prueba en un minuto.');
-		await this.correr('INSERT INTO retos (reto, que, cuenta, nombre, vence) VALUES (?, ?, ?, ?, ?)', reto, que, cuenta, nombre, t + dura);
+	// ── Entrar ──
+	/** Una persona ya comprobada por Google, GitHub o su PIN. Si es nueva, se le abre la cuenta. */
+	async pasar(p: Persona) {
+		const ya = await this.uno<{ cuenta: string }>('SELECT cuenta FROM puertas WHERE puerta = ? AND sujeto = ?', p.puerta, p.sujeto);
+		if (ya) return ya.cuenta;
+		await this.correr('INSERT OR IGNORE INTO cuentas (id, nombre, correo, creada) VALUES (?, ?, ?, ?)', azar(16), apodo(p.nombre), p.correo, this.ahora());
+		const c = await this.uno<{ id: string }>('SELECT id FROM cuentas WHERE correo = ?', p.correo);
+		await this.correr('INSERT OR IGNORE INTO puertas (puerta, sujeto, cuenta) VALUES (?, ?, ?)', p.puerta, p.sujeto, c!.id);
+		return c!.id;
 	}
-	private async gastar(que: Que, reto: string) {
-		const r = await this.uno<{ cuenta: string; nombre: string }>('DELETE FROM retos WHERE reto = ? AND que = ? AND vence >= ? RETURNING cuenta, nombre', reto, que, this.ahora());
-		if (!r) throw new Malo(400, que === 'codigo' ? 'Ese código no sirve o ya venció.' : 'Se tardó mucho. Prueba otra vez.');
-		return r;
+	/** Prepara un PIN para ese correo y dice cuál es, para mandarlo. */
+	async darPin(x: unknown) {
+		const correo = correoDe(x), t = this.ahora();
+		await this.correr('DELETE FROM envios WHERE cuando < ?', t - DIA);
+		await this.correr('DELETE FROM pines WHERE vence < ?', t);
+		const e = await this.uno<{ hoy: number; hora: number; ultimo: number | null }>('SELECT COUNT(*) AS hoy, SUM(correo = ?1 AND cuando > ?2) AS hora, MAX(CASE WHEN correo = ?1 THEN cuando END) AS ultimo FROM envios', correo, t - 60 * MIN);
+		if ((e?.ultimo ?? 0) > t - PIN.espera) throw new Malo(429, 'Ya te mandamos uno. Espera un minuto antes de pedir otro.');
+		if ((e?.hora ?? 0) >= PIN.porHora) throw new Malo(429, 'Pediste muchos PIN. Prueba en una hora, o entra con Google.');
+		if ((e?.hoy ?? 0) >= PIN.porDia) throw new Malo(503, 'Hoy ya no podemos mandar más correos. Entra con Google o prueba mañana.');
+		const pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+		await this.db.batch([
+			await this.q('INSERT INTO envios (correo, cuando) VALUES (?, ?)', correo, t),
+			await this.q('INSERT OR REPLACE INTO pines (correo, huella, intentos, vence) VALUES (?, ?, 0, ?)', correo, await huella(`${correo} ${pin}`), t + PIN.dura)
+		]);
+		return { correo, pin };
 	}
-	private retoDe(r: { response?: { clientDataJSON?: unknown } } | null) {
-		try {
-			const c = JSON.parse(new TextDecoder().decode(deB64(String(r?.response?.clientDataJSON)))) as { challenge?: unknown };
-			if (typeof c.challenge === 'string') return c.challenge;
-		} catch {
-			// Cae abajo.
-		}
-		throw new Malo(400, 'Esa llave no sirvió.');
+	async usarPin(x: unknown, y: unknown) {
+		const correo = correoDe(x), pin = String(y ?? '').replace(/\D/g, '');
+		// El intento se cuenta antes de mirar: probar muchos a la vez no da más oportunidades.
+		const p = await this.uno<{ huella: string }>('UPDATE pines SET intentos = intentos + 1 WHERE correo = ? AND vence > ? AND intentos < ? RETURNING huella', correo, this.ahora(), PIN.intentos);
+		if (!p) throw new Malo(400, 'Ese PIN ya venció. Pide otro.');
+		if (p.huella !== (await huella(`${correo} ${pin}`))) throw new Malo(400, 'Ese no es el PIN. Revisa el correo más reciente.');
+		await this.correr('DELETE FROM pines WHERE correo = ?', correo);
+		return this.pasar({ puerta: 'correo', sujeto: correo, correo, nombre: correo.split('@')[0] });
 	}
-
-	// ── Crear y entrar ──
-	async pedirCrear(nombre: unknown, sitio: Sitio) {
-		const id = azar(16);
-		return this.opcionesLlave('crear', id, apodo(nombre), sitio, []);
-	}
-	async pedirLlave(cuenta: string, sitio: Sitio) {
-		const f = await this.uno<{ nombre: string }>('SELECT nombre FROM cuentas WHERE id = ?', cuenta);
-		const tiene = await this.lista<{ id: string }>('SELECT id FROM llaves WHERE cuenta = ?', cuenta);
-		if (tiene.length >= 10) throw new Malo(400, 'Ya tienes diez llaves.');
-		return this.opcionesLlave('llave', cuenta, f?.nombre ?? 'Jugador', sitio, tiene.map((l) => l.id));
-	}
-	private async opcionesLlave(que: 'crear' | 'llave', cuenta: string, nombre: string, sitio: Sitio, tiene: string[]) {
-		const o = await generateRegistrationOptions({
-			rpName: 'NiniDev20',
-			rpID: sitio.rp,
-			userName: nombre,
-			userDisplayName: nombre,
-			userID: new TextEncoder().encode(cuenta) as Uint8Array<ArrayBuffer>,
-			attestationType: 'none',
-			excludeCredentials: tiene.map((id) => ({ id })),
-			authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' }
-		});
-		await this.esperar(que, o.challenge, cuenta, nombre);
-		return o;
-	}
-	/** Termina de crear la cuenta (`crear`) o suma una llave a la tuya (`llave`). */
-	async guardarLlave(que: 'crear' | 'llave', r: RegistrationResponseJSON, sitio: Sitio, mia = '') {
-		const reto = this.retoDe(r);
-		const e = await this.gastar(que, reto);
-		if (que === 'llave' && e.cuenta !== mia) throw new Malo(403, 'Vuelve a entrar a tu cuenta.');
-		const v = await verifyRegistrationResponse({ response: r, expectedChallenge: reto, expectedOrigin: sitio.origen, expectedRPID: sitio.rp, requireUserVerification: false }).catch(() => null);
-		if (!v?.verified) throw new Malo(400, 'Esa llave no sirvió.');
-		const c = v.registrationInfo.credential;
-		if (await this.uno('SELECT id FROM llaves WHERE id = ?', c.id)) throw new Malo(409, 'Ese aparato ya tiene una llave. Entra con ella.');
-		const t = this.ahora();
-		const ordenes = [await this.q('INSERT INTO llaves (id, cuenta, publica, usos, por, creada) VALUES (?, ?, ?, ?, ?, ?)', c.id, e.cuenta, b64(c.publicKey), c.counter, JSON.stringify(c.transports ?? []), t)];
-		if (que === 'crear') ordenes.unshift(await this.q('INSERT INTO cuentas (id, nombre, creada) VALUES (?, ?, ?)', e.cuenta, e.nombre, t));
-		await this.db.batch(ordenes);
-		return e.cuenta;
-	}
-	async pedirEntrar(sitio: Sitio) {
-		const o = await generateAuthenticationOptions({ rpID: sitio.rp, userVerification: 'preferred' });
-		await this.esperar('entrar', o.challenge);
-		return o;
-	}
-	async entrar(r: AuthenticationResponseJSON, sitio: Sitio) {
-		const reto = this.retoDe(r);
-		await this.gastar('entrar', reto);
-		const l = await this.uno<{ id: string; cuenta: string; publica: string; usos: number; por: string }>('SELECT * FROM llaves WHERE id = ?', String(r.id));
-		if (!l) throw new Malo(404, 'Esa llave no tiene cuenta aquí. Puedes crear una.');
-		const v = await verifyAuthenticationResponse({
-			response: r,
-			expectedChallenge: reto,
-			expectedOrigin: sitio.origen,
-			expectedRPID: sitio.rp,
-			requireUserVerification: false,
-			credential: { id: l.id, publicKey: deB64(l.publica) as Uint8Array<ArrayBuffer>, counter: l.usos, transports: JSON.parse(l.por) as AuthenticatorTransport[] }
-		}).catch(() => null);
-		if (!v?.verified) throw new Malo(400, 'Esa llave no sirvió.');
-		await this.correr('UPDATE llaves SET usos = ? WHERE id = ?', v.authenticationInfo.newCounter, l.id);
-		return l.cuenta;
-	}
-	/** Un código corto para abrir la cuenta en otro aparato, por si la llave no llega sola hasta allá. */
-	async darCodigo(cuenta: string) {
-		await this.correr("DELETE FROM retos WHERE que = 'codigo' AND cuenta = ?", cuenta);
-		const c = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => LETRAS[b & 31]).join('');
-		await this.esperar('codigo', await huella(c), cuenta, '', 10 * MIN);
-		return `${c.slice(0, 4)}-${c.slice(4)}`;
-	}
-	async usarCodigo(x: unknown) {
-		const c = String(x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-		return (await this.gastar('codigo', await huella(c))).cuenta;
+	async renombrar(cuenta: string, nombre: unknown) {
+		await this.correr('UPDATE cuentas SET nombre = ? WHERE id = ?', apodo(nombre), cuenta);
 	}
 
 	// ── Sesiones ──
@@ -229,17 +165,16 @@ export class Cuentas {
 		if (ficha) await this.correr('DELETE FROM sesiones WHERE huella = ?', await huella(ficha));
 	}
 	async ficha(cuenta: string): Promise<Ficha> {
-		const [c, juegos, llaves, partidas] = await Promise.all([
-			this.uno<{ nombre: string }>('SELECT nombre FROM cuentas WHERE id = ?', cuenta),
+		const [c, juegos, partidas] = await Promise.all([
+			this.uno<{ nombre: string; correo: string }>('SELECT nombre, correo FROM cuentas WHERE id = ?', cuenta),
 			this.lista<{ juego: string }>('SELECT DISTINCT juego FROM compras WHERE cuenta = ?', cuenta),
-			this.lista<{ id: string; creada: number }>('SELECT id, creada FROM llaves WHERE cuenta = ? ORDER BY creada', cuenta),
 			this.lista<{ juego: string; logros: string | null }>("SELECT juego, json_extract(datos, '$.logros') AS logros FROM partidas WHERE cuenta = ?", cuenta)
 		]);
 		if (!c) throw new Malo(401, 'Vuelve a entrar a tu cuenta.');
-		return { nombre: c.nombre, juegos: juegos.map((j) => j.juego), logros: Object.fromEntries(partidas.map((p) => [p.juego, ganados(p.juego, p.logros)])), llaves };
+		return { nombre: c.nombre, correo: c.correo, juegos: juegos.map((j) => j.juego), logros: Object.fromEntries(partidas.map((p) => [p.juego, ganados(p.juego, p.logros)])) };
 	}
 	async borrar(cuenta: string) {
-		await this.db.batch(await Promise.all(['llaves', 'sesiones', 'compras', 'partidas', 'retos'].map((t) => this.q(`DELETE FROM ${t} WHERE cuenta = ?`, cuenta))));
+		await this.db.batch(await Promise.all(['puertas', 'sesiones', 'compras', 'partidas'].map((t) => this.q(`DELETE FROM ${t} WHERE cuenta = ?`, cuenta))));
 		await this.correr('DELETE FROM cuentas WHERE id = ?', cuenta);
 	}
 

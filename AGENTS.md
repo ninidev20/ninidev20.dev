@@ -11,6 +11,7 @@ La web de **NiniDev20**, la identidad open source de Ricardo Sanjur y su comunid
 - No publiques ideas de proyectos futuros en la web: un proyecto aparece cuando su repo es público.
 - Antes de decir «listo»: tests, check, build y navegador real a 320, 360 y 390 px. Di qué se verificó y qué no.
 - Copia en español (idioma de la v1).
+- **Juego nuevo o que cambió de estado:** se edita solo `src/lib/juegos.ts` (el primero de la lista es el destacado) y se deja su clip de juego real en `static/juegos/clips/` (MP4 mudo de 640 × 360, menos de 800 KB, con su WebP del primer cuadro).
 
 ## La cuenta (`/cuenta`)
 
@@ -18,7 +19,10 @@ Una sola cuenta para todos los juegos: `src/lib/cuenta/`. Guarda en la D1 `ninid
 
 - **Sumar un juego:** su ficha en `catalogo.ts`. El juego lee `GET /cuenta/api/yo` y guarda su partida con `POST /cuenta/api/partida`; si la partida trae `logros` (ids de la ficha), salen en la biblioteca.
 - **Encender una venta:** los pasos están arriba de `catalogo.ts`. No hace falta ningún secreto.
-- Las llaves quedan amarradas al dominio `ninidev20.dev`: si cambia, nadie puede entrar.
+- **Puertas para entrar** (`puertas.ts`): Google, GitHub y PIN al correo. Una sin configurar no sale; sin ninguna, la página dice que abren pronto. Al abrir la primera, poner «Tu cuenta» en `barra` (`destinos.ts`).
+  - Google: ID de cliente en `IDS.google`. No lleva secreto. URI de redirección: `https://ninidev20.dev/cuenta`.
+  - GitHub: ID en `IDS.github` y el secreto `GITHUB_SECRETO` en Cloudflare. Misma URI.
+  - Correo: secreto `RESEND_LLAVE` en Cloudflare y el dominio verificado en Resend. El tope es de 90 al día, por el plan gratis.
 - Lo que se guarda está dicho en la página («Qué guardamos») y en la privacidad de cada juego. Si cambia, cambia allá.
 
 ## Agent skills

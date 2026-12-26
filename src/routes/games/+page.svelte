@@ -2,6 +2,8 @@
 	import { onMount, tick } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
+	import Estante from '#lib/juegos/Estante.svelte';
+	import { juegos } from '#lib/juegos.ts';
 	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
 	import { animar, desplazamiento, movimientoReducido } from '#lib/despertar/movimiento.ts';
 	import {
@@ -53,19 +55,21 @@
 
 <Seo
 	titulo="Juegos · NiniDev20"
-	descripcion="Juegos de NiniDev20 para abrir en el navegador: construye, compite o ponte de acuerdo con tus amigos dentro de Myria."
+	descripcion="Todos los juegos de NiniDev20 para abrir en el navegador: Noctara, Aevora, Myria y Pumzaka."
 />
 
-<!-- Directorio de juegos de NiniDev20, no el runtime de Myria: cada ficha abre su partida real en Myria. -->
+<!-- Todos los juegos (juegos.ts) y, debajo, las partidas que viven dentro de Myria. -->
 <main class="juegos">
 	<section class="catalogo" aria-labelledby="titulo">
 		<nav class="migas" aria-label="Estás en">
 			<a href={destinos.inicio.href}>Inicio</a> <span aria-hidden="true">/</span>
 			<span aria-current="page">Juegos</span>
 		</nav>
-		<p class="marbete">Catálogo · Juegos</p>
 		<h1 id="titulo">Juega <em>a tu manera.</em></h1>
-		<p class="entrada">Elige una experiencia de Myria y entra directo a su ficha.</p>
+		<p class="entrada">Cada juego dice cómo está: algunos ya se juegan y otros vienen en camino.</p>
+		<Estante lista={juegos} />
+
+		<h2 class="dentro-de">Dentro de Myria</h2>
 
 		<div class="filtros" role="group" aria-label="Filtrar juegos" hidden={!conFiltro}>
 			{#each opciones as o (o)}
@@ -76,7 +80,6 @@
 		</div>
 		<p class="recuento" aria-live="polite">{contarExperiencias(visibles.size)}</p>
 
-		<h2 class="solo-lectores">Experiencias de Myria</h2>
 		<Tarjetas lista={experiencias} visibles={conFiltro ? visibles : undefined} conResumen bind:mazo />
 	</section>
 
@@ -113,12 +116,11 @@
 		color: #fff;
 	}
 
-	.marbete {
-		margin: 1.25rem 0 0;
-		color: #c49bff;
-		font: 600 0.72rem/1.45 var(--fuente-codigo);
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+	.dentro-de {
+		margin: 3.5rem 0 1rem;
+		font-family: var(--fuente-titulo);
+		font-size: clamp(1.7rem, 4vw, 2.6rem);
+		letter-spacing: -0.03em;
 	}
 
 	h1 {
