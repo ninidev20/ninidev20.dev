@@ -9,7 +9,7 @@ export interface Persona {
 	nombre: string;
 }
 /** Los identificadores no son secretos. GITHUB_SECRETO y RESEND_LLAVE sí: viven en Cloudflare. */
-export const IDS = { google: '85076862217-unq6rknpb04raq067ki3q510k1tddgb6.apps.googleusercontent.com', github: '' };
+export const IDS = { google: '85076862217-unq6rknpb04raq067ki3q510k1tddgb6.apps.googleusercontent.com', github: 'Ov23liJDi8bMxG7c9c7q' };
 export const REMITENTE = 'NiniDev20 <cuenta@ninidev20.dev>';
 
 export interface Llaves {
