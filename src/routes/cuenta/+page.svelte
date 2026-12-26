@@ -106,7 +106,7 @@
 
 {#snippet pedirClave(id: string)}
 	<form onsubmit={(e) => traer(e, id)}>
-		<label for="clave">Clave que llegó a tu correo</label>
+		<label for="clave">Clave de tu compra (empieza por NOCTARA-)</label>
 		<div class="campo">
 			<input id="clave" bind:value={clave} autocomplete="off" spellcheck="false" required maxlength="100" />
 			<button class="boton" disabled={ocupado}>Agregar</button>
@@ -172,7 +172,7 @@
 					<p>Estamos confirmando tu compra. Toma unos segundos.</p>
 				{:else}
 					<h1>Tu compra todavía no aparece</h1>
-					<p>Polar te mandó un correo con la clave. Pégala aquí y el juego queda en tu cuenta.</p>
+					<p>Abre el correo de Polar, toca «Access purchase» y copia la clave que sale ahí. Pégala aquí y el juego queda en tu cuenta.</p>
 					{@render pedirClave(gracias.id)}
 				{/if}
 			</section>
@@ -182,7 +182,7 @@
 
 		{#if enVenta && compra !== 'falta'}
 			<h2>¿Compraste {enVenta.nombre} con otra cuenta?</h2>
-			<p>Pega la clave de tu correo y la compra pasa a esta. La otra cuenta se queda sin ella.</p>
+			<p>Abre el correo de tu compra, toca «Access purchase» y copia la clave. Al pegarla aquí, la compra pasa a esta cuenta. La otra cuenta se queda sin ella.</p>
 			{@render pedirClave(enVenta.id)}
 		{/if}
 
@@ -204,7 +204,7 @@
 		</div>
 		{#if segura}
 			<div class="caja">
-				<p>Se borran tu correo, tu apodo, tus partidas guardadas y tus logros de la biblioteca. No se puede deshacer. Si compraste algo, guarda la clave de tu correo.</p>
+				<p>Se borran tu correo, tu apodo, tus partidas guardadas y tus logros de la biblioteca. No se puede deshacer. Si compraste algo, guarda el correo de tu compra: desde ahí se llega a la clave.</p>
 				<div class="fila">
 					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); segura = false; poner(null); })}>Sí, borrarla</button>
 					<button class="boton principal" onclick={() => (segura = false)}>Mejor no</button>

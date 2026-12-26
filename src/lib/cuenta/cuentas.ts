@@ -201,12 +201,12 @@ export class Cuentas {
 		}
 		throw new Malo(404, claves.length ? 'Esa compra ya está en otra cuenta.' : 'Todavía no vemos tu compra. Prueba en un momento.');
 	}
-	/** La clave del correo es el respaldo: trae la compra a esta cuenta y se la quita a la que la tenía. */
+	/** La clave de la compra es el respaldo: trae la compra a esta cuenta y se la quita a la que la tenía. */
 	async reclamarClave(cuenta: string, id: unknown, x: unknown) {
 		const { juego, beneficio } = this.venta(id);
 		const clave = typeof x === 'string' ? x.trim() : '';
-		if (!clave || clave.length > 100) throw new Malo(400, 'Copia la clave tal como llegó en tu correo.');
-		if (!(await this.vale(clave, beneficio))) throw new Malo(404, 'Esa clave no es válida. Cópiala tal como llegó en tu correo.');
+		if (!clave || clave.length > 100) throw new Malo(400, 'Copia la clave completa, tal como sale en tu compra.');
+		if (!(await this.vale(clave, beneficio))) throw new Malo(404, 'Esa clave no es válida. Cópiala completa, tal como sale en tu compra.');
 		const de = await this.uno<{ cuenta: string }>('SELECT cuenta FROM compras WHERE clave = ?', clave);
 		if (de?.cuenta === cuenta) return juego;
 		if (de) {
