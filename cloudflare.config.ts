@@ -1,4 +1,4 @@
-import { defineConfig } from 'cf/config';
+import { bindings, defineConfig } from 'cf/config';
 
 export default defineConfig({
 	worker: {
@@ -7,6 +7,8 @@ export default defineConfig({
 		domains: ['ninidev20.dev'],
 		workersDev: true,
 		previewUrls: true,
+		// La cuenta única de los juegos. Sin id, el primer despliegue crea la base.
+		env: { CUENTAS: bindings.d1({ name: 'ninidev20-cuentas' }) },
 		observability: { enabled: true }
 	}
 });

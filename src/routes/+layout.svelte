@@ -231,7 +231,7 @@
 		display: none;
 	}
 
-	@media (max-width: 42.5rem) {
+	@media (max-width: 47rem) {
 		.barra {
 			grid-template-columns: 1fr auto;
 			min-height: 3.8rem;

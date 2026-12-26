@@ -12,6 +12,15 @@ La web de **NiniDev20**, la identidad open source de Ricardo Sanjur y su comunid
 - Antes de decir «listo»: tests, check, build y navegador real a 320, 360 y 390 px. Di qué se verificó y qué no.
 - Copia en español (idioma de la v1).
 
+## La cuenta (`/cuenta`)
+
+Una sola cuenta para todos los juegos: `src/lib/cuenta/`. Guarda en la D1 `ninidev20-cuentas`, que solo toca este Worker; las tablas se crean solas.
+
+- **Sumar un juego:** su ficha en `catalogo.ts`. El juego lee `GET /cuenta/api/yo` y guarda su partida con `POST /cuenta/api/partida`; si la partida trae `logros` (ids de la ficha), salen en la biblioteca.
+- **Encender una venta:** los pasos están arriba de `catalogo.ts`. No hace falta ningún secreto.
+- Las llaves quedan amarradas al dominio `ninidev20.dev`: si cambia, nadie puede entrar.
+- Lo que se guarda está dicho en la página («Qué guardamos») y en la privacidad de cada juego. Si cambia, cambia allá.
+
 ## Agent skills
 
 ### Issue tracker
