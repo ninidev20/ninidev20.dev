@@ -4,10 +4,10 @@
 	pausa. Con movimiento reducido o ahorro de datos se queda la imagen.
 -->
 <script lang="ts">
-	import type { Juego } from '#lib/juegos.ts';
+	import type { Toma } from '#lib/juegos.ts';
 	import { clips } from './movimiento.svelte.ts';
 
-	let { juego, primera = false }: { juego: Juego; primera?: boolean } = $props();
+	let { juego, primera = false }: { juego: Toma; primera?: boolean } = $props();
 	let video: HTMLVideoElement | undefined = $state();
 	let cerca = $state(false);
 	let anda = $state(false);

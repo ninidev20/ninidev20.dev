@@ -46,12 +46,10 @@ describe("movimiento: piezas puras", () => {
 });
 
 describe("vitrinas: el primer render ya trae su póster", () => {
-  it("Myria: póster ligero en diferido y un hueco vacío para la escena 3D", () => {
+  it("Myria: juego real, con su imagen en diferido y el video después", () => {
     expect(portada).toMatch(
-      /<img src="\/vitrinas\/myria\/poster\.webp"[^>]*loading="lazy"/,
+      /<img src="\/juegos\/clips\/myria-partidas\.webp"[^>]*loading="lazy"/,
     );
-    expect(portada).toContain('srcset="/vitrinas/myria/poster-alto.webp"');
-    expect(portada).toContain("data-lienzo");
   });
 
   it("Eidos: la página «Bruma» ya armada, con el editor alrededor", () => {
@@ -109,7 +107,7 @@ describe("tarjetas de juegos", () => {
     for (const e of experiencias)
       expect(body).toContain(`href="${e.accion.href}"`);
     expect(body.match(/loading="lazy"/g)).toHaveLength(3);
-    expect(body).toContain('width="800" height="380"');
+    expect(body).toContain('width="640" height="320"');
   });
 
   it("con filtro esconde las que no tocan, sin cambiar el orden", () => {
@@ -133,7 +131,7 @@ describe("portada «Despertar» sin JavaScript", () => {
   });
 
   it("cada capítulo enlaza su destino real", () => {
-    for (const href of ["/myria/jugar", "/eidos/", "/essia/", "/aevora/"]) {
+    for (const href of ["/myria/mundos", "/eidos/", "/essia/", "/aevora/"]) {
       expect(portada, href).toContain(`href="${href}"`);
     }
     for (const e of experiencias)
@@ -188,8 +186,6 @@ describe("efectos de la portada", () => {
 
 describe("ronda 5: héroe vivo, demos que se tocan", () => {
   it("cada demo trae su línea de código y un control real", () => {
-    expect(portada).toMatch(/isla\.girar\(0°\)/);
-    expect(portada).toMatch(/Girar la isla/);
     expect(portada).toMatch(/Cambiar color/);
   });
 

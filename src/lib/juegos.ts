@@ -37,6 +37,9 @@ export interface Juego {
 	fondo: string;
 }
 
+/** Un clip de juego real con su imagen: lo que necesita una ventana. */
+export type Toma = Pick<Juego, 'clip' | 'poster' | 'pixel' | 'descripcion'>;
+
 const clip = (id: string) => ({ clip: `/juegos/clips/${id}.mp4`, poster: `/juegos/clips/${id}.webp` });
 const repo = (id: string) => `https://github.com/ninidev20/${id}`;
 
@@ -75,12 +78,12 @@ export const juegos: readonly Juego[] = [
 		nombre: 'Myria',
 		genero: 'Mundos de bloques',
 		frase: 'Un mundo por bloques.',
-		resumen: 'Explora Isla Umbral, construye y juega con tus amigos por enlace.',
+		resumen: 'Levanta tu casa, vence al guardián del claro y juega con tus amigos por enlace.',
 		estado: 'juega',
 		repo: repo('myria'),
-		jugar: destinos.myriaIslaUmbral,
-		poster: '/vitrinas/myria/poster.webp',
-		descripcion: 'Myria: una isla flotante hecha de bloques, con un árbol y un arco de piedra',
+		jugar: destinos.myriaMundos,
+		...clip('myria'),
+		descripcion: 'Myria: una aventurera de pelo morado sale de un pueblo de casas de bloques y pelea contra un guardián de piedra',
 		acento: '#91edbf',
 		fondo: '#2b2352'
 	},
@@ -98,6 +101,12 @@ export const juegos: readonly Juego[] = [
 		fondo: '#3b1220'
 	}
 ];
+
+/** Lo que se ve en «Myria por dentro»: el camino al puente, una carrera y el Buscaminas. */
+export const myriaPorDentro: Toma = {
+	...clip('myria-partidas'),
+	descripcion: 'Myria: el camino al puente, un carrito en la pista de Vuelta al Faro y un tablero de Buscaminas que se destapa'
+};
 
 export const destacado = juegos[0];
 

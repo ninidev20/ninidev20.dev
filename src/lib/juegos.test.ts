@@ -4,7 +4,8 @@ import { render } from 'svelte/server';
 import Estante from './juegos/Estante.svelte';
 import Destacado from './juegos/Destacado.svelte';
 import { createRawSnippet } from 'svelte';
-import { accionDe, destacado, juegos } from './juegos';
+import { accionDe, destacado, juegos, myriaPorDentro } from './juegos';
+import { experiencias } from './destinos';
 import { proyectos } from './proyectos';
 
 describe('juegos', () => {
@@ -16,6 +17,14 @@ describe('juegos', () => {
 			expect(statSync(`static${j.poster}`).size).toBeLessThan(70_000);
 			if (j.clip) expect(statSync(`static${j.clip}`).size, j.clip).toBeLessThan(800_000);
 		}
+	});
+
+	it('todos se ven con juego real: ninguno se queda sin clip', () => {
+		for (const t of [...juegos, myriaPorDentro]) {
+			expect(t.clip, t.descripcion).toMatch(/^\/juegos\/clips\/.+\.mp4$/);
+			expect(existsSync(`static${t.clip}`), t.clip).toBe(true);
+		}
+		for (const e of experiencias) expect(existsSync(`static${e.ilustracion}`), e.ilustracion).toBe(true);
 	});
 
 	it('solo promete jugar lo que se puede abrir', () => {

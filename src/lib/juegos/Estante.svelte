@@ -3,7 +3,6 @@
 	fila; el resto va de dos en dos.
 -->
 <script lang="ts">
-	import Vitrina from '#lib/vitrinas/Vitrina.svelte';
 	import { accionDe, type Juego } from '#lib/juegos.ts';
 	import Estado from './Estado.svelte';
 	import Ventana from './Ventana.svelte';
@@ -17,14 +16,7 @@
 		<li>
 			<article class="juego" style:--acento={j.acento} style:--fondo={j.fondo}>
 				<div class="mundo">
-					{#if j.id === 'myria'}
-						<!-- Myria ya tiene su mundo en 3D: se ve vivo en vez de un video. -->
-						<Vitrina clase="cielo" proporcion="" necesita3d etiqueta={j.descripcion} cargar={() => import('#lib/vitrinas/myria/escena.ts').then((m) => m.miniaturas.construye)}>
-							{#snippet poster()}<img src={j.poster} alt="" width="1280" height="720" loading="lazy" decoding="async" />{/snippet}
-						</Vitrina>
-					{:else}
-						<Ventana juego={j} />
-					{/if}
+					<Ventana juego={j} />
 				</div>
 				<div class="texto">
 					<p class="linea"><Estado estado={j.estado} /> <span>{j.genero}</span></p>
@@ -64,17 +56,6 @@
 		aspect-ratio: 16 / 9;
 		overflow: hidden;
 		background: var(--fondo);
-	}
-
-	.mundo :global(.cielo) {
-		position: absolute;
-		inset: 0;
-		border-radius: 0;
-		background: linear-gradient(180deg, #7f72c6 0%, #c9a6cf 55%, #f2c4ae 100%);
-	}
-
-	.mundo :global(.cielo img) {
-		object-fit: cover;
 	}
 
 	.texto {

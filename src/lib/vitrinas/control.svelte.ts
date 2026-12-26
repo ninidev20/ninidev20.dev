@@ -7,12 +7,6 @@
 export type EstadoZorro = "quieto" | "caminar" | "correr";
 
 export const control = $state({
-  myria: {
-    /** Giro que le dio la persona a la isla, en grados (arrastrando o con el botón). */
-    giro: 0,
-    /** Pedidos de giro con el botón; la escena los suaviza. */
-    pedidos: 0,
-  },
   eidos: {
     /** Lo último que hizo el editor, como lo diría el código. */
     accion: "pagina.agregar('Título')",

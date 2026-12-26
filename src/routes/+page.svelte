@@ -2,15 +2,12 @@
 	import Seo from '#lib/Seo.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
 	import NiniAnimada, { duracionDespertar } from '#lib/portada/NiniAnimada.svelte';
-	import Vitrina from '#lib/vitrinas/Vitrina.svelte';
-	import { fijarPista } from '#lib/vitrinas/pista.ts';
-	import Consola from '#lib/vitrinas/Consola.svelte';
 	import Herramientas from '#lib/portada/Herramientas.svelte';
 	import Destacado from '#lib/juegos/Destacado.svelte';
 	import Estante from '#lib/juegos/Estante.svelte';
-	import { control } from '#lib/vitrinas/control.svelte.ts';
+	import Ventana from '#lib/juegos/Ventana.svelte';
 	import { destinos, experiencias } from '#lib/destinos.ts';
-	import { destacado, juegos } from '#lib/juegos.ts';
+	import { destacado, juegos, myriaPorDentro } from '#lib/juegos.ts';
 
 	/*
 	 * Pasar el mouse por Nini o tocarla la despierta otra vez.
@@ -91,13 +88,13 @@
 	</section>
 
 	<section class="capitulo myria" id="myria" aria-labelledby="myria-titulo">
-		<div class="escenario pista-myria" data-pista {@attach fijarPista}>
+		<div class="escenario">
 			<div class="relato">
 				<h2 id="myria-titulo">Myria <em>por dentro.</em></h2>
-				<p>Gira la isla, entra a caminarla o ve directo a una partida con tus amigos.</p>
+				<p>Empieza una aventura en tu propia isla o ve directo a una partida con tus amigos.</p>
 				<div class="acciones">
-					<a class="boton" href={destinos.myriaIslaUmbral.href} rel="external"
-						>Entrar a Isla Umbral <span aria-hidden="true">→</span></a
+					<a class="boton" href={destinos.myriaMundos.href} rel="external"
+						>Entrar a Myria <span aria-hidden="true">→</span></a
 					>
 				</div>
 				<ul class="partidas">
@@ -106,29 +103,7 @@
 					{/each}
 				</ul>
 			</div>
-			<div class="fijo">
-				<Vitrina
-					clase="vitrina-myria"
-					proporcion=""
-					desborde
-					etiqueta="Myria en 3D: Isla Umbral, el Buscaminas cooperativo, la pista de Vuelta al Faro y una casa que se construye"
-					necesita3d
-					cargar={() => import('#lib/vitrinas/myria/escena.ts').then((m) => m.default)}
-				>
-					{#snippet poster()}
-						<picture>
-							<source media="(max-width: 42.5rem)" srcset="/vitrinas/myria/poster-alto.webp" width="640" height="800" />
-							<img src="/vitrinas/myria/poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
-						</picture>
-					{/snippet}
-				</Vitrina>
-				<Consola
-					codigo="isla.girar({control.myria.giro}°)"
-					boton="Girar la isla"
-					nota="o arrástrala"
-					accion={() => (control.myria.pedidos += 1)}
-				/>
-			</div>
+			<div class="toma"><Ventana juego={myriaPorDentro} /></div>
 		</div>
 	</section>
 
@@ -172,12 +147,6 @@
 		fill: none;
 		stroke: #d0a1f466;
 		stroke-width: 1.5;
-	}
-
-	/* Las vitrinas pasan por la pantalla en 3D (efectos.ts las inclina al bajar). */
-	.escenario:global(.en-3d) {
-		perspective: 1400px;
-		perspective-origin: 50% 0%;
 	}
 
 	.dentro {
@@ -303,29 +272,8 @@
 	}
 
 	/*
-	 * Pista: la vitrina se queda fija en el centro de la pantalla mientras bajas, y su demo
-	 * avanza con lo que recorres. Así lo importante pasa con la vitrina entera a la vista.
-	 */
-	@media (prefers-reduced-motion: no-preference) {
-		/* Espacio que recorres con la vitrina fija (dentro de la caja, no como relleno: el sticky
-		   solo se mueve dentro del contenido de su padre). */
-		.escenario[data-pista]::after {
-			content: '';
-			display: block;
-			height: var(--recorrido);
-		}
-		.fijo {
-			position: sticky;
-			top: var(--tope-fijo, 12svh);
-		}
-		.pista-myria {
-			--recorrido: 70svh;
-		}
-	}
-
-	/*
-	 * En pantalla ancha el texto del capítulo va al lado de la demo y se queda fijo con ella:
-	 * título, demo y control se ven juntos todo el tramo.
+	 * En pantalla ancha el texto del capítulo va al lado del juego:
+	 * se leen juntos.
 	 */
 	@media (min-width: 64rem) {
 		.escenario {
@@ -338,7 +286,7 @@
 			grid-area: 1 / 1;
 			margin: 0;
 		}
-		.fijo {
+		.toma {
 			grid-area: 1 / 2;
 		}
 		.relato h2 {
@@ -346,55 +294,13 @@
 		}
 	}
 
-	@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-		.escenario[data-pista] {
-			align-items: start;
-		}
-		.escenario[data-pista]::after {
-			grid-area: 1 / 1 / 2 / 3;
-			height: calc(var(--alto-fijo, 0px) + var(--recorrido));
-		}
-		.escenario[data-pista] .relato {
-			position: sticky;
-			top: var(--tope-fijo, 12svh);
-			min-height: var(--alto-fijo, auto);
-			display: flex;
-			flex-direction: column;
-			justify-content: center;
-		}
-	}
-
-	/* Cielo de atardecer de Isla Umbral detrás de las islas (la escena se dibuja transparente). */
-	.escenario :global(.vitrina-myria) {
+	.toma {
+		position: relative;
 		aspect-ratio: 16 / 9;
-		background: linear-gradient(180deg, #7f72c6 0%, #c9a6cf 52%, #f2c4ae 100%);
+		overflow: hidden;
+		border-radius: 1rem;
+		background: #2b2352;
 		box-shadow: 0 1.5rem 3rem -1.5rem #000a;
-	}
-
-	/* La isla se gira arrastrando de lado; bajar con el dedo sigue moviendo la página. */
-	.escenario :global(.vitrina-myria.viva) {
-		cursor: grab;
-		touch-action: pan-y;
-	}
-
-	.escenario :global(.vitrina-myria.arrastrando) {
-		cursor: grabbing;
-	}
-
-	.escenario :global(.vitrina-myria img) {
-		object-fit: cover;
-	}
-
-	/* El control de cada demo aparece cuando la demo está viva (antes no tendría qué mover). */
-	.fijo:has(:global(.vitrina:not(.viva))) :global(.consola button),
-	.fijo:has(:global(.vitrina:not(.viva))) :global(.consola small) {
-		visibility: hidden;
-	}
-
-	@media (max-width: 42.5rem) {
-		.escenario :global(.vitrina-myria) {
-			aspect-ratio: 4 / 5;
-		}
 	}
 
 	.cierre {
