@@ -41,7 +41,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 			precio: '4.99 USD',
 			pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt',
 			beneficio: '9304ffc0-6214-457b-8fc1-2ac38a8763ff',
-			abierta: false
+			abierta: true
 		},
 		logros: [
 			{ id: 'regalada', nombre: 'A caballo regalado', nota: 'Llegar a la ola 10 con el arma del principio.' },
