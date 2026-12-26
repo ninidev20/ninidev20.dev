@@ -1,7 +1,7 @@
 // La cuenta NiniDev20: una sola para todos los juegos. Se entra con Google, con GitHub o con un PIN
 // que llega al correo; si el correo es el mismo, es la misma cuenta. De cada quien se sabe el correo,
 // el apodo que puso, sus compras y sus partidas guardadas. Nada más.
-import { catalogo, juegoDe, ORGANIZACION, seVende } from './catalogo.ts';
+import { catalogo, juegoDe, ORGANIZACION, seCobra } from './catalogo.ts';
 import type { Persona } from './puertas.ts';
 
 export interface Resultado<T> {
@@ -181,7 +181,7 @@ export class Cuentas {
 	// ── Compras ──
 	private venta(id: unknown) {
 		const j = juegoDe(id) && this.juegos.find((x) => x.id === id);
-		if (!j || !seVende(j, this.organizacion)) throw new Malo(404, 'Ese juego no está a la venta.');
+		if (!j || !seCobra(j, this.organizacion)) throw new Malo(404, 'Ese juego no está a la venta.');
 		return { juego: j.id, beneficio: j.venta!.beneficio };
 	}
 	/** Al volver de pagar, Polar deja una ficha de comprador: con ella se busca la clave recién comprada. */
