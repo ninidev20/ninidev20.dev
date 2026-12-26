@@ -1,0 +1,323 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import Seo from '#lib/Seo.svelte';
+	import Biblioteca from '#lib/cuenta/Biblioteca.svelte';
+	import { juegoDe, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
+	import * as puente from '#lib/cuenta/puente.ts';
+	import { iconosRedes } from '#lib/iconosRedes.ts';
+
+	let estado = $state<puente.Estado | null>(null);
+	let falla = $state('');
+	let ocupado = $state(false);
+	/** Vino a comprar este juego, o vuelve de pagarlo. */
+	let comprar = $state<JuegoDeCuenta | undefined>();
+	let gracias = $state<JuegoDeCuenta | undefined>();
+	let compra = $state<'' | 'buscando' | 'lista' | 'falta'>('');
+	let ficha = '';
+	let correo = $state('');
+	/** A dónde se mandó el PIN; vacío, todavía no se pide. */
+	let enviado = $state('');
+	let pin = $state('');
+	let nombre = $state('');
+	let clave = $state('');
+	let aviso = $state('');
+	let segura = $state(false);
+	const cuenta = $derived(estado?.cuenta ?? null);
+	const puertas = $derived(estado?.puertas);
+	const enVenta = $derived(Object.keys(estado?.ventas ?? {}).map(juegoDe).find((j) => j && !cuenta?.juegos.includes(j.id)));
+
+	onMount(() => {
+		const v = puente.vuelta();
+		const q = new URLSearchParams(v ? v.busca : location.search);
+		comprar = juegoDe(q.get('comprar'));
+		gracias = juegoDe(q.get('gracias'));
+		ficha = q.get('customer_session_token') ?? '';
+		// Ni la ficha del comprador ni la vuelta de Google se quedan a la vista o en el historial.
+		if (ficha || v) history.replaceState(history.state, '', `/cuenta${gracias ? `?gracias=${gracias.id}` : comprar ? `?comprar=${comprar.id}` : ''}`);
+		void hacer(async () => {
+			estado = await puente.leer();
+			if (v) poner(await v.entrar());
+			await seguir();
+		});
+	});
+	const ir = (puerta: 'google' | 'github', cliente: string) => {
+		ocupado = true;
+		// La compra pendiente viaja en la memoria de la pestaña, no en la dirección.
+		const q = new URLSearchParams();
+		if (comprar) q.set('comprar', comprar.id);
+		if (gracias) q.set('gracias', gracias.id);
+		if (ficha) q.set('customer_session_token', ficha);
+		puente.ir(puerta, cliente, q.toString());
+	};
+
+	async function hacer(que: () => Promise<unknown>) {
+		if (ocupado) return;
+		ocupado = true;
+		falla = aviso = '';
+		try {
+			await que();
+		} catch (e) {
+			falla = (e as Error).message;
+		}
+		ocupado = false;
+	}
+	const poner = (c: puente.Estado['cuenta']) => (estado = { ...estado!, cuenta: c });
+	const pasar = (como: () => Promise<puente.Estado['cuenta']>) =>
+		hacer(async () => {
+			poner(await como());
+			await seguir();
+		});
+
+	/** Ya con cuenta: se sigue con lo que vino a hacer. */
+	async function seguir() {
+		if (!cuenta) return;
+		if (comprar && estado?.ventas[comprar.id] && !cuenta.juegos.includes(comprar.id) && comprar.venta) {
+			location.href = comprar.venta.pago;
+			return;
+		}
+		comprar = undefined;
+		if (!gracias) return;
+		if (cuenta.juegos.includes(gracias.id)) return void (compra = 'lista');
+		compra = 'buscando';
+		// Polar puede tardar unos segundos en entregar la compra.
+		for (let i = 0; ficha && i < 6; i++) {
+			if (i) await new Promise((r) => setTimeout(r, 2500));
+			try {
+				poner(await puente.reclamar(gracias.id, { ficha }));
+				return void (compra = 'lista');
+			} catch {
+				// Se intenta otra vez.
+			}
+		}
+		compra = 'falta';
+	}
+	const traer = (e: SubmitEvent, id: string) => {
+		e.preventDefault();
+		void hacer(async () => {
+			poner(await puente.reclamar(id, { clave }));
+			clave = '';
+			if (gracias) compra = 'lista';
+			else aviso = `${juegoDe(id)?.nombre} ya está en tu cuenta.`;
+		});
+	};
+</script>
+
+<Seo titulo="Tu cuenta · NiniDev20" descripcion="Una sola cuenta para todos los juegos de NiniDev20: tu biblioteca, tus partidas y tus logros." />
+
+{#snippet pedirClave(id: string)}
+	<form onsubmit={(e) => traer(e, id)}>
+		<label for="clave">Clave que llegó a tu correo</label>
+		<div class="campo">
+			<input id="clave" bind:value={clave} autocomplete="off" spellcheck="false" required maxlength="100" />
+			<button class="boton" disabled={ocupado}>Agregar</button>
+		</div>
+	</form>
+{/snippet}
+
+<main class="pagina" aria-busy={!estado && !falla}>
+	{#if !estado}
+		<h1>Tu cuenta</h1>
+		{#if falla}<p role="alert">{falla}</p><button class="boton" onclick={() => location.reload()}>Probar otra vez</button>
+		{:else}<p>Buscando tu cuenta…</p><noscript><p>La cuenta necesita JavaScript.</p></noscript>{/if}
+	{:else if !cuenta}
+		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : comprar ? `Entra para comprar ${comprar.nombre}` : 'Una cuenta para todos los juegos'}</h1>
+		<p class="entrada">
+			{gracias ? 'Entra con la misma cuenta con la que empezaste la compra.' : 'Tu biblioteca, tus partidas y tus logros te siguen a cualquier aparato.'}
+		</p>
+		{#if enviado}
+			<form class="caja" onsubmit={(e) => { e.preventDefault(); void pasar(() => puente.usarPin(enviado, pin)); }}>
+				<p>Te mandamos un PIN de seis números a <b>{enviado}</b>. Si no lo ves, mira en spam.</p>
+				<label for="pin">PIN</label>
+				<div class="campo">
+					<!-- svelte-ignore a11y_autofocus -->
+					<input id="pin" class="codigo" bind:value={pin} inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus />
+					<button class="boton principal" disabled={ocupado}>Entrar</button>
+				</div>
+			</form>
+			<button class="boton" onclick={() => { enviado = pin = falla = ''; }}>Usar otro correo</button>
+		{:else if puertas && (puertas.google || puertas.github || puertas.correo)}
+			<div class="puertas">
+				{#if puertas.google}<button class="boton" disabled={ocupado} onclick={() => ir('google', puertas.google!)}>
+					<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z" /><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z" /><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.800 24c0-1.600.3-3.100.7-4.600l-8-6.200A24 24 0 0 0 0 24c0 3.900.9 7.500 2.600 10.800l7.900-6.200z" /><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z" /></svg>
+					Continuar con Google
+				</button>{/if}
+				{#if puertas.github}<button class="boton" disabled={ocupado} onclick={() => ir('github', puertas.github!)}>
+					<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d={iconosRedes.GitHub} /></svg>
+					Continuar con GitHub
+				</button>{/if}
+			</div>
+			{#if puertas.correo}
+				<form class="caja" onsubmit={(e) => { e.preventDefault(); void hacer(async () => (enviado = await puente.pedirPin(correo))); }}>
+					<label for="correo">{puertas.google || puertas.github ? 'O con tu correo' : 'Tu correo'}</label>
+					<div class="campo">
+						<input id="correo" type="email" bind:value={correo} autocomplete="email" placeholder="tu@correo.com" maxlength="254" required />
+						<button class="boton principal" disabled={ocupado}>Mandarme un PIN</button>
+					</div>
+				</form>
+			{/if}
+			<p class="nota">Si es tu primera vez, la cuenta se crea sola. No hay contraseña que recordar.</p>
+		{:else}
+			<p class="caja">Las cuentas abren muy pronto. Mientras tanto, todos los juegos se juegan sin cuenta.</p>
+		{/if}
+		<p class="falla" role="alert">{falla}</p>
+	{:else}
+		{#if gracias && compra}
+			<section class="caja compra" aria-live="polite">
+				{#if compra === 'lista'}
+					<h1>{gracias.nombre} es tuyo</h1>
+					<p>Tu partida te espera donde la dejaste.</p>
+					<a class="boton principal" href={gracias.jugar} rel="external">Seguir jugando</a>
+				{:else if compra === 'buscando'}
+					<h1>Abriendo {gracias.nombre}…</h1>
+					<p>Estamos confirmando tu compra. Toma unos segundos.</p>
+				{:else}
+					<h1>Tu compra todavía no aparece</h1>
+					<p>Polar te mandó un correo con la clave. Pégala aquí y el juego queda en tu cuenta.</p>
+					{@render pedirClave(gracias.id)}
+				{/if}
+			</section>
+		{/if}
+		<h2 class="saludo">La biblioteca de {cuenta.nombre}</h2>
+		<Biblioteca {cuenta} ventas={estado.ventas} />
+
+		{#if enVenta && compra !== 'falta'}
+			<h2>¿Compraste {enVenta.nombre} con otra cuenta?</h2>
+			<p>Pega la clave de tu correo y la compra pasa a esta. La otra cuenta se queda sin ella.</p>
+			{@render pedirClave(enVenta.id)}
+		{/if}
+
+		<h2>Tus datos</h2>
+		<p>Entras con <b>{cuenta.correo}</b>.</p>
+		<form onsubmit={(e) => { e.preventDefault(); void hacer(async () => { poner(await puente.renombrar(nombre)); nombre = ''; aviso = 'Apodo cambiado.'; }); }}>
+			<label for="nombre">Cambiar tu apodo</label>
+			<div class="campo">
+				<input id="nombre" bind:value={nombre} placeholder={cuenta.nombre} maxlength="24" autocomplete="nickname" required />
+				<button class="boton" disabled={ocupado}>Cambiar</button>
+			</div>
+		</form>
+		<p class="falla" role="alert">{falla}</p>
+		<p role="status">{aviso}</p>
+
+		<div class="fila final">
+			<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.salir(); poner(null); })}>Cerrar sesión</button>
+			{#if !segura}<button class="boton" onclick={() => (segura = true)}>Borrar mi cuenta</button>{/if}
+		</div>
+		{#if segura}
+			<div class="caja">
+				<p>Se borran tu correo, tu apodo, tus partidas guardadas y tus logros de la biblioteca. No se puede deshacer. Si compraste algo, guarda la clave de tu correo.</p>
+				<div class="fila">
+					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); segura = false; poner(null); })}>Sí, borrarla</button>
+					<button class="boton principal" onclick={() => (segura = false)}>Mejor no</button>
+				</div>
+			</div>
+		{/if}
+	{/if}
+	<details class="privado">
+		<summary>Qué guardamos</summary>
+		<p>Tu correo, tu apodo, qué juegos compraste con su clave, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra Polar. Usamos una sola galleta, para recordar que entraste.</p>
+	</details>
+</main>
+
+<style>
+	.saludo {
+		margin-top: 0;
+		font-size: clamp(1.9rem, 6vw, 2.6rem);
+		overflow-wrap: anywhere;
+	}
+	.caja {
+		margin: 0 0 1.25rem;
+		padding: 1.25rem;
+		border-radius: 1rem;
+		background: var(--superficie);
+	}
+	.caja p:last-child {
+		margin-bottom: 0;
+	}
+	.compra {
+		margin-bottom: 2.5rem;
+		box-shadow: inset 0 0 0 2px var(--menta);
+	}
+	.compra h1 {
+		font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+	}
+	label {
+		display: block;
+		margin-bottom: 0.4rem;
+		font-weight: 600;
+	}
+	.campo,
+	.fila {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+	input {
+		flex: 1 1 13rem;
+		min-width: 0;
+		min-height: 3rem;
+		padding: 0 1rem;
+		border: 1px solid #6d5c93;
+		border-radius: 0.6rem;
+		background: var(--fondo);
+		color: var(--texto);
+		font: inherit;
+	}
+	button {
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	button:disabled {
+		opacity: 0.6;
+		cursor: progress;
+	}
+	.nota {
+		margin: 0.75rem 0 0;
+		font-size: 0.98rem;
+	}
+	.puertas {
+		display: grid;
+		gap: 0.7rem;
+		margin-bottom: 1.25rem;
+	}
+	.puertas .boton {
+		gap: 0.75rem;
+		width: 100%;
+		background: #fff;
+		border-color: #fff;
+		color: #1e1d2c;
+	}
+	.puertas .boton:hover {
+		background: #ece8f6;
+	}
+	.codigo {
+		font-family: var(--fuente-codigo);
+		letter-spacing: 0.08em;
+	}
+	.falla {
+		color: #ffb4a8;
+	}
+	.falla:empty,
+	[role='status']:empty {
+		display: none;
+	}
+	details {
+		margin-top: 1.25rem;
+	}
+	summary {
+		display: list-item;
+		min-height: 2.75rem;
+		padding-block: 0.5rem;
+		cursor: pointer;
+	}
+	.final {
+		margin-top: 2.5rem;
+	}
+	.final + .caja {
+		margin-top: 1rem;
+	}
+	.privado {
+		margin-top: 2.5rem;
+		border-top: 1px solid var(--borde);
+	}
+</style>

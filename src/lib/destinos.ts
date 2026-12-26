@@ -17,6 +17,7 @@ export interface Destino {
 
 const tabla = {
 	inicio: { href: '/' },
+	cuenta: { href: '/cuenta' },
 	herramientas: { href: '/essia/', externo: true },
 	juegos: { href: '/games/' },
 	comunidad: { href: '/#comunidad' },
@@ -32,6 +33,8 @@ const tabla = {
 	myria: { href: '/myria/', externo: true },
 	// Prototipo del arco 01 (Ricardo pidió sumar Aevora a la portada el 2026-12-26).
 	aevora: { href: '/aevora/', externo: true },
+	noctara: { href: '/noctara/', externo: true },
+	pumzaka: { href: '/pumzaka/', externo: true },
 	myriaCatalogo: { href: '/myria/explorar', externo: true },
 	myriaMundos: { href: '/myria/mundos', externo: true },
 	myriaPartida: { href: '/myria/partida', externo: true }
