@@ -8,7 +8,8 @@ export default defineConfig({
 		workersDev: true,
 		previewUrls: true,
 		// La cuenta única de los juegos. Sin id, el primer despliegue crea la base.
-		env: { CUENTAS: bindings.d1({ name: 'ninidev20-cuentas' }) },
+		// Los secretos se declaran aquí sin su valor, que vive en Cloudflare: sin esto, el despliegue falla.
+		env: { CUENTAS: bindings.d1({ name: 'ninidev20-cuentas' }), GITHUB_SECRETO: bindings.secret() },
 		observability: { enabled: true }
 	}
 });
