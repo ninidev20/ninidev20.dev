@@ -19,11 +19,11 @@
 		<li class={{ platino: j.platino }}>
 			<img class={{ pixel: j.pixel }} src={j.imagen} alt="" width="640" height="360" loading="lazy" decoding="async" />
 			<div class="datos">
-				<h3>{j.nombre}</h3>
-				<p>{j.falta ? `Demo gratis · Completo por ${ventas[j.id].precio}` : j.suyo ? 'Comprado' : j.nota}</p>
+				<h3>{j.nombre}{#if j.suyo || j.falta}<span class={{ suyo: j.suyo }}>{j.suyo ? 'Juego completo' : 'Demo gratis'}</span>{/if}</h3>
+				<p>{j.nota}</p>
 				<div class="fila">
 					<a class="boton principal" href={j.jugar} rel="external">Jugar<span class="solo-lectores"> {j.nombre}</span></a>
-					{#if j.falta}<a class="boton" href="?comprar={j.id}" data-sveltekit-reload>Comprar</a>{/if}
+					{#if j.falta}<a class="boton" href="?comprar={j.id}" data-sveltekit-reload>Comprar por {ventas[j.id].precio}</a>{/if}
 				</div>
 			</div>
 			{#if j.logros}
@@ -83,11 +83,27 @@
 		padding: 1.1rem 1.25rem;
 	}
 	h3 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem 0.75rem;
 		margin: 0;
 		font-family: var(--fuente-titulo);
 		font-size: 1.6rem;
 		line-height: 1.1;
 		letter-spacing: -0.02em;
+	}
+	h3 span {
+		padding: 0.25rem 0.6rem;
+		border-radius: 0.4rem;
+		background: var(--borde);
+		color: var(--texto-suave);
+		font: 600 0.88rem/1.2 var(--fuente-texto, system-ui, sans-serif);
+		letter-spacing: 0;
+	}
+	h3 .suyo {
+		background: #1d3f3a;
+		color: var(--menta);
 	}
 	.datos p {
 		margin: 0.3rem 0 0.9rem;

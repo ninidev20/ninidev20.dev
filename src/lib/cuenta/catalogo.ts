@@ -36,7 +36,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		jugar: '/noctara/',
 		imagen: '/juegos/clips/noctara.webp',
 		pixel: true,
-		nota: 'Hordas sin fin',
+		nota: 'ARPG de hordas sin fin en el mundo de Aevora. Arma tus propios hechizos y vuélvete lo que practicas.',
 		venta: {
 			precio: '4.99 USD',
 			pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt',
@@ -65,21 +65,21 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		jugar: '/aevora/',
 		imagen: '/juegos/clips/aevora.webp',
 		pixel: true,
-		nota: 'Prototipo. El pueblo de la foto viene en camino'
+		nota: 'Un mundo de fantasía donde eres lo que practicas. Es un prototipo: el pueblo de la foto viene en camino.'
 	},
 	{
 		id: 'myria',
 		nombre: 'Myria',
 		jugar: '/myria/mundos',
 		imagen: '/juegos/clips/myria.webp',
-		nota: 'Mundos de bloques'
+		nota: 'Mundos de bloques para construir, explorar y jugar con otros.'
 	},
 	{
 		id: 'pumzaka',
 		nombre: 'Pumzaka',
 		jugar: '/pumzaka/',
 		imagen: '/juegos/clips/pumzaka.webp',
-		nota: 'Disparos contra bots'
+		nota: 'Disparos contra bots en diez modos, de equipos a battle royale. Abres el enlace y ya estás jugando.'
 	}
 ];
 
