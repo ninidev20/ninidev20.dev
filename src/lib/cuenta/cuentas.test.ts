@@ -136,9 +136,9 @@ describe('compras', () => {
 		await c.revisar(id);
 		expect((await c.ficha(id)).juegos).toEqual([]);
 	});
-	it('Noctara puede recibir compras, pero la venta sigue apagada', () => {
-		expect(catalogo.filter((j) => seCobra(j)).map((j) => j.id)).toEqual(['noctara']);
-		expect(catalogo.filter((j) => seVende(j))).toEqual([]);
+	it('solo Noctara está a la venta, y con todo para cobrarse', () => {
+		expect(catalogo.filter((j) => seVende(j)).map((j) => j.id)).toEqual(['noctara']);
+		expect(catalogo.filter((j) => j.venta?.abierta && !seCobra(j))).toEqual([]);
 	});
 });
 
