@@ -17,6 +17,7 @@ export interface Destino {
 
 const tabla = {
 	inicio: { href: '/' },
+	cuenta: { href: '/cuenta' },
 	herramientas: { href: '/essia/', externo: true },
 	juegos: { href: '/games/' },
 	comunidad: { href: '/#comunidad' },
@@ -41,7 +42,8 @@ export const destinos: { readonly [K in keyof typeof tabla]: Destino } = tabla;
 export const barra: ({ texto: string } & Destino)[] = [
 	{ texto: 'Herramientas', ...destinos.herramientas },
 	{ texto: 'Juegos', ...destinos.juegos },
-	{ texto: 'Comunidad', ...destinos.comunidad }
+	{ texto: 'Comunidad', ...destinos.comunidad },
+	{ texto: 'Tu cuenta', ...destinos.cuenta }
 ];
 
 export const CATEGORIAS = ['creatividad', 'estrategia', 'carreras'] as const;
