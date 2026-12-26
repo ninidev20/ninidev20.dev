@@ -42,8 +42,7 @@ export const destinos: { readonly [K in keyof typeof tabla]: Destino } = tabla;
 export const barra: ({ texto: string } & Destino)[] = [
 	{ texto: 'Herramientas', ...destinos.herramientas },
 	{ texto: 'Juegos', ...destinos.juegos },
-	{ texto: 'Comunidad', ...destinos.comunidad },
-	{ texto: 'Tu cuenta', ...destinos.cuenta }
+	{ texto: 'Comunidad', ...destinos.comunidad }
 ];
 
 export const CATEGORIAS = ['creatividad', 'estrategia', 'carreras'] as const;

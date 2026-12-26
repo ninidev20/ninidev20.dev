@@ -27,8 +27,7 @@ describe('barra global', () => {
 		expect(barra.map((b) => [b.texto, b.href])).toEqual([
 			['Herramientas', '/essia/'],
 			['Juegos', '/games/'],
-			['Comunidad', '/#comunidad'],
-			['Tu cuenta', '/cuenta']
+			['Comunidad', '/#comunidad']
 		]);
 	});
 

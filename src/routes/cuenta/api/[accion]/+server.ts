@@ -2,11 +2,14 @@ import { env, waitUntil } from 'cloudflare:workers';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { Cuentas, Malo, PESO_PARTIDA, SESION } from '#lib/cuenta/cuentas.ts';
 import { catalogo, seVende } from '#lib/cuenta/catalogo.ts';
+import { abiertas, mandarPin, porGitHub, porGoogle, type Llaves } from '#lib/cuenta/puertas.ts';
 
 export const prerender = false;
 const GALLETA = 'nini_cuenta';
 let casa: Cuentas | undefined;
 
+/** Los secretos se ponen en Cloudflare; sin ellos, su puerta no sale. */
+const llaves = env as Llaves;
 const sinGuardar = { 'cache-control': 'no-store' };
 const bien = (x: unknown, status = 200) => json(x, { status, headers: sinGuardar });
 
@@ -26,9 +29,9 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 		const c = galleta ? cuentas() : null;
 		const yo = c ? await c.deQuien(galleta) : null;
 		if (params.accion === 'yo') {
-			if (!c || !yo) return bien({ cuenta: null, ventas: ventas() });
+			if (!c || !yo) return bien({ cuenta: null, ventas: ventas(), puertas: abiertas(llaves) });
 			waitUntil(c.revisar(yo).catch((e) => console.error('revisar', e)));
-			return bien({ cuenta: await c.ficha(yo), ventas: ventas() });
+			return bien({ cuenta: await c.ficha(yo), ventas: ventas(), puertas: abiertas(llaves) });
 		}
 		if (params.accion === 'partida') {
 			if (!c || !yo) throw new Malo(401, 'Vuelve a entrar a tu cuenta.');
@@ -52,7 +55,6 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 			throw new Malo(400, 'No se entiende.');
 		}
 		const c = cuentas();
-		const sitio = { origen: url.origin, rp: url.hostname };
 		const galleta = cookies.get(GALLETA);
 		const pasar = async (cuenta: string) => {
 			await c.cerrar(galleta);
@@ -60,18 +62,20 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 			return bien({ cuenta: await c.ficha(cuenta) });
 		};
 		switch (params.accion) {
-			case 'crear': return bien(await c.pedirCrear(p.nombre, sitio));
-			case 'crear-listo': return await pasar(await c.guardarLlave('crear', p.respuesta as never, sitio));
-			case 'entrar': return bien(await c.pedirEntrar(sitio));
-			case 'entrar-listo': return await pasar(await c.entrar(p.respuesta as never, sitio));
-			case 'usar-codigo': return await pasar(await c.usarCodigo(p.codigo));
+			case 'google': return await pasar(await c.pasar(await porGoogle(p.ficha, p.nonce)));
+			case 'github': return await pasar(await c.pasar(await porGitHub(p.codigo, llaves.GITHUB_SECRETO)));
+			case 'pin': {
+				if (!abiertas(llaves).correo) throw new Malo(503, 'Todavía no podemos mandar correos. Entra de otra forma.');
+				const { correo, pin } = await c.darPin(p.correo);
+				await mandarPin(correo, pin, llaves.RESEND_LLAVE);
+				return bien({ correo });
+			}
+			case 'pin-listo': return await pasar(await c.usarPin(p.correo, p.pin));
 		}
 		const yo = await c.deQuien(galleta);
 		if (!yo) throw new Malo(401, 'Vuelve a entrar a tu cuenta.');
 		switch (params.accion) {
-			case 'llave': return bien(await c.pedirLlave(yo, sitio));
-			case 'llave-lista': await c.guardarLlave('llave', p.respuesta as never, sitio, yo); return bien({ cuenta: await c.ficha(yo) });
-			case 'codigo': return bien({ codigo: await c.darCodigo(yo) });
+			case 'nombre': await c.renombrar(yo, p.nombre); return bien({ cuenta: await c.ficha(yo) });
 			case 'reclamar': {
 				await (p.clave ? c.reclamarClave(yo, p.juego, p.clave) : c.reclamarPago(yo, p.juego, p.ficha));
 				return bien({ cuenta: await c.ficha(yo) });

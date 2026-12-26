@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { catalogo, seVende } from './catalogo';
-import { apodo, Cuentas, MUDANZAS, SESION, type Base, type Orden } from './cuentas';
-import { Llavero } from './llavero.prueba';
+import { apodo, correoDe, Cuentas, MUDANZAS, PIN, SESION, type Base, type Orden } from './cuentas';
+import { porGitHub, porGoogle } from './puertas';
 
 /** D1 de mentira sobre SQLite de verdad. */
 function base(): Base {
@@ -15,7 +15,6 @@ function base(): Base {
 	});
 	return { prepare: (s) => orden(s), batch: async (o) => { for (const x of o) await x.run(); } };
 }
-const sitio = { origen: 'https://ninidev20.dev', rp: 'ninidev20.dev' };
 const ORG = 'org-1';
 const juegos = catalogo.map((j) => (j.id === 'noctara' ? { ...j, venta: { precio: '4.99 USD', pago: 'https://buy.polar.sh/x', beneficio: 'ben-1' } } : j));
 
@@ -31,7 +30,7 @@ const polar = (async (u: string, o?: RequestInit) => {
 	const k = (o?.headers as Record<string, string>).authorization.replace('Bearer ficha-', '');
 	return Response.json({ items: buenas.has(k) ? [{ key: k, status: 'granted', benefit_id: 'ben-1', organization_id: ORG }] : [] });
 }) as typeof fetch;
-const crear = async (nombre = 'Ana', l = new Llavero(sitio.origen)) => ({ l, id: await c.guardarLlave('crear', l.crear((await c.pedirCrear(nombre, sitio)) as never) as never, sitio) });
+const crear = async (nombre = 'Ana') => ({ id: await c.pasar({ puerta: 'google', sujeto: `g-${nombre}`, correo: `${nombre.toLowerCase()}@ejemplo.com`, nombre }) });
 
 beforeEach(() => {
 	t = 1e12; buenas = new Set(['CLAVE-A']); caida = false; pedidos = [];
@@ -39,39 +38,44 @@ beforeEach(() => {
 });
 
 describe('entrar', () => {
-	it('se crea con la llave del aparato y se vuelve a entrar con ella', async () => {
-		const { l, id } = await crear('  Ana\n Díaz ');
-		expect((await c.ficha(id)).nombre).toBe('Ana Díaz');
-		expect(await c.entrar(l.entrar((await c.pedirEntrar(sitio)) as never) as never, sitio)).toBe(id);
-	});
-	it('un reto sirve una sola vez y vence', async () => {
-		const { l } = await crear();
-		const r = l.entrar((await c.pedirEntrar(sitio)) as never) as never;
-		await c.entrar(r, sitio);
-		await expect(c.entrar(r, sitio)).rejects.toThrow('Se tardó');
-		const tarde = l.entrar((await c.pedirEntrar(sitio)) as never) as never;
-		t += 6 * 60_000;
-		await expect(c.entrar(tarde, sitio)).rejects.toThrow('Se tardó');
-	});
-	it('no acepta una llave ajena, de otro dominio ni inventada', async () => {
-		await crear();
-		await expect(c.entrar(new Llavero(sitio.origen).entrar((await c.pedirEntrar(sitio)) as never) as never, sitio)).rejects.toThrow('no tiene cuenta');
-		await expect(crear('X', new Llavero('https://trampa.dev'))).rejects.toThrow('no sirvió');
-		await expect(c.entrar({} as never, sitio)).rejects.toThrow('no sirvió');
-	});
-	it('nadie agrega su llave a la cuenta de otra persona', async () => {
-		const a = await crear(), b = await crear('Beto'), mia = new Llavero(sitio.origen);
-		const r = mia.crear((await c.pedirLlave(a.id, sitio)) as never) as never;
-		await expect(c.guardarLlave('llave', r, sitio, b.id)).rejects.toThrow('Vuelve a entrar');
-		await c.guardarLlave('llave', mia.crear((await c.pedirLlave(a.id, sitio)) as never) as never, sitio, a.id);
-		expect((await c.ficha(a.id)).llaves).toHaveLength(2);
-	});
-	it('el código abre la cuenta en otro aparato una sola vez, y el nuevo anula el viejo', async () => {
+	it('el mismo correo es la misma cuenta, entre por donde entre', async () => {
 		const { id } = await crear();
-		const viejo = await c.darCodigo(id), nuevo = await c.darCodigo(id);
-		await expect(c.usarCodigo(viejo)).rejects.toThrow('no sirve');
-		expect(await c.usarCodigo(nuevo.toLowerCase().replace('-', ' '))).toBe(id);
-		await expect(c.usarCodigo(nuevo)).rejects.toThrow('no sirve');
+		expect((await crear()).id).toBe(id);
+		expect(await c.pasar({ puerta: 'github', sujeto: '7', correo: 'ana@ejemplo.com', nombre: 'anita' })).toBe(id);
+		const { pin } = await c.darPin(' Ana@Ejemplo.com ');
+		expect(await c.usarPin('ana@ejemplo.com', pin)).toBe(id);
+		expect((await crear('Beto')).id).not.toBe(id);
+		// Si cambia su correo en Google, sigue siendo la misma persona.
+		expect(await c.pasar({ puerta: 'google', sujeto: 'g-Ana', correo: 'otra@ejemplo.com', nombre: 'Ana' })).toBe(id);
+	});
+	it('el PIN sirve una vez, vence y aguanta pocos intentos', async () => {
+		const malo = (p: string) => (p === '000000' ? '111111' : '000000');
+		const a = await c.darPin('a@b.co');
+		await expect(c.usarPin('a@b.co', malo(a.pin))).rejects.toThrow('no es el PIN');
+		await expect(c.usarPin('otro@b.co', a.pin)).rejects.toThrow('venció');
+		await c.usarPin('a@b.co', `${a.pin.slice(0, 3)} ${a.pin.slice(3)}`);
+		await expect(c.usarPin('a@b.co', a.pin)).rejects.toThrow('venció');
+		t += PIN.espera + 1;
+		const b = await c.darPin('a@b.co');
+		for (let i = 0; i < PIN.intentos; i++) await expect(c.usarPin('a@b.co', malo(b.pin))).rejects.toThrow('no es el PIN');
+		await expect(c.usarPin('a@b.co', b.pin)).rejects.toThrow('venció');
+		t += PIN.espera + 1;
+		const d = await c.darPin('a@b.co');
+		t += PIN.dura + 1;
+		await expect(c.usarPin('a@b.co', d.pin)).rejects.toThrow('venció');
+	});
+	it('no se puede llenar de correos a nadie ni gastar el día entero', async () => {
+		await c.darPin('a@b.co');
+		await expect(c.darPin('a@b.co')).rejects.toThrow('Espera un minuto');
+		for (let i = 1; i < PIN.porHora; i++) { t += PIN.espera + 1; await c.darPin('a@b.co'); }
+		t += PIN.espera + 1;
+		await expect(c.darPin('a@b.co')).rejects.toThrow('en una hora');
+		for (let i = PIN.porHora; i < PIN.porDia; i++) await c.darPin(`p${i}@b.co`);
+		await expect(c.darPin('nuevo@b.co')).rejects.toThrow('Hoy ya no');
+	});
+	it('no acepta correos torcidos', () => {
+		for (const x of ['', 'a', 'a@b', 'a@b.co,c@d.co', 'a b@c.co', '<a@b.co>', 'a@b..co', null, {}]) expect(() => correoDe(x), String(x)).toThrow('Revisa');
+		expect(correoDe(' Ana.D+x@Mi-Casa.com.pa ')).toBe('ana.d+x@mi-casa.com.pa');
 	});
 	it('la sesión vence y se cierra', async () => {
 		const { id } = await crear();
@@ -158,13 +162,40 @@ describe('partidas y logros', () => {
 		await expect(c.guardarPartida(id, 'noctara', { x: 'a'.repeat(500_000) }, 0)).rejects.toThrow('pesa');
 	});
 	it('borrar la cuenta se lleva todo', async () => {
-		const { id, l } = await crear();
+		const { id } = await crear();
 		const s = await c.abrir(id);
 		await c.reclamarClave(id, 'noctara', 'CLAVE-A');
 		await c.guardarPartida(id, 'noctara', { a: 1 }, 0);
 		await c.borrar(id);
 		expect(await c.deQuien(s)).toBeNull();
 		expect((await c.leerPartida(id, 'noctara')).datos).toBeNull();
-		await expect(c.entrar(l.entrar((await c.pedirEntrar(sitio)) as never) as never, sitio)).rejects.toThrow('no tiene cuenta');
+		expect((await crear()).id).not.toBe(id);
+	});
+});
+
+describe('Google y GitHub', () => {
+	const b64 = (x: string | ArrayBuffer) => Buffer.from(x as string).toString('base64url');
+	const nonce = 'n'.repeat(48);
+	const bueno = { iss: 'https://accounts.google.com', aud: 'cliente-1', exp: 2000, nonce, sub: '123', email: 'Ana@Gmail.com', email_verified: true, given_name: 'Ana' };
+	async function google(cambio: object = {}, firmaOtro = false) {
+		const par = () => crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as Promise<CryptoKeyPair>;
+		const k = await par(), otra = await par();
+		const cuerpo = `${b64(JSON.stringify({ alg: 'RS256', kid: 'k1' }))}.${b64(JSON.stringify({ ...bueno, ...cambio }))}`;
+		const firma = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', (firmaOtro ? otra : k).privateKey, new TextEncoder().encode(cuerpo));
+		const jwk = { ...(await crypto.subtle.exportKey('jwk', k.publicKey)), kid: 'k1' };
+		return porGoogle(`${cuerpo}.${b64(firma)}`, nonce, 'cliente-1', (async () => Response.json({ keys: [jwk] })) as typeof fetch, 1_000_000);
+	}
+	it('acepta la ficha buena de Google', async () => {
+		expect(await google()).toEqual({ puerta: 'google', sujeto: '123', correo: 'ana@gmail.com', nombre: 'Ana' });
+	});
+	it.each([['firma de otro', {}, true], ['para otra página', { aud: 'otra' }], ['vencida', { exp: 999 }], ['pedida por otro', { nonce: 'x'.repeat(48) }], ['de otro emisor', { iss: 'https://malo.dev' }], ['correo sin verificar', { email_verified: false }]] as [string, object, boolean?][])('rechaza una ficha con %s', async (_, x, otro) => {
+		await expect(google(x, otro)).rejects.toThrow('Google');
+	});
+	it('GitHub solo vale con el correo principal verificado', async () => {
+		const red = (correos: object[], ficha: string | undefined = 'f') => (async (u: string) => Response.json(u.includes('access_token') ? { access_token: ficha } : u.endsWith('/emails') ? correos : { id: 7, login: 'anita' })) as typeof fetch;
+		const correo = { email: 'Ana@x.co', primary: true, verified: true };
+		expect(await porGitHub('c', 's', 'id', red([{ email: 'b@x.co', primary: false, verified: true }, correo]))).toEqual({ puerta: 'github', sujeto: '7', correo: 'ana@x.co', nombre: 'anita' });
+		await expect(porGitHub('c', 's', 'id', red([{ ...correo, verified: false }]))).rejects.toThrow('no está verificado');
+		await expect(porGitHub('c', undefined, 'id', red([correo]))).rejects.toThrow('GitHub');
 	});
 });
