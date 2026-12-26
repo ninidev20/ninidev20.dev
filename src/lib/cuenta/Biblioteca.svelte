@@ -34,10 +34,12 @@
 						<progress max={j.logros.length} value={j.tengo.length} aria-hidden="true"></progress>
 					</summary>
 					<ul class="logros">
-						{#each j.logros as l (l.id)}
-							<li class={{ ganado: j.tengo.includes(l.id) }}>
-								<b>{l.nombre}</b><span>{l.nota}</span>
-								{#if j.tengo.includes(l.id)}<span class="solo-lectores">Ganado</span>{/if}
+						{#each j.logros.toSorted((a, b) => +j.tengo.includes(b.id) - +j.tengo.includes(a.id)) as l (l.id)}
+							{const ganado = $derived(j.tengo.includes(l.id))}
+							<li class={{ ganado }}>
+								<svg viewBox="0 0 12 12" aria-hidden="true"><path d={ganado ? 'M2 1h8v1h2v3h-2v1H9v1H7v2h2v2H3V9h2V7H3V6H2V5H0V2h2zM1 3v1h1V3zM10 3v1h1V3z' : 'M4 1h4v1h1v3h1v6H2V5h1V2h1zM5 3v2h2V3z'} /></svg>
+								<div><b>{l.nombre}</b><span>{l.nota}</span></div>
+								<em>{ganado ? 'Logrado' : 'Falta'}</em>
 							</li>
 						{/each}
 					</ul>
@@ -150,24 +152,50 @@
 	}
 	.logros {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
-		gap: 0.15rem 1.5rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+		gap: 0.6rem;
 		padding: 0.25rem 1.25rem 1.1rem;
 	}
 	.logros li {
 		display: grid;
-		padding: 0.5rem 0;
+		grid-template-columns: 1.9rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.7rem 0.85rem;
+		border: 2px dashed #4b3f66;
+		border-radius: 0.7rem;
 		color: var(--texto-tenue);
-		line-height: 1.4;
+		line-height: 1.35;
+	}
+	.logros div {
+		display: grid;
 	}
 	.logros span {
 		font-size: 0.95rem;
 	}
-	.ganado b {
+	.logros em {
+		font-size: 0.88rem;
+		font-style: normal;
+		font-weight: 600;
+	}
+	.logros svg {
+		width: 1.9rem;
+		height: 1.9rem;
+		fill: #6f6190;
+		fill-rule: evenodd;
+		shape-rendering: crispEdges;
+	}
+	.logros .ganado {
+		border: 2px solid var(--menta);
+		background: #1d3f3a;
+		color: #fff;
+	}
+	.ganado b,
+	.ganado em {
 		color: var(--menta);
 	}
-	.ganado span {
-		color: var(--texto-suave);
+	.logros .ganado svg {
+		fill: var(--menta);
 	}
 	@media (max-width: 34rem) {
 		.biblioteca > li {
