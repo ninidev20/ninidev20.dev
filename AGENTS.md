@@ -21,7 +21,7 @@ Una sola cuenta para todos los juegos: `src/lib/cuenta/`. Guarda en la D1 `ninid
 - **Encender una venta:** los pasos están arriba de `catalogo.ts`. No hace falta ningún secreto.
 - **Puertas para entrar** (`puertas.ts`): Google, GitHub y PIN al correo. Una sin configurar no sale; sin ninguna, la página dice que abren pronto. Al abrir la primera, poner «Tu cuenta» en `barra` (`destinos.ts`).
   - Google: ID de cliente en `IDS.google`. No lleva secreto. URI de redirección: `https://ninidev20.dev/cuenta`.
-  - Todo secreto va también en `env` de `cloudflare.config.ts` como `bindings.secret()`, y se pone en Cloudflare antes de publicar.
+  - Todo secreto va también en `env` de `cloudflare.config.ts` como `bindings.secret()`, y se pone en Cloudflare antes de publicar. El comando de despliegue lleva `--force`, porque poner un secreto en el panel cuenta como cambio a mano y sin eso la siguiente publicación se frena.
   - GitHub: ID en `IDS.github` y el secreto `GITHUB_SECRETO` en Cloudflare. Misma URI.
   - Correo: secreto `RESEND_LLAVE` en Cloudflare y el dominio verificado en Resend. El tope es de 90 al día, por el plan gratis.
 - Lo que se guarda está dicho en la página («Qué guardamos») y en la privacidad de cada juego. Si cambia, cambia allá.
