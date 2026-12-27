@@ -1,7 +1,7 @@
 // La cuenta NiniDev20: una sola para todos los juegos. Se entra con Google, con GitHub o con un PIN
 // que llega al correo; si el correo es el mismo, es la misma cuenta. De cada quien se sabe el correo,
 // el apodo que puso, sus compras y sus partidas guardadas. Nada más.
-import { catalogo, juegoDe, ORGANIZACION, seCobra } from './catalogo.ts';
+import { beneficioDe, catalogo, juegoDe, ORGANIZACION, REVISAR_POLAR } from './catalogo.ts';
 import type { Persona } from './puertas.ts';
 
 export interface Resultado<T> {
@@ -57,6 +57,8 @@ const TABLAS = [
 	`CREATE INDEX IF NOT EXISTS envios_cuando ON envios(cuando)`,
 	`CREATE TABLE IF NOT EXISTS compras (clave TEXT PRIMARY KEY, juego TEXT NOT NULL, cuenta TEXT NOT NULL, creada INTEGER NOT NULL, revisada INTEGER NOT NULL)`,
 	`CREATE INDEX IF NOT EXISTS compras_cuenta ON compras(cuenta)`,
+	// Lo que Polar dejó de reconocer. Se guarda para poder devolverlo si fue un error suyo.
+	`CREATE TABLE IF NOT EXISTS retiradas (clave TEXT PRIMARY KEY, juego TEXT NOT NULL, cuenta TEXT NOT NULL, cuando INTEGER NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS mudanzas (clave TEXT NOT NULL, cuando INTEGER NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS partidas (cuenta TEXT NOT NULL, juego TEXT NOT NULL, datos TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY (cuenta, juego))`
 ];
@@ -91,7 +93,8 @@ export class Cuentas {
 		private ahora: () => number = Date.now,
 		private pedir: typeof fetch = (...a) => fetch(...a),
 		private organizacion = ORGANIZACION,
-		private juegos = catalogo
+		private juegos = catalogo,
+		private revisa = REVISAR_POLAR
 	) {}
 
 	private async q(sql: string, ...v: unknown[]) {
@@ -174,15 +177,15 @@ export class Cuentas {
 		return { nombre: c.nombre, correo: c.correo, juegos: juegos.map((j) => j.juego), logros: Object.fromEntries(partidas.map((p) => [p.juego, ganados(p.juego, p.logros)])) };
 	}
 	async borrar(cuenta: string) {
-		await this.db.batch(await Promise.all(['puertas', 'sesiones', 'compras', 'partidas'].map((t) => this.q(`DELETE FROM ${t} WHERE cuenta = ?`, cuenta))));
+		await this.db.batch(await Promise.all(['puertas', 'sesiones', 'compras', 'retiradas', 'partidas'].map((t) => this.q(`DELETE FROM ${t} WHERE cuenta = ?`, cuenta))));
 		await this.correr('DELETE FROM cuentas WHERE id = ?', cuenta);
 	}
 
-	// ── Compras ──
+	// ── Compras hechas con Polar. Las demás, en ventas.ts ──
 	private venta(id: unknown) {
-		const j = juegoDe(id) && this.juegos.find((x) => x.id === id);
-		if (!j || !seCobra(j, this.organizacion)) throw new Malo(404, 'Ese juego no está a la venta.');
-		return { juego: j.id, beneficio: j.venta!.beneficio };
+		const j = juegoDe(id) && this.juegos.find((x) => x.id === id), beneficio = beneficioDe(j || undefined);
+		if (!j || !beneficio || !this.organizacion) throw new Malo(404, 'Ese juego no está a la venta.');
+		return { juego: j.id, beneficio };
 	}
 	/** Al volver de pagar, Polar deja una ficha de comprador: con ella se busca la clave recién comprada. */
 	async reclamarPago(cuenta: string, id: unknown, ficha: unknown) {
@@ -228,11 +231,12 @@ export class Cuentas {
 	}
 	/** Una vez al día se confirma que la compra sigue en pie (un reembolso la apaga). Si Polar no responde, se queda. */
 	async revisar(cuenta: string) {
+		if (!this.revisa || !this.organizacion) return;
 		for (const c of await this.lista<{ clave: string; juego: string }>('SELECT clave, juego FROM compras WHERE cuenta = ? AND revisada < ?', cuenta, this.ahora() - DIA)) {
-			const v = this.juegos.find((j) => j.id === c.juego)?.venta;
-			if (!v?.beneficio || !this.organizacion) continue;
-			const vale = await this.vale(c.clave, v.beneficio).catch(() => null);
-			if (vale === false) await this.correr('DELETE FROM compras WHERE clave = ?', c.clave);
+			const beneficio = beneficioDe(this.juegos.find((j) => j.id === c.juego));
+			if (!beneficio) continue;
+			const vale = await this.vale(c.clave, beneficio).catch(() => null);
+			if (vale === false) await this.db.batch([await this.q('INSERT OR REPLACE INTO retiradas (clave, juego, cuenta, cuando) VALUES (?, ?, ?, ?)', c.clave, c.juego, cuenta, this.ahora()), await this.q('DELETE FROM compras WHERE clave = ?', c.clave)]);
 			else if (vale) await this.correr('UPDATE compras SET revisada = ? WHERE clave = ?', this.ahora(), c.clave);
 		}
 	}

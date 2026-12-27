@@ -1,19 +1,32 @@
+import type { Cobrador } from './cobros.ts';
+
 /**
  * Lo que se ve en la biblioteca y lo que se vende. Nada de aquí es secreto.
  *
- * Preparar una venta: en Polar, crear el producto con el beneficio License Keys y un Checkout Link
- * cuya Success URL sea https://ninidev20.dev/cuenta?gracias=<juego>. Después se llenan ORGANIZACION
- * y los datos de `venta`. Con eso una compra ya entra a la cuenta, pero no se ofrece a nadie.
- * Encenderla: `abierta: true`. Hasta entonces el juego va completo y gratis.
+ * Vender un juego: sus datos con quien cobra van en `venta.cobro`, y su nombre en `venta.cobra`. Con eso
+ * una compra ya entra a la cuenta, pero no se ofrece a nadie. Encenderla: `abierta: true`. Hasta entonces
+ * el juego va completo y gratis. Los pasos con cada empresa están en docs/pagos.md.
  */
+/** La organización en Polar: hace falta mientras haya compras hechas allá. */
 export const ORGANIZACION = '0437f4cc-f6db-4fca-a383-4d38bb158579';
 
+/**
+ * Si se le pregunta a Polar una vez al día si cada compra sigue en pie. Va en `false` ANTES de cerrar la
+ * cuenta de Polar: cerrada, contestaría que ninguna clave existe y la gente perdería lo que ya pagó.
+ */
+export const REVISAR_POLAR = true;
+
+/** Con qué se cobra algo en cada empresa: lo que abre su página de pago y el producto que nombra en su aviso. */
+export type ConQueCobrar = Readonly<Record<Cobrador, { pago: string; producto: string }>>;
 export interface Venta {
 	precio: string;
-	/** Enlace de pago (Checkout Link). */
-	pago: string;
-	/** ID del beneficio License Keys: así la clave de un juego no abre otro. */
-	beneficio: string;
+	/** Quién cobra las compras nuevas, por su nombre en `cobros.ts`. Cambiarlo no toca lo ya comprado. */
+	cobra: Cobrador;
+	/**
+	 * Polar: el Checkout Link y el ID del beneficio License Keys. No se borra al cambiar de empresa, porque
+	 * con él se reconocen las claves vendidas. Tebex: el `ident` del paquete y su número.
+	 */
+	cobro: ConQueCobrar;
 	/** Si se ofrece al público. */
 	abierta: boolean;
 }
@@ -39,8 +52,11 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		nota: 'ARPG de hordas sin fin en el mundo de Aevora. Arma tus propios hechizos y vuélvete lo que practicas.',
 		venta: {
 			precio: '4.99 USD',
-			pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt',
-			beneficio: '9304ffc0-6214-457b-8fc1-2ac38a8763ff',
+			cobra: 'polar',
+			cobro: {
+				polar: { pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt', producto: '9304ffc0-6214-457b-8fc1-2ac38a8763ff' },
+				tebex: { pago: '', producto: '' }
+			},
 			abierta: true
 		},
 		logros: [
@@ -84,8 +100,9 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 ];
 
 export const juegoDe = (id: unknown) => catalogo.find((j) => j.id === id);
-/** Lista para recibir compras, se ofrezca o no. */
-export const seCobra = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
-	!!(organizacion && j.venta?.pago && j.venta.beneficio);
-export const seVende = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
-	!!j.venta?.abierta && seCobra(j, organizacion);
+/** El beneficio de Polar con el que se reconocen las claves de un juego, cobre quien cobre hoy. */
+export const beneficioDe = (j: JuegoDeCuenta | undefined) => j?.venta?.cobro.polar?.producto ?? '';
+export const seVende = (j: JuegoDeCuenta) => {
+	const v = j.venta, c = v?.cobro[v.cobra];
+	return !!(v?.abierta && c?.pago && c.producto);
+};

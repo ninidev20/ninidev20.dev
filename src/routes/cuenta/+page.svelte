@@ -14,6 +14,9 @@
 	let gracias = $state<JuegoDeCuenta | undefined>();
 	let compra = $state<'' | 'buscando' | 'lista' | 'falta'>('');
 	let ficha = '';
+	/** Con quién se paga: al ir, para probar a alguien que aún no cobra; al volver, quien cobró. */
+	let con = '';
+	let por = $state('');
 	let correo = $state('');
 	/** A dónde se mandó el PIN; vacío, todavía no se pide. */
 	let enviado = $state('');
@@ -24,6 +27,7 @@
 	let segura = $state(false);
 	const cuenta = $derived(estado?.cuenta ?? null);
 	const puertas = $derived(estado?.puertas);
+	const cobra = $derived([...new Set(Object.values(estado?.ventas ?? {}).map((v) => v.cobra))].join(' o ') || 'la empresa de pagos');
 	const enVenta = $derived(Object.keys(estado?.ventas ?? {}).map(juegoDe).find((j) => j && !cuenta?.juegos.includes(j.id)));
 
 	onMount(() => {
@@ -32,20 +36,29 @@
 		comprar = juegoDe(q.get('comprar'));
 		gracias = juegoDe(q.get('gracias'));
 		ficha = q.get('customer_session_token') ?? '';
+		con = q.get('con') ?? '';
+		por = q.get('por') ?? '';
 		// Ni la ficha del comprador ni la vuelta de Google se quedan a la vista o en el historial.
-		if (ficha || v) history.replaceState(history.state, '', `/cuenta${gracias ? `?gracias=${gracias.id}` : comprar ? `?comprar=${comprar.id}` : ''}`);
+		if (ficha || v) history.replaceState(history.state, '', `/cuenta?${pendiente()}`.replace(/\?$/, ''));
 		void hacer(async () => {
 			estado = await puente.leer();
 			if (v) poner(await v.entrar());
 			await seguir();
 		});
 	});
+	/** Lo que vino a hacer, para no perderlo al ir y volver. */
+	function pendiente() {
+		const q = new URLSearchParams();
+		if (gracias) q.set('gracias', gracias.id);
+		else if (comprar) q.set('comprar', comprar.id);
+		if (con) q.set('con', con);
+		if (por) q.set('por', por);
+		return q;
+	}
 	const ir = (puerta: 'google' | 'github', cliente: string) => {
 		ocupado = true;
 		// La compra pendiente viaja en la memoria de la pestaña, no en la dirección.
-		const q = new URLSearchParams();
-		if (comprar) q.set('comprar', comprar.id);
-		if (gracias) q.set('gracias', gracias.id);
+		const q = pendiente();
 		if (ficha) q.set('customer_session_token', ficha);
 		puente.ir(puerta, cliente, q.toString());
 	};
@@ -71,14 +84,23 @@
 	/** Ya con cuenta: se sigue con lo que vino a hacer. */
 	async function seguir() {
 		if (!cuenta) return;
-		if (comprar && estado?.ventas[comprar.id] && !cuenta.juegos.includes(comprar.id) && comprar.venta) {
-			location.href = comprar.venta.pago;
+		if (comprar && (con || estado?.ventas[comprar.id]) && !cuenta.juegos.includes(comprar.id)) {
+			location.href = await puente.pagar(comprar.id, con || undefined);
 			return;
 		}
 		comprar = undefined;
 		if (!gracias) return;
 		if (cuenta.juegos.includes(gracias.id)) return void (compra = 'lista');
 		compra = 'buscando';
+		// Tebex le avisa a nuestro servidor: aquí solo se espera a que el juego aparezca.
+		for (let i = 0; por === 'tebex' && i < 12; i++) {
+			if (i) await new Promise((r) => setTimeout(r, 2500));
+			const n = await puente.leer().catch(() => null);
+			if (n?.cuenta?.juegos.includes(gracias.id)) {
+				estado = n;
+				return void (compra = 'lista');
+			}
+		}
 		// Polar puede tardar unos segundos en entregar la compra.
 		for (let i = 0; ficha && i < 6; i++) {
 			if (i) await new Promise((r) => setTimeout(r, 2500));
@@ -172,8 +194,13 @@
 					<p>Estamos confirmando tu compra. Toma unos segundos.</p>
 				{:else}
 					<h1>Tu compra todavía no aparece</h1>
-					<p>Abre el correo de Polar, toca «Access purchase» y copia la clave que sale ahí. Pégala aquí y el juego queda en tu cuenta.</p>
-					{@render pedirClave(gracias.id)}
+					{#if por === 'tebex'}
+						<p>Si ya pagaste, no pagues otra vez: a veces la confirmación tarda unos minutos y el juego se abre solo en tu cuenta. Si en una hora no está, escríbenos a <a href="mailto:hola@ninidev20.dev">hola@ninidev20.dev</a> con el número de tu recibo, que empieza por «tbx-».</p>
+						<button class="boton principal" onclick={() => location.reload()}>Buscar otra vez</button>
+					{:else}
+						<p>Abre el correo de Polar, toca «Access purchase» y copia la clave que sale ahí. Pégala aquí y el juego queda en tu cuenta.</p>
+						{@render pedirClave(gracias.id)}
+					{/if}
 				{/if}
 			</section>
 		{/if}
@@ -204,7 +231,7 @@
 		</div>
 		{#if segura}
 			<div class="caja">
-				<p>Se borran tu correo, tu apodo, tus partidas guardadas y tus logros de la biblioteca. No se puede deshacer. Si compraste algo, guarda el correo de tu compra: desde ahí se llega a la clave.</p>
+				<p>Se borran tu correo, tu apodo, tus partidas guardadas y tus logros de la biblioteca. No se puede deshacer. Si compraste un juego, guarda el recibo: con él lo recuperas.</p>
 				<div class="fila">
 					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); segura = false; poner(null); })}>Sí, borrarla</button>
 					<button class="boton principal" onclick={() => (segura = false)}>Mejor no</button>
@@ -214,7 +241,7 @@
 	{/if}
 	<details class="privado">
 		<summary>Qué guardamos</summary>
-		<p>Tu correo, tu apodo, qué juegos compraste con su clave, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra Polar. Usamos una sola galleta, para recordar que entraste.</p>
+		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste.</p>
 	</details>
 </main>
 
