@@ -1,3 +1,5 @@
+import type { Cobrador } from './cobros.ts';
+
 /**
  * Lo que se ve en la biblioteca y lo que se vende. Nada de aquí es secreto.
  *
@@ -17,6 +19,33 @@ export interface Venta {
 	/** Si se ofrece al público. */
 	abierta: boolean;
 }
+/** Monedas que se compran con dinero. Sin `cobro` de quien cobra hoy, no se puede pagar. */
+export interface Paquete {
+	id: string;
+	monedas: number;
+	centavos: number;
+	/** Por cada quien que cobra: el enlace de pago y el producto que nombra en su aviso. */
+	cobro: Partial<Record<Cobrador, { pago: string; producto: string }>>;
+}
+/** Lo que se compra con monedas. El `id` no se cambia nunca: con él queda guardado de quién es. */
+export interface Cosa {
+	id: string;
+	nombre: string;
+	precio: number;
+}
+/** La tienda de monedas de un juego. Los pasos para encenderla están en docs/monedero.md. */
+export interface Monedero {
+	/** Cómo se llama una y cómo se llaman varias. */
+	moneda: [string, string];
+	/** Lo que se compra, en plural. */
+	que: string;
+	/** Quién cobra: cambiarlo aquí no toca saldos ni compras. */
+	cobra: Cobrador;
+	/** Si se venden monedas. Apagada, quien ya tiene las suyas las sigue usando. */
+	abierta: boolean;
+	paquetes: readonly Paquete[];
+	cosas: readonly Cosa[];
+}
 export interface JuegoDeCuenta {
 	id: string;
 	nombre: string;
@@ -25,6 +54,7 @@ export interface JuegoDeCuenta {
 	pixel?: boolean;
 	nota: string;
 	venta?: Venta;
+	monedero?: Monedero;
 	/** Los mismos que lleva el juego. Con todos se gana el platino. */
 	logros?: readonly { id: string; nombre: string; nota: string }[];
 }
@@ -79,7 +109,31 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		nombre: 'Pumzaka',
 		jugar: '/pumzaka/',
 		imagen: '/juegos/clips/pumzaka.webp',
-		nota: 'Disparos contra bots en diez modos, de equipos a battle royale. Abres el enlace y ya estás jugando.'
+		nota: 'Disparos contra bots en diez modos, de equipos a battle royale. Abres el enlace y ya estás jugando.',
+		// 100 monedas valen un dólar, y todo cuesta múltiplos del paquete chico: no sobran picos.
+		monedero: {
+			moneda: ['chenchén', 'chenchenes'],
+			que: 'pinturas',
+			cobra: 'polar',
+			abierta: false,
+			paquetes: [
+				{ id: '500', monedas: 500, centavos: 499, cobro: {} },
+				{ id: '1000', monedas: 1000, centavos: 899, cobro: {} },
+				{ id: '2500', monedas: 2500, centavos: 1999, cobro: {} }
+			],
+			cosas: [
+				{ id: 'tucan', nombre: 'Tucán', precio: 250 },
+				{ id: 'casete', nombre: 'Casete', precio: 250 },
+				{ id: 'volcan', nombre: 'Volcán', precio: 250 },
+				{ id: 'arrecife', nombre: 'Arrecife', precio: 250 },
+				{ id: 'arcade', nombre: 'Arcade', precio: 500 },
+				{ id: 'boquete', nombre: 'Neblina de Boquete', precio: 250 },
+				{ id: 'neon', nombre: 'Neón', precio: 500 },
+				{ id: 'mango', nombre: 'Mango con sal', precio: 250 },
+				{ id: 'dragon', nombre: 'Dragón de papel', precio: 500 },
+				{ id: 'aurora', nombre: 'Aurora', precio: 500 }
+			]
+		}
 	}
 ];
 
@@ -89,3 +143,5 @@ export const seCobra = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
 	!!(organizacion && j.venta?.pago && j.venta.beneficio);
 export const seVende = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
 	!!j.venta?.abierta && seCobra(j, organizacion);
+/** Se venden monedas y todos los paquetes tienen con qué cobrarse. */
+export const daMonedas = (m: Monedero) => m.abierta && m.paquetes.every((p) => p.cobro[m.cobra]?.pago && p.cobro[m.cobra]?.producto);

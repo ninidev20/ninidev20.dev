@@ -9,7 +9,9 @@
 		catalogo.map((j) => {
 			const tengo = cuenta.logros[j.id] ?? [];
 			const suyo = cuenta.juegos.includes(j.id);
-			return { ...j, tengo, suyo, platino: !!j.logros && tengo.length === j.logros.length, falta: !suyo && !!ventas[j.id] };
+			const bolsa = cuenta.monederos?.[j.id];
+			const cosas = (bolsa?.cosas ?? []).flatMap((id) => j.monedero?.cosas.find((c) => c.id === id)?.nombre ?? []);
+			return { ...j, bolsa, cosas, tengo, suyo, platino: !!j.logros && tengo.length === j.logros.length, falta: !suyo && !!ventas[j.id] };
 		})
 	);
 </script>
@@ -21,8 +23,12 @@
 			<div class="datos">
 				<h3>{j.nombre}{#if j.suyo || j.falta}<span class={{ suyo: j.suyo }}>{j.suyo ? 'Juego completo' : 'Demo gratis'}</span>{/if}</h3>
 				<p>{j.nota}</p>
+				{#if j.bolsa && j.monedero}
+					<p class="bolsa"><b>{j.bolsa.saldo} {j.monedero.moneda[j.bolsa.saldo === 1 ? 0 : 1]}</b>{#if j.cosas.length}<br />Tus {j.monedero.que}: {j.cosas.join(', ')}.{/if}</p>
+				{/if}
 				<div class="fila">
 					<a class="boton principal" href={j.jugar} rel="external">Jugar<span class="solo-lectores"> {j.nombre}</span></a>
+					{#if j.bolsa}<a class="boton" href="{j.jugar}?tienda" rel="external">Ir a la tienda</a>{/if}
 					{#if j.falta}<a class="boton" href="?comprar={j.id}" data-sveltekit-reload>Comprar por {ventas[j.id].precio}</a>{/if}
 				</div>
 			</div>
@@ -108,6 +114,13 @@
 	.datos p {
 		margin: 0.3rem 0 0.9rem;
 		color: var(--texto-suave);
+	}
+	.datos .bolsa {
+		color: var(--texto);
+	}
+	.bolsa b {
+		color: var(--menta);
+		font-variant-numeric: tabular-nums;
 	}
 	.fila {
 		display: flex;

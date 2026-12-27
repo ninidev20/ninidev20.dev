@@ -12,6 +12,8 @@
 	/** Vino a comprar este juego, o vuelve de pagarlo. */
 	let comprar = $state<JuegoDeCuenta | undefined>();
 	let gracias = $state<JuegoDeCuenta | undefined>();
+	/** Vino de la tienda de este juego solo a entrar: después regresa allá. */
+	let volver = $state<JuegoDeCuenta | undefined>();
 	let compra = $state<'' | 'buscando' | 'lista' | 'falta'>('');
 	let ficha = '';
 	let correo = $state('');
@@ -31,9 +33,10 @@
 		const q = new URLSearchParams(v ? v.busca : location.search);
 		comprar = juegoDe(q.get('comprar'));
 		gracias = juegoDe(q.get('gracias'));
+		volver = juegoDe(q.get('volver'));
 		ficha = q.get('customer_session_token') ?? '';
 		// Ni la ficha del comprador ni la vuelta de Google se quedan a la vista o en el historial.
-		if (ficha || v) history.replaceState(history.state, '', `/cuenta${gracias ? `?gracias=${gracias.id}` : comprar ? `?comprar=${comprar.id}` : ''}`);
+		if (ficha || v) history.replaceState(history.state, '', `/cuenta${gracias ? `?gracias=${gracias.id}` : comprar ? `?comprar=${comprar.id}` : volver ? `?volver=${volver.id}` : ''}`);
 		void hacer(async () => {
 			estado = await puente.leer();
 			if (v) poner(await v.entrar());
@@ -46,6 +49,7 @@
 		const q = new URLSearchParams();
 		if (comprar) q.set('comprar', comprar.id);
 		if (gracias) q.set('gracias', gracias.id);
+		if (volver) q.set('volver', volver.id);
 		if (ficha) q.set('customer_session_token', ficha);
 		puente.ir(puerta, cliente, q.toString());
 	};
@@ -71,6 +75,10 @@
 	/** Ya con cuenta: se sigue con lo que vino a hacer. */
 	async function seguir() {
 		if (!cuenta) return;
+		if (volver) {
+			location.href = `${volver.jugar}?tienda`;
+			return;
+		}
 		if (comprar && estado?.ventas[comprar.id] && !cuenta.juegos.includes(comprar.id) && comprar.venta) {
 			location.href = comprar.venta.pago;
 			return;
@@ -120,7 +128,7 @@
 		{#if falla}<p role="alert">{falla}</p><button class="boton" onclick={() => location.reload()}>Probar otra vez</button>
 		{:else}<p>Buscando tu cuenta…</p><noscript><p>La cuenta necesita JavaScript.</p></noscript>{/if}
 	{:else if !cuenta}
-		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : comprar ? `Entra para comprar ${comprar.nombre}` : 'Una cuenta para todos los juegos'}</h1>
+		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : comprar ? `Entra para comprar ${comprar.nombre}` : volver ? `Entra y vuelves a ${volver.nombre}` : 'Una cuenta para todos los juegos'}</h1>
 		<p class="entrada">
 			{gracias ? 'Entra con la misma cuenta con la que empezaste la compra.' : 'Tu biblioteca, tus partidas y tus logros te siguen a cualquier aparato.'}
 		</p>
@@ -204,7 +212,7 @@
 		</div>
 		{#if segura}
 			<div class="caja">
-				<p>Se borran tu correo, tu apodo, tus partidas guardadas y tus logros de la biblioteca. No se puede deshacer. Si compraste algo, guarda el correo de tu compra: desde ahí se llega a la clave.</p>
+				<p>Se borran tu correo, tu apodo, tus partidas guardadas, tus logros de la biblioteca y las monedas y pinturas que tengas en los juegos. No se puede deshacer. Si compraste un juego, guarda el correo de tu compra: desde ahí se llega a la clave.</p>
 				<div class="fila">
 					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); segura = false; poner(null); })}>Sí, borrarla</button>
 					<button class="boton principal" onclick={() => (segura = false)}>Mejor no</button>
@@ -214,7 +222,7 @@
 	{/if}
 	<details class="privado">
 		<summary>Qué guardamos</summary>
-		<p>Tu correo, tu apodo, qué juegos compraste con su clave, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra Polar. Usamos una sola galleta, para recordar que entraste.</p>
+		<p>Tu correo, tu apodo, qué juegos compraste con su clave, las monedas que pagaste y en qué las usaste, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra Polar. Usamos una sola galleta, para recordar que entraste.</p>
 	</details>
 </main>
 
