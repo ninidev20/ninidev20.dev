@@ -11,7 +11,8 @@
 			const suyo = cuenta.juegos.includes(j.id);
 			const bolsa = cuenta.monederos?.[j.id];
 			const cosas = (bolsa?.cosas ?? []).flatMap((id) => j.monedero?.cosas.find((c) => c.id === id)?.nombre ?? []);
-			return { ...j, bolsa, cosas, tengo, suyo, platino: !!j.logros && tengo.length === j.logros.length, falta: !suyo && !!ventas[j.id] };
+			const pases = (j.monedero?.pases ?? []).filter((p) => bolsa?.cosas.includes(p.id)).map((p) => p.nombre);
+			return { ...j, bolsa, cosas, pases, tengo, suyo, platino: !!j.logros && tengo.length === j.logros.length, falta: !suyo && !!ventas[j.id] };
 		})
 	);
 </script>
@@ -24,7 +25,7 @@
 				<h3>{j.nombre}{#if j.suyo || j.falta}<span class={{ suyo: j.suyo }}>{j.suyo ? 'Juego completo' : 'Demo gratis'}</span>{/if}</h3>
 				<p>{j.nota}</p>
 				{#if j.bolsa && j.monedero}
-					<p class="bolsa"><b>{j.bolsa.saldo} {j.monedero.moneda[j.bolsa.saldo === 1 ? 0 : 1]}</b>{#if j.cosas.length}<br />Tus {j.monedero.que}: {j.cosas.join(', ')}.{/if}</p>
+					<p class="bolsa"><b>{j.bolsa.saldo} {j.monedero.moneda[j.bolsa.saldo === 1 ? 0 : 1]}</b>{#if j.cosas.length}<br />Tus {j.monedero.que}: {j.cosas.join(', ')}.{/if}{#if j.pases.length}<br />Tus pases: {j.pases.join(', ')}.{/if}</p>
 				{/if}
 				<div class="fila">
 					<a class="boton principal" href={j.jugar} rel="external">Jugar<span class="solo-lectores"> {j.nombre}</span></a>

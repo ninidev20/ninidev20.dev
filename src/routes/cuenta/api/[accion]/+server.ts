@@ -112,6 +112,7 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 			}
 			case 'pagar': return bien({ url: await monedas().pagar(yo, p.juego, p.paquete, llaves) });
 			case 'canjear': await monedas().canjear(yo, p.juego, p.cosa, p.precio); return bien(await monedas().vista(yo, p.juego, llaves));
+			case 'recoger': await monedas().recoger(yo, p.juego); return bien(await monedas().vista(yo, p.juego, llaves));
 			case 'devolver': await monedas().devolver(yo, p.juego, p.cosa); return bien(await monedas().vista(yo, p.juego, llaves));
 			case 'salir':
 			case 'borrar': {
