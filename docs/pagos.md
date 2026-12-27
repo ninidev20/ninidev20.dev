@@ -1,6 +1,8 @@
 # Quién cobra
 
-La cuenta NiniDev20 vende sus juegos con una sola capa de pagos. Hoy cobra **Polar**. **Tebex está construido y apagado:** no tiene tienda, paquetes ni secreto, así que nadie puede pagar por ahí.
+La cuenta NiniDev20 vende sus juegos con una sola capa de pagos. Cobraba **Polar**, y **la venta está en pausa** desde el 27 de diciembre de 2026: Noctara queda en demo y sus botones dicen «Juego completo: muy pronto». **Tebex está conectado y apagado:** solo puede pagar por ahí una cuenta anotada como probadora.
+
+**Pausar y volver a vender:** es `pronto: true` en la venta del catálogo. Quitarlo vuelve a prender a quien diga `cobra`, y en el repo de Noctara va `PRONTO = false` en `src/interfaz/Pagina.svelte` (la página de precio). En pausa siguen funcionando las compras hechas, las que quedaron a medias, los reembolsos y la prueba con Tebex. Poner `abierta: false` no es una pausa: regala el juego completo.
 
 ## Cómo está armado
 

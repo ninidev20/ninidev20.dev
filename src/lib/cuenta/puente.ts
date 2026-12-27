@@ -3,7 +3,7 @@ import type { Ficha } from './cuentas.ts';
 
 export interface Estado {
 	cuenta: Ficha | null;
-	ventas: Record<string, { precio: string; /** Quién cobra. */ cobra: string }>;
+	ventas: Record<string, { precio: string; /** Quién cobra. */ cobra: string; /** Todavía no se puede comprar. */ pronto: boolean }>;
 	puertas: { google: string | null; github: string | null; correo: boolean };
 }
 type Con = { cuenta: Ficha };
