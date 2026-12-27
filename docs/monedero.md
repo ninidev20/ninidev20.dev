@@ -1,6 +1,6 @@
 # Las monedas de los juegos
 
-Un juego puede vender cosas con monedas propias. Hoy lo usa Pumzaka y está **apagado**: `abierta: false` y sin cobro puesto.
+Un juego puede vender cosas con monedas propias. Hoy lo usa Pumzaka y está **apagado**: `abierta: false` y nadie cobra todavía.
 
 ## Cómo está armado
 
@@ -21,15 +21,18 @@ Reglas que cuida la caja:
 
 Las monedas no se sacan, no se regalan y no pasan de una cuenta a otra. Siempre se dice al lado cuánto es en dólares, los precios caben justos en los paquetes, y nada sale al azar.
 
-## Para encender la venta con Polar
+## Lo que falta para vender
 
-1. En Polar, un producto por paquete, de un solo pago. De cada uno: su enlace de pago con `https://ninidev20.dev/pumzaka/?monedas` como página de éxito, y su id de producto. Van en `cobro.polar` del paquete.
-2. Un webhook de Polar a `https://ninidev20.dev/cuenta/api/aviso-polar` con `order.paid` y `order.refunded`.
-3. El secreto de ese webhook, en Cloudflare como `POLAR_AVISOS`, y **después** declararlo en `env` de `cloudflare.config.ts` con `bindings.secret()`. Al revés, el despliegue falla.
-4. El arte en la base (abajo).
-5. `abierta: true`, y una compra de prueba que entre, se entregue y se reembolse.
+Quién cobra. El hueco está en `cobros.ts` y hoy está vacío, así que nada se puede pagar aunque alguien ponga `abierta: true`.
 
-El reembolso en dinero lo hace una persona desde Polar; la caja se entera por el aviso.
+1. Escribir su `Cobro` y ponerlo en `COBROS`: `abrir` da la página de pago marcada con la cuenta, y `leer` comprueba la firma del aviso y lo traduce. Sus pruebas tienen que rechazar una firma ajena, un cuerpo cambiado y un aviso viejo.
+2. En el catálogo, su nombre en `cobra` y, en cada paquete, el producto y el enlace de pago. Después de pagar se vuelve a `https://ninidev20.dev/pumzaka/?monedas`.
+3. Sus avisos van a `https://ninidev20.dev/cuenta/api/aviso-<nombre>`: pagos y devoluciones.
+4. El secreto de esos avisos, primero en Cloudflare y **después** en `env` de `cloudflare.config.ts` con `bindings.secret()`. Al revés, el despliegue falla.
+5. El arte en la base (abajo).
+6. `abierta: true`, y una compra de prueba que entre, se entregue y se reembolse.
+
+El reembolso en dinero lo hace una persona en la página de quien cobra; la caja se entera por el aviso.
 
 ## El arte que no va en un repositorio
 

@@ -25,7 +25,7 @@ export interface Paquete {
 	monedas: number;
 	centavos: number;
 	/** Por cada quien que cobra: el enlace de pago y el producto que nombra en su aviso. */
-	cobro: Partial<Record<Cobrador, { pago: string; producto: string }>>;
+	cobro: Readonly<Record<Cobrador, { pago: string; producto: string }>>;
 }
 /** Lo que se compra con monedas. El `id` no se cambia nunca: con él queda guardado de quién es. */
 export interface Cosa {
@@ -39,7 +39,7 @@ export interface Monedero {
 	moneda: [string, string];
 	/** Lo que se compra, en plural. */
 	que: string;
-	/** Quién cobra: cambiarlo aquí no toca saldos ni compras. */
+	/** Quién cobra, por su nombre en `cobros.ts`. Vacío mientras no haya nadie; cambiarlo no toca saldos ni compras. */
 	cobra: Cobrador;
 	/** Si se venden monedas. Apagada, quien ya tiene las suyas las sigue usando. */
 	abierta: boolean;
@@ -114,7 +114,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		monedero: {
 			moneda: ['chenchén', 'chenchenes'],
 			que: 'pinturas',
-			cobra: 'polar',
+			cobra: '',
 			abierta: false,
 			paquetes: [
 				{ id: '500', monedas: 500, centavos: 499, cobro: {} },

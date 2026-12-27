@@ -2,9 +2,8 @@
 // siempre es lo que entró menos lo que se gastó, así dos toques a la vez no gastan lo mismo dos veces.
 // Las monedas no se sacan, no se regalan y no pasan de una cuenta a otra.
 import { catalogo, daMonedas, type JuegoDeCuenta } from './catalogo.ts';
-import { COBROS, type Aviso, type Cobrador } from './cobros.ts';
+import { COBROS, listo, type Aviso, type Cobrador, type Cobros } from './cobros.ts';
 import { Malo, type Base } from './cuentas.ts';
-import type { Llaves } from './puertas.ts';
 
 const DIA = 86_400_000;
 /** Días para devolver algo comprado con monedas, y cuántas veces seguidas: es para arrepentirse, no para alquilar. */
@@ -42,7 +41,8 @@ export class Caja {
 	constructor(
 		private db: Base,
 		private ahora: () => number = Date.now,
-		private juegos: readonly JuegoDeCuenta[] = catalogo
+		private juegos: readonly JuegoDeCuenta[] = catalogo,
+		private cobros: Cobros = COBROS
 	) {}
 	private async q(sql: string, ...v: unknown[]) {
 		await (this.listas ??= this.db.batch(TABLAS.map((t) => this.db.prepare(t))).catch((e) => {
@@ -67,12 +67,12 @@ export class Caja {
 	}
 
 	// ── Mirar ──
-	async vista(cuenta: string | null, id: unknown, llaves: Llaves): Promise<Vista> {
+	async vista(cuenta: string | null, id: unknown, llaves: object): Promise<Vista> {
 		const { juego, m } = this.de(id);
 		const v: Vista = {
 			moneda: m.moneda,
-			cobra: COBROS[m.cobra].nombre,
-			abierta: daMonedas(m) && !!llaves[COBROS[m.cobra].secreto],
+			cobra: this.cobros[m.cobra]?.nombre ?? '',
+			abierta: daMonedas(m) && !!listo(this.cobros, m.cobra, llaves),
 			paquetes: m.paquetes.map(({ id, monedas, centavos }) => ({ id, monedas, centavos })),
 			cosas: m.cosas.map(({ id, precio }) => ({ id, precio })),
 			cuenta: null
@@ -109,14 +109,15 @@ export class Caja {
 	}
 
 	// ── Pagar monedas ──
-	async pagar(cuenta: string, id: unknown, paquete: unknown, llaves: Llaves) {
+	async pagar(cuenta: string, id: unknown, paquete: unknown, llaves: object) {
 		const { juego, m } = this.de(id);
 		const p = m.paquetes.find((x) => x.id === paquete);
 		if (!p) throw new Malo(404, 'Ese paquete no existe.');
-		if (!daMonedas(m) || !llaves[COBROS[m.cobra].secreto]) throw new Malo(503, 'Todavía no se venden monedas.');
+		const l = listo(this.cobros, m.cobra, llaves);
+		if (!daMonedas(m) || !l) throw new Malo(503, 'Todavía no se venden monedas.');
 		const [{ n }] = await this.lista<{ n: number }>('SELECT COALESCE(SUM(centavos), 0) AS n FROM abonos WHERE cuenta = ? AND juego = ? AND quitadas = 0 AND creada > ?', cuenta, juego, this.ahora() - 30 * DIA);
 		if (n + p.centavos > TOPE_MES) throw new Malo(403, `Llegaste al tope de $${TOPE_MES / 100} en 30 días. Es para que a nadie se le vaya la mano.`);
-		return COBROS[m.cobra].abrir(p.cobro[m.cobra]!.pago, cuenta);
+		return l.cobro.abrir(p.cobro[m.cobra].pago, cuenta);
 	}
 	/** Un aviso ya comprobado. Puede venir repetido, tarde o al revés; cada orden cuenta una sola vez. */
 	async aviso(cobra: Cobrador, a: Aviso): Promise<'nada' | 'listo' | 'sin dueño'> {

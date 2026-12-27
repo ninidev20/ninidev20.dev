@@ -15,8 +15,6 @@ export const REMITENTE = 'NiniDev20 <cuenta@ninidev20.dev>';
 export interface Llaves {
 	GITHUB_SECRETO?: string;
 	RESEND_LLAVE?: string;
-	/** Con esto firma Polar sus avisos de pago. Sin él no se venden monedas. */
-	POLAR_AVISOS?: string;
 }
 export const abiertas = (e: Llaves, ids = IDS) => ({
 	google: ids.google || null,

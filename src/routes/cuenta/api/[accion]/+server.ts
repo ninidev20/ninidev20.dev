@@ -3,7 +3,7 @@ import { json, type RequestHandler } from '@sveltejs/kit';
 import { Cuentas, Malo, PESO_PARTIDA, SESION } from '#lib/cuenta/cuentas.ts';
 import { Caja } from '#lib/cuenta/caja.ts';
 import { catalogo, seVende } from '#lib/cuenta/catalogo.ts';
-import { COBROS, type Cobrador } from '#lib/cuenta/cobros.ts';
+import { COBROS, listo, type Cobrador } from '#lib/cuenta/cobros.ts';
 import { abiertas, mandarPin, porGitHub, porGoogle, type Llaves } from '#lib/cuenta/puertas.ts';
 
 export const prerender = false;
@@ -58,10 +58,10 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 
 /** Quien cobra avisa desde afuera, sin galleta ni origen: lo que vale es su firma. */
 async function aviso(cobra: Cobrador, request: Request) {
-	const cobro = COBROS[cobra], secreto = llaves[cobro.secreto];
-	if (!secreto) throw new Malo(503, 'No hay ventas.');
+	const l = listo(COBROS, cobra, llaves);
+	if (!l) throw new Malo(503, 'No hay ventas.');
 	const cuerpo = await request.text();
-	const a = cuerpo.length < 200_000 ? await cobro.leer(request.headers, cuerpo, secreto) : null;
+	const a = cuerpo.length < 200_000 ? await l.cobro.leer(request.headers, cuerpo, l.secreto) : null;
 	if (!a) throw new Malo(403, 'Firma no válida.');
 	const que = await monedas().aviso(cobra, a);
 	if (que === 'sin dueño') console.error('pago sin dueño', cobra, 'orden' in a && a.orden);
@@ -70,7 +70,7 @@ async function aviso(cobra: Cobrador, request: Request) {
 
 export const POST: RequestHandler = async ({ params, url, cookies, request }) => {
 	try {
-		if (params.accion?.startsWith('aviso-') && Object.hasOwn(COBROS, params.accion.slice(6))) return await aviso(params.accion.slice(6) as Cobrador, request);
+		if (params.accion?.startsWith('aviso-')) return await aviso(params.accion.slice(6), request);
 		if (request.headers.get('origin') !== url.origin) throw new Malo(403, 'Origen no permitido.');
 		const texto = await request.text();
 		if (texto.length > (params.accion === 'partida' ? PESO_PARTIDA + 1000 : 20_000)) throw new Malo(413, 'Eso pesa demasiado.');
