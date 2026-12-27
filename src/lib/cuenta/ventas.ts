@@ -6,11 +6,14 @@ import { COBROS, listo, type Aviso, type Cobrador, type Cobros } from './cobros.
 import { Malo, type Base } from './cuentas.ts';
 
 const TABLAS = [
-	`CREATE TABLE IF NOT EXISTS ordenes (ref TEXT PRIMARY KEY, juego TEXT NOT NULL, cuenta TEXT NOT NULL, centavos INTEGER NOT NULL, ensayo INTEGER NOT NULL DEFAULT 0, creada INTEGER NOT NULL, devuelta INTEGER)`,
+	`CREATE TABLE IF NOT EXISTS ordenes (ref TEXT PRIMARY KEY, juego TEXT NOT NULL, cuenta TEXT NOT NULL, centavos INTEGER NOT NULL, sobran INTEGER NOT NULL DEFAULT 0, ensayo INTEGER NOT NULL DEFAULT 0, creada INTEGER NOT NULL, devuelta INTEGER)`,
 	`CREATE INDEX IF NOT EXISTS ordenes_cuenta ON ordenes(cuenta)`,
 	// Quién puede pagar con alguien que todavía no se ofrece al público, y con su modo de prueba.
 	`CREATE TABLE IF NOT EXISTS probadores (cuenta TEXT PRIMARY KEY)`
 ];
+
+/** Si la cuenta ?3 ya tiene el juego ?2, lo haya pagado con quien sea. */
+const TIENE = `(EXISTS (SELECT 1 FROM ordenes WHERE cuenta = ?3 AND juego = ?2 AND devuelta IS NULL) OR EXISTS (SELECT 1 FROM compras WHERE cuenta = ?3 AND juego = ?2))`;
 
 /**
  * Le pasa cada aviso a quien le toca: juegos enteros o monedas. Lo pagado con el modo de prueba solo le
@@ -61,6 +64,7 @@ export class Ventas {
 		const j = this.juegos.find((x) => x.id === id), v = j?.venta;
 		const cobra = typeof con === 'string' && con ? con : v?.cobra;
 		if (!j || !v || !cobra || ((!v.abierta || cobra !== v.cobra) && !(await this.prueba(cuenta)))) throw new Malo(404, 'Ese juego no está a la venta.');
+		if (await this.hay(`SELECT 1 WHERE ?1 = ?1 AND ${TIENE}`, 0, j.id, cuenta)) throw new Malo(409, 'Ese juego ya es tuyo.');
 		const l = listo(this.cobros, cobra, llaves), c = Object.hasOwn(v.cobro, cobra) ? v.cobro[cobra] : undefined;
 		if (!l || !c?.pago || !c.producto) throw new Malo(503, 'Ahora mismo no se puede pagar. Prueba en un momento.');
 		return l.cobro.abrir({ ...c, cuenta, vuelta: `/cuenta?gracias=${j.id}&por=${cobra}`, atras: '/cuenta' });
@@ -72,7 +76,12 @@ export class Ventas {
 		if (!j) return 'nada';
 		const ref = `${cobra}:${a.orden}`, t = this.ahora();
 		const cuenta = a.cuenta && (await this.hay('SELECT 1 FROM cuentas WHERE id = ?', a.cuenta)) ? a.cuenta : '';
-		await (await this.q('INSERT OR IGNORE INTO ordenes (ref, juego, cuenta, centavos, ensayo, creada) VALUES (?, ?, ?, ?, ?, ?)', ref, j.id, cuenta, a.centavos, a.ensayo ? 1 : 0, t)).run();
+		// Un juego se tiene una sola vez: si pagó dos copias, o ya lo tenía, `sobran` dice cuántas hay que devolver.
+		const nueva = (await (await this.q(
+			`INSERT OR IGNORE INTO ordenes (ref, juego, cuenta, centavos, ensayo, creada, sobran) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 - CASE WHEN ?3 <> '' AND ${TIENE} THEN 0 ELSE 1 END`,
+			ref, j.id, cuenta, a.centavos, a.ensayo ? 1 : 0, t, a.cantidad ?? 1
+		)).run()).meta.changes;
+		if (nueva && a.que === 'pagada' && (await this.hay('SELECT 1 FROM ordenes WHERE ref = ? AND sobran > 0', ref))) console.error('pago de más', ref);
 		// Un juego no se devuelve por partes: con cualquier devolución se cierra.
 		if (a.que === 'devuelta') await (await this.q('UPDATE ordenes SET devuelta = COALESCE(devuelta, ?) WHERE ref = ?', t, ref)).run();
 		return cuenta ? 'listo' : 'sin dueño';

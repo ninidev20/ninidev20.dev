@@ -113,11 +113,7 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 				const version = await c.guardarPartida(yo, p.juego, p.datos, p.version);
 				return version ? bien({ version }) : bien({ error: 'Hay una partida más nueva en otro aparato.' }, 409);
 			}
-			case 'pagar': {
-				if (p.paquete) return bien({ url: await monedas().pagar(yo, p.juego, p.paquete, llaves) });
-				if ((await ficha(yo)).juegos.includes(String(p.juego))) throw new Malo(409, 'Ese juego ya es tuyo.');
-				return bien({ url: await compras().pagar(yo, p.juego, llaves, p.con) });
-			}
+			case 'pagar': return bien({ url: await (p.paquete ? monedas().pagar(yo, p.juego, p.paquete, llaves) : compras().pagar(yo, p.juego, llaves, p.con)) });
 			case 'canjear': await monedas().canjear(yo, p.juego, p.cosa, p.precio); return bien(await monedas().vista(yo, p.juego, llaves));
 			case 'devolver': await monedas().devolver(yo, p.juego, p.cosa); return bien(await monedas().vista(yo, p.juego, llaves));
 			case 'salir':

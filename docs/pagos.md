@@ -24,12 +24,13 @@ El camino con Tebex: `POST /cuenta/api/pagar` → `/cuenta/pagar` arma la cesta 
 | El aviso llega repetido, tarde o al revés | Cada orden cuenta una vez, y lo devuelto no revive |
 | Reembolso o disputa perdida | Se cierra el juego o se quitan las monedas de ese pago |
 | Disputa abierta | Nada, hasta que se resuelva |
+| Pagan dos copias de un juego, o uno que ya tenían | La cesta sale siempre con una y la página no deja comprar lo que ya es tuyo. Si aun así pasa, se entrega una vez, queda en `ordenes.sobran` y sale en los registros como «pago de más» |
 | El pago no trae cuenta, o esa cuenta no existe | Queda en `ordenes` sin dueño y sale en los registros como «pago sin dueño» |
 | El modo de prueba de Tebex se queda encendido | Lo pagado así solo le llega a un probador |
 
 ## Encender Tebex
 
-1. **En Tebex:** la cuenta, el proyecto y un paquete por cada cosa que se vende, en USD y con la cantidad bloqueada en uno. En la descripción, que se entrega en la cuenta de ninidev20.dev y que se compra desde ahí.
+1. **En Tebex:** la cuenta, el proyecto y un paquete por cada cosa que se vende, en USD y de un solo cobro. En la descripción, que se entrega en la cuenta de ninidev20.dev y que se compra desde ahí.
 2. **En el código:** la ficha pública en `TIENDA` (`cesta.ts`), y en el catálogo el `ident` del paquete (`pago`) y su número (`producto`). No son secretos.
 3. **El secreto:** en Tebex, Developers > Webhooks > Endpoints, agregar `https://ninidev20.dev/cuenta/api/aviso-tebex` con `payment.completed`, `payment.refunded`, `payment.dispute.lost` y `payment.dispute.closed`. El secreto que muestra se pega en Cloudflare como `TEBEX_AVISOS`, y **después** se declara en `env` de `cloudflare.config.ts` con `bindings.secret()`. Al revés, el despliegue falla. Publicado eso, se toca «Validate» en Tebex.
 4. **Probar sin dinero:** encender Test Mode en Tebex (funciona antes de que aprueben el proyecto), anotar una cuenta de prueba que no tenga el juego y entrar a `/cuenta?comprar=noctara&con=tebex`. Comprar, ver que el juego se abre, reembolsar y ver que se cierra. A los demás les sigue cobrando Polar.
@@ -40,6 +41,9 @@ El camino con Tebex: `POST /cuenta/api/pagar` → `/cuenta/pagar` arma la cesta 
 -- Anotar un probador, y quitarlo al terminar
 INSERT INTO probadores SELECT id FROM cuentas WHERE correo = 'correo-de-prueba';
 DELETE FROM probadores;
+-- Pagos de más, para devolverlos. Tebex solo devuelve el pago completo: si eran dos copias en uno, el juego se cierra
+-- y hay que volver a comprarlo una sola vez
+SELECT * FROM ordenes WHERE sobran > 0 AND devuelta IS NULL;
 -- Pagos sin dueño, y dárselo a quien escribió con su recibo
 SELECT * FROM ordenes WHERE cuenta = '' AND devuelta IS NULL;
 UPDATE ordenes SET cuenta = (SELECT id FROM cuentas WHERE correo = 'su-correo') WHERE ref = 'tebex:tbx-…:77' AND cuenta = '';

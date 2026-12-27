@@ -112,6 +112,37 @@ describe('comprar un juego con Tebex', () => {
 		await llega(pago('payment.refunded', { status: { id: 2 } }));
 		expect(await v.de(ana)).toEqual(['noctara']);
 	});
+	const sobran = async () => (await db.prepare('SELECT ref, sobran FROM ordenes WHERE sobran > 0 AND devuelta IS NULL ORDER BY ref').bind().all<{ ref: string; sobran: number }>()).results.map((x) => [x.ref, x.sobran]);
+	it('si cambian la cantidad en Tebex se entrega una copia y queda anotado lo que sobra', async () => {
+		const products = [{ id: 77, quantity: 3, paid_price: { amount: 14.97, currency: 'USD' } }];
+		for (let i = 0; i < 2; i++) await llega(pago('payment.completed', { products }));
+		expect(await v.de(ana)).toEqual(['noctara']);
+		expect(await sobran()).toEqual([['tebex:tbx-1:77', 2]]);
+		await llega(pago('payment.refunded', { status: { id: 2 }, products }));
+		expect([await v.de(ana), await sobran()]).toEqual([[], []]);
+	});
+	it('pagar otra vez lo que ya se tiene queda anotado para devolverlo, y el juego sigue', async () => {
+		await llega(pago('payment.completed'));
+		expect(await sobran()).toEqual([]);
+		await llega(pago('payment.completed', { transaction_id: 'tbx-2' }));
+		expect(await sobran()).toEqual([['tebex:tbx-2:77', 1]]);
+		await llega(pago('payment.refunded', { transaction_id: 'tbx-2', status: { id: 2 } }));
+		expect([await v.de(ana), await sobran()]).toEqual([['noctara'], []]);
+	});
+	it('la página de pago no abre para quien ya lo tiene, y vuelve a abrir si lo devolvió', async () => {
+		await llega(pago('payment.completed'));
+		await expect(v.pagar(ana, 'noctara', llaves)).rejects.toThrow('ya es tuyo');
+		expect(await v.pagar(beto, 'noctara', llaves)).toContain('/cuenta/pagar#');
+		await llega(pago('payment.refunded', { status: { id: 2 } }));
+		expect(await v.pagar(ana, 'noctara', llaves)).toContain('/cuenta/pagar#');
+		await db.prepare('INSERT INTO compras VALUES (?, ?, ?, ?, ?)').bind('CLAVE', 'noctara', ana, t, t).run();
+		await expect(v.pagar(ana, 'noctara', llaves)).rejects.toThrow('ya es tuyo');
+	});
+	it('también cuenta como repetido si ya lo había comprado con Polar', async () => {
+		await db.prepare('INSERT INTO compras VALUES (?, ?, ?, ?, ?)').bind('CLAVE', 'noctara', ana, t, t).run();
+		await llega(pago('payment.completed'));
+		expect(await sobran()).toEqual([['tebex:tbx-1:77', 1]]);
+	});
 	it('sin cuenta, o con una que no existe, el pago queda anotado sin dueño', async () => {
 		expect(await llega(pago('payment.completed', { custom: null }))).toEqual(['sin dueño']);
 		expect(await llega(pago('payment.completed', { transaction_id: 'tbx-2', custom: { cuenta: 'nadie' } }))).toEqual(['sin dueño']);
