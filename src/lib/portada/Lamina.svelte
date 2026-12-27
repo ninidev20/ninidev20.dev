@@ -49,9 +49,11 @@
 		overflow: clip;
 	}
 
+	/* Al salir, el dibujo se aleja y crece: el recorte evita que asome por debajo del fundido. */
 	.arte {
 		display: block;
 		position: relative;
+		overflow: clip;
 	}
 
 	.arte img {
