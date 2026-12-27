@@ -18,7 +18,7 @@ La web de **NiniDev20**, la identidad open source de Ricardo Sanjur y su comunid
 Una sola cuenta para todos los juegos: `src/lib/cuenta/`. Guarda en la D1 `ninidev20-cuentas`, que solo toca este Worker; las tablas se crean solas.
 
 - **Sumar un juego:** su ficha en `catalogo.ts`. El juego lee `GET /cuenta/api/yo` y guarda su partida con `POST /cuenta/api/partida`; si la partida trae `logros` (ids de la ficha), salen en la biblioteca.
-- **Encender una venta:** los pasos están arriba de `catalogo.ts`. No hace falta ningún secreto.
+- **Quién cobra:** una sola capa para juegos enteros y monedas (`cobros.ts`). Hoy cobra Polar; Tebex está construido y apagado. Cómo funciona, cómo se enciende y qué hacer **antes** de cerrar Polar, en `docs/pagos.md`.
 - **Monedas de un juego:** `caja.ts`, `cobros.ts` y `monedero` en `catalogo.ts`. Cómo funciona y cómo se enciende, en `docs/monedero.md`. El saldo se calcula, no se guarda, y solo lo sube un aviso firmado de quien cobra.
 - **Puertas para entrar** (`puertas.ts`): Google, GitHub y PIN al correo. Una sin configurar no sale; sin ninguna, la página dice que abren pronto. Al abrir la primera, poner «Tu cuenta» en `barra` (`destinos.ts`).
   - Google: ID de cliente en `IDS.google`. No lleva secreto. URI de redirección: `https://ninidev20.dev/cuenta`.
