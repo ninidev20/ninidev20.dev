@@ -62,11 +62,11 @@
 		object-fit: cover;
 	}
 
-	/* El dibujo se funde con lo que tiene arriba y con el texto de abajo. */
+	/* El dibujo se funde con lo que tiene arriba y con el texto de abajo. Se pasa 1 px para que no quede un hilo en el borde. */
 	.arte::after {
 		content: '';
 		position: absolute;
-		inset: 0;
+		inset: -1px;
 		background: linear-gradient(var(--fondo-lamina, #120e1c), transparent 10%, transparent 64%, var(--noche-anime));
 	}
 
