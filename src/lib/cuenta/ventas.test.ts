@@ -183,7 +183,10 @@ describe('quién cobra', () => {
 	});
 	it('sin el secreto o sin el paquete, Tebex no abre aunque lo pida un probador', async () => {
 		await probador(ana);
-		await expect(new Ventas(db, () => t).pagar(ana, 'noctara', llaves, 'tebex')).rejects.toThrow('no se puede pagar');
+		const vacio = catalogo.map((j) => (j.venta ? { ...j, venta: { ...j.venta, cobro: { ...j.venta.cobro, tebex: { pago: '', producto: '' } } } } : j));
+		await expect(new Ventas(db, () => t, vacio).pagar(ana, 'noctara', llaves, 'tebex')).rejects.toThrow('no se puede pagar');
+		// La tienda ya está conectada, pero sin el secreto no abre.
+		await expect(new Ventas(db, () => t).pagar(ana, 'noctara', {}, 'tebex')).rejects.toThrow('no se puede pagar');
 		await expect(v.pagar(ana, 'noctara', {})).rejects.toThrow('no se puede pagar');
 		expect(listo(COBROS, 'tebex', {})).toBeNull();
 	});
@@ -216,8 +219,8 @@ describe('la cesta', () => {
 			{ url: 'https://headless.tebex.io/api/baskets/1a-ff/packages', cuerpo: { package_id: 'pkg_1_77', quantity: 1, custom: { cuenta: ana } } }
 		]);
 	});
-	it('apagada no le habla a Tebex', async () => {
-		await expect(abrirCesta(await de(), sitio, undefined, red())).rejects.toThrow('No se cobró nada');
+	it('sin tienda no le habla a Tebex', async () => {
+		await expect(abrirCesta(await de(), sitio, '', red())).rejects.toThrow('No se cobró nada');
 		expect(pedidos).toEqual([]);
 	});
 	it('no se deja llevar a otro sitio ni al ir ni al volver', async () => {

@@ -30,7 +30,7 @@ El camino con Tebex: `POST /cuenta/api/pagar` → `/cuenta/pagar` arma la cesta 
 ## Encender Tebex
 
 1. **En Tebex:** la cuenta, el proyecto y un paquete por cada cosa que se vende, en USD y de un solo cobro. En la descripción, que se entrega en la cuenta de ninidev20.dev y que se compra desde ahí.
-2. **En el código:** la ficha pública en `TIENDA` (`cesta.ts`), y en el catálogo el `ident` del paquete (`pago`) y su número (`producto`). No son secretos.
+2. **En el código:** la ficha pública en `TIENDA` (`cesta.ts`), y en el catálogo el número del paquete, en `pago` y en `producto`. No son secretos.
 3. **El secreto:** en Tebex, Developers > Webhooks > Endpoints, agregar `https://ninidev20.dev/cuenta/api/aviso-tebex` con `payment.completed`, `payment.refunded`, `payment.dispute.lost` y `payment.dispute.closed`. Se toca «Validate»: la dirección contesta aunque todavía no haya secreto, y no acepta nada más sin firma. El secreto que muestra se pega en Cloudflare (Worker `ninidev20-dev`) como `TEBEX_AVISOS`, y **enseguida** se declara en `env` de `cloudflare.config.ts` con `bindings.secret()`. Declararlo antes de que exista hace fallar el despliegue.
 4. **Probar sin dinero:** encender Test Mode en Tebex (funciona antes de que aprueben el proyecto), anotar una cuenta de prueba que no tenga el juego y entrar a `/cuenta?comprar=noctara&con=tebex`. Comprar, ver que el juego se abre, reembolsar y ver que se cierra. A los demás les sigue cobrando Polar.
 5. **Pedir la revisión** del proyecto en Tebex, sin nada de prueba dentro.

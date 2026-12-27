@@ -24,7 +24,7 @@ export interface Venta {
 	cobra: Cobrador;
 	/**
 	 * Polar: el Checkout Link y el ID del beneficio License Keys. No se borra al cambiar de empresa, porque
-	 * con él se reconocen las claves vendidas. Tebex: el `ident` del paquete y su número.
+	 * con él se reconocen las claves vendidas. Tebex: el número del paquete, en los dos.
 	 */
 	cobro: ConQueCobrar;
 	/** Si se ofrece al público. */
@@ -55,7 +55,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 			cobra: 'polar',
 			cobro: {
 				polar: { pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt', producto: '9304ffc0-6214-457b-8fc1-2ac38a8763ff' },
-				tebex: { pago: '', producto: '' }
+				tebex: { pago: '7916805', producto: '7916805' }
 			},
 			abierta: true
 		},
