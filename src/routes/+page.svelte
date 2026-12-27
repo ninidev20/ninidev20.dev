@@ -1,32 +1,14 @@
 <script lang="ts">
 	import Seo from '#lib/Seo.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
-	import NiniAnimada, { duracionDespertar } from '#lib/portada/NiniAnimada.svelte';
+	import Bienvenida from '#lib/portada/Bienvenida.svelte';
 	import Herramientas from '#lib/portada/Herramientas.svelte';
+	import QuienEsNini from '#lib/portada/QuienEsNini.svelte';
 	import Destacado from '#lib/juegos/Destacado.svelte';
 	import Estante from '#lib/juegos/Estante.svelte';
 	import Ventana from '#lib/juegos/Ventana.svelte';
 	import { destinos, experiencias } from '#lib/destinos.ts';
 	import { destacado, juegos, myriaPorDentro } from '#lib/juegos.ts';
-
-	/*
-	 * Pasar el mouse por Nini o tocarla la despierta otra vez.
-	 * Mientras despierta no se reinicia: tocar varias veces seguidas no la traba.
-	 */
-	let vuelta = $state(0);
-	let despertando = true;
-	let espera: ReturnType<typeof setTimeout> | undefined;
-
-	function esperarDespertar() {
-		despertando = true;
-		clearTimeout(espera);
-		espera = setTimeout(() => (despertando = false), duracionDespertar);
-	}
-
-	$effect(() => {
-		esperarDespertar();
-		return () => clearTimeout(espera);
-	});
 
 	/**
 	 * Efectos con anime.js: se bajan cuando la página ya cargó y el navegador está libre, y no se
@@ -50,13 +32,6 @@
 			apagar?.();
 		};
 	}
-
-	function despertarOtraVez(e: PointerEvent) {
-		if (e.type === 'pointerenter' && e.pointerType !== 'mouse') return;
-		if (despertando || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		vuelta += 1;
-		esperarDespertar();
-	}
 </script>
 
 <Seo
@@ -65,20 +40,15 @@
 />
 
 <!--
-	Portada: sala de juegos (2026-12-26). Primero los juegos, con el destacado jugándose detrás del
-	título; después Myria por dentro y las herramientas. Todo sale de src/lib/juegos.ts.
+	Portada (2026-12-27): primero la bienvenida ilustrada, enseguida quién es Nini, y después los
+	juegos, Myria por dentro, las herramientas y la comunidad. Los juegos salen de src/lib/juegos.ts.
 -->
 <main class="portada" {@attach efectos}>
-	<Destacado juego={destacado}>
-		{#snippet nini()}
-			<!-- Decorativa: el mouse o un toque solo repiten la animación. -->
-			<div class="heroe-arte" aria-hidden="true" onpointerenter={despertarOtraVez} onpointerdown={despertarOtraVez}>
-				{#key vuelta}
-					<NiniAnimada />
-				{/key}
-			</div>
-		{/snippet}
-	</Destacado>
+	<Bienvenida />
+
+	<QuienEsNini />
+
+	<Destacado juego={destacado} />
 
 	<section class="capitulo juegos" id="juegos" aria-labelledby="juegos-titulo">
 		<div class="dentro">
@@ -221,23 +191,6 @@
 		outline-color: #fff;
 	}
 
-	/* Nini flota frente al mundo del destacado, asomada al borde de la sección que sigue. */
-	.heroe-arte {
-		position: absolute;
-		z-index: 2;
-		right: max(1rem, calc((100% - 77rem) / 2));
-		bottom: -2.25rem;
-		width: clamp(11rem, 19vw, 17rem);
-		aspect-ratio: 1;
-		display: grid;
-		grid-template-rows: minmax(0, 1fr);
-		place-items: center;
-		padding-bottom: 2.75rem;
-		--nini-ancho: 100%;
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
-	}
-
 	/*
 	 * Una sola base para toda la página: cada capítulo solo cambia el acento y un brillo suave de
 	 * ese color que se funde con el siguiente (sin bordes ni cortes de fondo).
@@ -304,19 +257,7 @@
 	}
 
 	.cierre {
-		padding-top: 0.5rem;
 		/* Sin colapso de márgenes: la comunidad no deja una franja negra antes del pie. */
 		display: flow-root;
-	}
-
-	@media (max-width: 42.5rem) {
-		.heroe-arte {
-			top: 0.25rem;
-			right: auto;
-			left: 0.5rem;
-			bottom: auto;
-			width: 7.5rem;
-			padding-bottom: 2.1rem;
-		}
 	}
 </style>

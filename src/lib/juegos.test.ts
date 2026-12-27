@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import Estante from './juegos/Estante.svelte';
 import Destacado from './juegos/Destacado.svelte';
-import { createRawSnippet } from 'svelte';
 import { accionDe, destacado, juegos, myriaPorDentro } from './juegos';
 import { experiencias } from './destinos';
 import { proyectos } from './proyectos';
@@ -42,9 +41,23 @@ describe('juegos', () => {
 		expect(body).not.toContain('<video');
 	});
 
-	it('el destacado es el primero y su imagen se pide enseguida', () => {
-		const { body } = render(Destacado, { props: { juego: destacado, nini: createRawSnippet(() => ({ render: () => '<i></i>' })) } });
+	it('el destacado es el primero, y no compite con la bienvenida por la primera carga', () => {
+		const { body } = render(Destacado, { props: { juego: destacado } });
 		expect(destacado).toBe(juegos[0]);
-		expect(body).toMatch(/loading="eager"[^>]*fetchpriority="high"/);
+		expect(body).toContain(`>${destacado.nombre}</h2>`);
+		expect(body).toMatch(/<img [^>]*loading="lazy"/);
+		expect(body).not.toContain('<video');
+	});
+
+	it('cada juego muestra su portada ilustrada antes del video, y el clip sigue ahí', () => {
+		const { body } = render(Estante, { props: { lista: juegos } });
+		for (const j of juegos) {
+			expect(j.portada, j.id).toBe(j.id);
+			expect(j.clip, j.id).toBeTruthy();
+			for (const f of ['avif', 'webp']) {
+				expect(body).toContain(`/anime/${j.portada}.${f}`);
+				expect(statSync(`static/anime/${j.portada}.${f}`).size).toBeLessThan(120_000);
+			}
+		}
 	});
 });

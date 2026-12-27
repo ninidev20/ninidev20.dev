@@ -28,6 +28,8 @@ export interface Juego {
 	/** Video corto y mudo de juego real, con el mismo primer cuadro que su imagen. */
 	clip?: string;
 	poster: string;
+	/** Portada ilustrada de Arais (static/anime/<portada>.avif y .webp): se ve antes del video. */
+	portada?: string;
 	/** El arte es de píxeles: se agranda sin suavizar. */
 	pixel?: boolean;
 	/** Qué se ve en el clip, para quien no lo ve. */
@@ -38,7 +40,7 @@ export interface Juego {
 }
 
 /** Un clip de juego real con su imagen: lo que necesita una ventana. */
-export type Toma = Pick<Juego, 'clip' | 'poster' | 'pixel' | 'descripcion'>;
+export type Toma = Pick<Juego, 'clip' | 'poster' | 'portada' | 'pixel' | 'descripcion'>;
 
 const clip = (id: string) => ({ clip: `/juegos/clips/${id}.mp4`, poster: `/juegos/clips/${id}.webp` });
 const repo = (id: string) => `https://github.com/ninidev20/${id}`;
@@ -54,6 +56,7 @@ export const juegos: readonly Juego[] = [
 		repo: repo('noctara'),
 		jugar: destinos.noctara,
 		...clip('noctara'),
+		portada: 'noctara',
 		pixel: true,
 		descripcion: 'Noctara: un héroe con martillo pelea contra una horda en un bosque de noche',
 		acento: '#ffb44d',
@@ -69,6 +72,7 @@ export const juegos: readonly Juego[] = [
 		repo: repo('aevora'),
 		jugar: destinos.aevora,
 		...clip('aevora'),
+		portada: 'aevora',
 		pixel: true,
 		descripcion: 'Aevora: un viajero de bufanda amarilla cruza la plaza de un pueblo con cerezos, un pozo y un molino',
 		acento: '#ffc4d8',
@@ -84,6 +88,7 @@ export const juegos: readonly Juego[] = [
 		repo: repo('myria'),
 		jugar: destinos.myriaMundos,
 		...clip('myria'),
+		portada: 'myria',
 		descripcion: 'Myria: una aventurera de pelo morado sale de un pueblo de casas de bloques y pelea contra un guardián de piedra',
 		acento: '#91edbf',
 		fondo: '#2b2352'
@@ -98,6 +103,7 @@ export const juegos: readonly Juego[] = [
 		repo: repo('pumzaka'),
 		jugar: destinos.pumzaka,
 		...clip('pumzaka'),
+		portada: 'pumzaka',
 		descripcion: 'Pumzaka: un obrero baila frente a un bus diablo rojo y luego se ve la partida en primera persona',
 		acento: '#ffcc2e',
 		fondo: '#3b1220'

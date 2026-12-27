@@ -138,9 +138,11 @@ describe("portada «Despertar» sin JavaScript", () => {
       expect(portada).toContain(`href="${e.accion.href}"`);
   });
 
-  it("primero los juegos, después Myria, las herramientas y la comunidad", () => {
+  it("primero la bienvenida, después quién es Nini, los juegos, Myria, las herramientas y la comunidad", () => {
     const orden = [
       'id="titulo"',
+      'id="quien-es"',
+      'id="destacado"',
       'id="juegos"',
       'id="myria"',
       'id="crear"',

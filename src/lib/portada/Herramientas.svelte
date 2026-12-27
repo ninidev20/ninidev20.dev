@@ -1,6 +1,7 @@
 <!-- Las herramientas en un solo lugar: una pestaña por herramienta, cada una con su demo viva. -->
 <script lang="ts">
 	import { destinos } from '#lib/destinos.ts';
+	import Lamina from './Lamina.svelte';
 	import Consola from '#lib/vitrinas/Consola.svelte';
 	import EidosVivo from '#lib/vitrinas/eidos/EidosVivo.svelte';
 	import KinetraVivo from '#lib/vitrinas/kinetra/KinetraVivo.svelte';
@@ -32,14 +33,18 @@
 </script>
 
 <section class="capitulo herramientas" id="crear" aria-labelledby="crear-titulo">
-	<div class="dentro">
+	<Lamina
+		imagen="taller"
+		foco="60% 55%"
+		alt="El creador de NiniDev20 dibuja un zorro en su tableta mientras Nini lo acompaña; por la ventana se ven las islas flotantes"
+	>
 		<div class="cabeza">
-			<div>
-				<h2 id="crear-titulo">Y si quieres <em>hacer lo tuyo.</em></h2>
-				<p>ESSIA reúne herramientas creativas abiertas, sin cuenta y en tu navegador.</p>
-			</div>
+			<h2 id="crear-titulo">Y si quieres <em>hacer lo tuyo.</em></h2>
+			<p>ESSIA reúne herramientas creativas abiertas, sin cuenta y en tu navegador.</p>
 			<a class="todas" href={destinos.herramientas.href} rel="external">Conocer ESSIA <span aria-hidden="true">→</span></a>
 		</div>
+	</Lamina>
+	<div class="dentro">
 		<!-- svelte-ignore a11y_interactive_supports_focus -->
 		<div class="pestanas" role="tablist" aria-label="Herramientas" onkeydown={flechas}>
 			{#each lista as h (h.id)}
@@ -68,18 +73,35 @@
 		width: var(--ancho);
 		margin-inline: auto;
 	}
+	/* La lámina ya trae su propio aire arriba. */
+	section.herramientas.capitulo {
+		padding-top: 0;
+	}
 	.cabeza {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		justify-content: space-between;
-		gap: 0.75rem 2rem;
+		max-width: 33rem;
 	}
 	.cabeza p,
 	.que {
 		margin: 0;
 		color: var(--suave-d);
 		font-size: 1.08rem;
+	}
+	.cabeza p {
+		color: #ece6f7;
+	}
+	.cabeza .todas,
+	.cabeza .todas:hover {
+		min-height: 3.1rem;
+		margin-top: 1.25rem;
+		padding: 0.6rem 1.35rem;
+		border-radius: 0.7rem;
+		background: #db94ff;
+		color: #14061c;
+		text-decoration: none;
+		text-shadow: none;
+	}
+	.cabeza .todas:hover {
+		filter: brightness(1.08);
 	}
 	a {
 		display: inline-flex;
