@@ -12,8 +12,6 @@
 	/** Vino a comprar este juego, o vuelve de pagarlo. */
 	let comprar = $state<JuegoDeCuenta | undefined>();
 	let gracias = $state<JuegoDeCuenta | undefined>();
-	/** Vino de la tienda de este juego solo a entrar: después regresa allá. */
-	let volver = $state<JuegoDeCuenta | undefined>();
 	let compra = $state<'' | 'buscando' | 'lista' | 'falta'>('');
 	let ficha = '';
 	/** Con quién se paga: al ir, para probar a alguien que aún no cobra; al volver, quien cobró. */
@@ -37,7 +35,6 @@
 		const q = new URLSearchParams(v ? v.busca : location.search);
 		comprar = juegoDe(q.get('comprar'));
 		gracias = juegoDe(q.get('gracias'));
-		volver = juegoDe(q.get('volver'));
 		ficha = q.get('customer_session_token') ?? '';
 		con = q.get('con') ?? '';
 		por = q.get('por') ?? '';
@@ -54,7 +51,6 @@
 		const q = new URLSearchParams();
 		if (gracias) q.set('gracias', gracias.id);
 		else if (comprar) q.set('comprar', comprar.id);
-		else if (volver) q.set('volver', volver.id);
 		if (con) q.set('con', con);
 		if (por) q.set('por', por);
 		return q;
@@ -88,10 +84,6 @@
 	/** Ya con cuenta: se sigue con lo que vino a hacer. */
 	async function seguir() {
 		if (!cuenta) return;
-		if (volver) {
-			location.href = `${volver.jugar}?tienda`;
-			return;
-		}
 		if (comprar && (con || estado?.ventas[comprar.id]) && !cuenta.juegos.includes(comprar.id)) {
 			location.href = await puente.pagar(comprar.id, con || undefined);
 			return;
@@ -150,7 +142,7 @@
 		{#if falla}<p role="alert">{falla}</p><button class="boton" onclick={() => location.reload()}>Probar otra vez</button>
 		{:else}<p>Buscando tu cuenta…</p><noscript><p>La cuenta necesita JavaScript.</p></noscript>{/if}
 	{:else if !cuenta}
-		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : comprar ? `Entra para comprar ${comprar.nombre}` : volver ? `Entra y vuelves a ${volver.nombre}` : 'Una cuenta para todos los juegos'}</h1>
+		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : comprar ? `Entra para comprar ${comprar.nombre}` : 'Una cuenta para todos los juegos'}</h1>
 		<p class="entrada">
 			{gracias ? 'Entra con la misma cuenta con la que empezaste la compra.' : 'Tu biblioteca, tus partidas y tus logros te siguen a cualquier aparato.'}
 		</p>
@@ -239,7 +231,7 @@
 		</div>
 		{#if segura}
 			<div class="caja">
-				<p>Se borran tu correo, tu apodo, tus partidas guardadas, tus logros de la biblioteca y las monedas y pinturas que tengas en los juegos. No se puede deshacer. Si compraste un juego, guarda el recibo: con él lo recuperas.</p>
+				<p>Se borran tu correo, tu apodo, tus partidas guardadas y tus logros de la biblioteca. No se puede deshacer. Si compraste un juego, guarda el recibo: con él lo recuperas.</p>
 				<div class="fila">
 					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); segura = false; poner(null); })}>Sí, borrarla</button>
 					<button class="boton principal" onclick={() => (segura = false)}>Mejor no</button>
@@ -249,7 +241,7 @@
 	{/if}
 	<details class="privado">
 		<summary>Qué guardamos</summary>
-		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, las monedas que pagaste y en qué las usaste, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste.</p>
+		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste.</p>
 	</details>
 </main>
 

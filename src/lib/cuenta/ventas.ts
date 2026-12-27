@@ -1,6 +1,5 @@
 // Los juegos que se compran enteros, los cobre quien los cobre. Lo que se pagó con Polar sigue en la tabla
 // `compras`, con su clave (cuentas.ts); lo que llega por aviso firmado queda aquí, amarrado a la cuenta.
-import type { Caja } from './caja.ts';
 import { catalogo, type JuegoDeCuenta } from './catalogo.ts';
 import { COBROS, listo, type Aviso, type Cobrador, type Cobros } from './cobros.ts';
 import { Malo, type Base } from './cuentas.ts';
@@ -16,17 +15,17 @@ const TABLAS = [
 const TIENE = `(EXISTS (SELECT 1 FROM ordenes WHERE cuenta = ?3 AND juego = ?2 AND devuelta IS NULL) OR EXISTS (SELECT 1 FROM compras WHERE cuenta = ?3 AND juego = ?2))`;
 
 /**
- * Le pasa cada aviso a quien le toca: juegos enteros o monedas. Lo pagado con el modo de prueba solo le
- * llega a un probador: si ese modo se queda encendido por descuido, nadie se lleva nada gratis.
+ * Entrega lo que dice cada aviso. Lo pagado con el modo de prueba solo le llega a un probador: si ese modo
+ * se queda encendido por descuido, nadie se lleva nada gratis.
  */
-export async function repartir(cobra: Cobrador, avisos: Aviso[], ventas: Ventas, caja: Pick<Caja, 'aviso'>) {
+export async function repartir(cobra: Cobrador, avisos: Aviso[], ventas: Ventas) {
 	const que: string[] = [];
 	for (const a of avisos) {
 		if ('ensayo' in a && a.ensayo && !(await ventas.prueba(a.cuenta))) {
 			que.push('ensayo');
 			continue;
 		}
-		const v = await ventas.aviso(cobra, a), r = v === 'nada' ? await caja.aviso(cobra, a) : v;
+		const r = await ventas.aviso(cobra, a);
 		if (r === 'sin dueño') console.error('pago sin dueño', cobra, 'orden' in a && a.orden);
 		que.push(r);
 	}
