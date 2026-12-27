@@ -1,21 +1,37 @@
 <!--
 	Una ventana a un juego: la imagen va en el HTML y se ve al instante. El video, mudo y en bucle,
 	se pide después de que la página cargó y cuando la ventana se acerca. Fuera de la pantalla se
-	pausa. Con movimiento reducido o ahorro de datos se queda la imagen.
+	pausa. Si el juego tiene portada ilustrada, se queda a la vista un momento antes del video. Con
+	movimiento reducido o ahorro de datos se queda la imagen.
 -->
 <script lang="ts">
 	import type { Toma } from '#lib/juegos.ts';
 	import { clips } from './movimiento.svelte.ts';
 
-	let { juego, primera = false }: { juego: Toma; primera?: boolean } = $props();
+	/** Lo que dura la portada con la ventana a la vista antes de que entre el video. */
+	const PORTADA_MS = 2200;
+
+	let { juego }: { juego: Toma } = $props();
 	let video: HTMLVideoElement | undefined = $state();
 	let cerca = $state(false);
+	let lista = $state(false);
 	let anda = $state(false);
 
 	function abrir(marco: HTMLElement) {
 		const src = juego.clip;
 		const red = (navigator as { connection?: { saveData?: boolean } }).connection;
 		if (!src || red?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		let turno: ReturnType<typeof setTimeout> | undefined;
+		// La portada se cuenta desde que se ve al menos la mitad, no desde que se acerca.
+		const mirada = new IntersectionObserver(
+			([e]) => {
+				clearTimeout(turno);
+				if (e.isIntersecting) turno = setTimeout(() => ((lista = true), mirada.disconnect()), PORTADA_MS);
+			},
+			{ threshold: 0.5 }
+		);
+		if (juego.portada) mirada.observe(marco);
+		else lista = true;
 		const vigia = new IntersectionObserver(
 			([e]) => {
 				cerca = e.isIntersecting;
@@ -35,6 +51,8 @@
 		return () => {
 			removeEventListener('load', empezar);
 			vigia.disconnect();
+			mirada.disconnect();
+			clearTimeout(turno);
 			video?.remove();
 			video = undefined;
 		};
@@ -43,21 +61,24 @@
 	$effect(() => {
 		if (!video) return;
 		// El navegador puede negarse a reproducir solo (modo de poca batería): queda la imagen.
-		if (cerca && !clips.pausados) video.play().catch(() => {});
+		if (cerca && lista && !clips.pausados) video.play().catch(() => {});
 		else video.pause();
 	});
 </script>
 
 <div class="ventana" class:pixel={juego.pixel} class:anda {@attach abrir}>
-	<img
-		src={juego.poster}
-		alt={juego.descripcion}
-		width="640"
-		height="360"
-		loading={primera ? 'eager' : 'lazy'}
-		fetchpriority={primera ? 'high' : undefined}
-		decoding="async"
-	/>
+	<picture>
+		{#if juego.portada}<source type="image/avif" srcset="/anime/{juego.portada}.avif" />{/if}
+		<img
+			class:suave={juego.portada}
+			src={juego.portada ? `/anime/${juego.portada}.webp` : juego.poster}
+			alt={juego.descripcion}
+			width="640"
+			height="360"
+			loading="lazy"
+			decoding="async"
+		/>
+	</picture>
 	<div class="lienzo" aria-hidden="true"></div>
 </div>
 {#if anda}
@@ -86,12 +107,13 @@
 		object-fit: cover;
 		object-position: var(--foco, 50% 50%);
 	}
-	.pixel img,
+	.pixel img:not(.suave),
 	.pixel .lienzo :global(video) {
 		image-rendering: pixelated;
 	}
 	.lienzo {
 		opacity: 0;
+		transition: opacity 600ms;
 	}
 	.anda .lienzo {
 		opacity: 1;

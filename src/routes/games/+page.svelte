@@ -189,7 +189,8 @@
 	}
 
 	.cierre {
-		padding-top: 0.5rem;		/* Sin colapso de márgenes: la comunidad no deja una franja negra antes del pie. */
+		--fondo-lamina: #171123;
+		/* Sin colapso de márgenes: la comunidad no deja una franja negra antes del pie. */
 		display: flow-root;
 	}
 </style>

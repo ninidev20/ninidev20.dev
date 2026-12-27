@@ -1,27 +1,24 @@
 <!--
-	Bienvenida: el juego destacado se juega solo detrás del título y Nini despierta frente a él.
-	Cambiar el destacado es mover un juego al primer lugar de src/lib/juegos.ts.
+	El juego destacado, grande y con su botón. Es el primero de src/lib/juegos.ts: para cambiarlo se
+	mueve otro al primer lugar.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { destinos } from '#lib/destinos.ts';
 	import { accionDe, type Juego } from '#lib/juegos.ts';
 	import Estado from './Estado.svelte';
 	import Ventana from './Ventana.svelte';
 
-	let { juego, nini }: { juego: Juego; nini: Snippet } = $props();
+	let { juego }: { juego: Juego } = $props();
 	const accion = $derived(accionDe(juego));
 </script>
 
-<section class="heroe" aria-labelledby="titulo" style:--acento-juego={juego.acento} style:--fondo={juego.fondo}>
-	<div class="mundo"><Ventana {juego} primera /></div>
-	<div class="velo" aria-hidden="true"></div>
+<section class="capitulo destacado" id="destacado" aria-labelledby="destacado-titulo" style:--acento={juego.acento}>
 	<div class="dentro">
-		<h1 id="titulo">Entra a mundos.<br /><em>Crea cosas.</em></h1>
-		<p class="entrada">Juegos de navegador y herramientas abiertas, hechos en Panamá.</p>
+		<div class="mundo" style:--fondo={juego.fondo}><Ventana {juego} /></div>
 		<div class="ficha">
+			<p class="rotulo">Juego destacado</p>
+			<h2 id="destacado-titulo">{juego.nombre}</h2>
 			<p class="linea"><Estado estado={juego.estado} /> <span>{juego.genero}</span></p>
-			<h2>{juego.nombre}</h2>
 			<p>{juego.frase} {juego.resumen}</p>
 			<div class="acciones">
 				<a class="boton" href={accion.href} rel={accion.externo ? 'external noopener' : undefined}
@@ -31,69 +28,36 @@
 			</div>
 		</div>
 	</div>
-	{@render nini()}
 </section>
 
 <style>
-	.heroe {
-		position: relative;
-		/* Nini se asoma por encima de la sección que sigue. */
-		z-index: 1;
-		isolation: isolate;
-		display: grid;
-		align-items: end;
-		min-height: min(50rem, calc(100svh - 4.5rem));
-		background: var(--fondo);
-	}
-
-	.mundo {
-		position: absolute;
-		inset: 0;
-		z-index: -2;
-		--foco: 70% 50%;
-	}
-
-	/* El texto se lee sobre el color del juego; a la derecha el mundo queda limpio. */
-	.velo {
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		background:
-			linear-gradient(0deg, var(--base) 0%, transparent 22%),
-			linear-gradient(90deg, var(--fondo) 0%, color-mix(in srgb, var(--fondo) 88%, transparent) 34%, transparent 66%);
-		pointer-events: none;
+	section.destacado.capitulo {
+		padding: clamp(2rem, 5vw, 4rem) 0;
 	}
 
 	.dentro {
+		display: grid;
+		gap: 1.5rem clamp(1.5rem, 3vw, 2.75rem);
+		align-items: center;
 		width: var(--ancho);
 		margin-inline: auto;
-		padding: clamp(2rem, 6vh, 4rem) 0 clamp(3.5rem, 9vh, 6rem);
 	}
 
-	h1 {
-		margin: 0;
-		font-family: var(--fuente-titulo);
-		font-size: clamp(2.6rem, 6.2vw, 5.4rem);
+	.mundo {
+		position: relative;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		border-radius: 1rem;
+		background: var(--fondo);
+	}
+
+	.rotulo {
+		color: #ffca44;
 		font-weight: 700;
-		line-height: 1.02;
-		letter-spacing: -0.045em;
 	}
 
-	h1 em {
-		display: inline-block;
-		color: var(--acento);
-		font-style: normal;
-	}
-
-	.entrada {
-		max-width: 34ch;
-		margin: 1rem 0 0;
-		font-size: clamp(1.05rem, 2vw, 1.2rem);
-	}
-
-	.ficha {
-		max-width: 27rem;
-		margin-top: clamp(1.75rem, 5vh, 3rem);
+	section.destacado h2 {
+		margin: 0.2rem 0 0.6rem;
 	}
 
 	.linea {
@@ -101,16 +65,8 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.4rem 0.75rem;
+		margin-bottom: 0.75rem;
 		font-size: 0.92rem;
-	}
-
-	h2 {
-		margin: 0.55rem 0 0.3rem;
-		color: var(--acento-juego);
-		font-family: var(--fuente-titulo);
-		font-size: clamp(2rem, 4vw, 2.8rem);
-		line-height: 1.05;
-		letter-spacing: -0.03em;
 	}
 
 	p {
@@ -122,70 +78,24 @@
 		margin-top: 1.25rem;
 	}
 
-	.acciones > .boton {
+	.acciones > .boton,
+	.acciones > .boton:hover {
 		min-height: 3.1rem;
-		padding: 0.6rem 1.35rem;
+		padding: 0.6rem 1.6rem;
 		border: 0;
-		border-radius: 0.6rem;
-		background: var(--acento-juego);
-		color: #1c1326;
+		border-radius: 0.7rem;
+		background: #ffca44;
+		color: #14061c;
 		font-weight: 700;
 	}
 
 	.acciones > .boton:hover {
-		text-decoration: none;
 		filter: brightness(1.08);
-		color: #1c1326;
 	}
 
-	.heroe :focus-visible {
-		outline-color: #fff;
-	}
-
-	@media (max-width: 64rem) {
-		.velo {
-			background:
-				linear-gradient(0deg, var(--base) 0%, transparent 22%),
-				linear-gradient(90deg, var(--fondo) 0%, color-mix(in srgb, var(--fondo) 90%, transparent) 55%, transparent 96%);
-		}
-	}
-
-	@media (max-width: 42.5rem) {
-		/* En el teléfono el mundo va arriba y el texto debajo, sin tapar la acción. */
-		.heroe {
-			display: block;
-			min-height: 0;
-		}
-		.mundo {
-			position: relative;
-			aspect-ratio: 5 / 4;
-			z-index: auto;
-		}
-		.velo {
-			inset: 0 0 auto;
-			aspect-ratio: 5 / 4;
-			z-index: 0;
-			background: linear-gradient(0deg, var(--fondo) 0%, transparent 30%);
-		}
+	@media (min-width: 56rem) {
 		.dentro {
-			position: relative;
-			padding: 0.5rem 0 2.25rem;
-		}
-		.heroe {
-			background: linear-gradient(180deg, var(--fondo) 55%, var(--base));
-		}
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		h1 em {
-			animation: acento 620ms var(--curva-nini) both;
-		}
-	}
-
-	@keyframes acento {
-		from {
-			opacity: 0.85;
-			transform: translateY(7px);
+			grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
 		}
 	}
 </style>

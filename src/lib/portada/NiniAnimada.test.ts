@@ -1,6 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import NiniAnimada, { duracionDespertar } from './NiniAnimada.svelte';
+import quien from './QuienEsNini.svelte?raw';
 import portada from '../../routes/+page.svelte?raw';
 
 const { body } = render(NiniAnimada);
@@ -21,8 +22,8 @@ describe('Nini animada en la portada', () => {
 		expect(letras.join('')).toBe('nini.wake()');
 	});
 
-	it('la portada la muestra en la bienvenida, sin pedir una imagen a la red', () => {
-		const arte = portada.match(/<div[\s]+class="heroe-arte[\s\S]*?<\/section>/)?.[0] ?? '';
+	it('la sección «Quién es Nini» la muestra, sin pedir una imagen a la red', () => {
+		const arte = quien.match(/<div[\s]+class="nini-viva[\s\S]*?<\/section>/)?.[0] ?? '';
 		expect(arte).toContain('<NiniAnimada />');
 		expect(arte).not.toContain('<img');
 	});
@@ -33,12 +34,12 @@ describe('Nini animada en la portada', () => {
 	});
 
 	it('el mouse o un toque la despiertan otra vez, sin reiniciarla a medias', () => {
-		const arte = portada.match(/<div[\s]+class="heroe-arte[\s\S]*?<\/section>/)?.[0] ?? '';
+		const arte = quien.match(/<div[\s]+class="nini-viva[\s\S]*?<\/section>/)?.[0] ?? '';
 		expect(arte).toContain('onpointerenter={despertarOtraVez}');
 		expect(arte).toContain('onpointerdown={despertarOtraVez}');
 		expect(arte).toMatch(/\{#key vuelta\}\s*<NiniAnimada \/>\s*\{\/key\}/);
-		expect(portada).toContain('if (despertando');
-		expect(portada).toContain('prefers-reduced-motion: reduce');
+		expect(quien).toContain('if (despertando');
+		expect(quien).toContain('prefers-reduced-motion: reduce');
 		expect(duracionDespertar).toBeGreaterThan(2000);
 	});
 });

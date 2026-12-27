@@ -178,7 +178,7 @@ export function encenderEfectos(raiz: HTMLElement): Limpieza {
   });
 
   // 6. Nini: se aleja hacia el fondo cuando bajas, como si entraras al mundo.
-  const nini = raiz.querySelector<HTMLElement>(".heroe-arte");
+  const nini = raiz.querySelector<HTMLElement>(".nini-viva");
   if (nini) {
     const anim = animate(nini, {
       translateY: ["0rem", "5rem"],
