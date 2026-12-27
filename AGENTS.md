@@ -18,7 +18,7 @@ La web de **NiniDev20**, la identidad open source de Ricardo Sanjur y su comunid
 Una sola cuenta para todos los juegos: `src/lib/cuenta/`. Guarda en la D1 `ninidev20-cuentas`, que solo toca este Worker; las tablas se crean solas.
 
 - **Sumar un juego:** su ficha en `catalogo.ts`. El juego lee `GET /cuenta/api/yo` y guarda su partida con `POST /cuenta/api/partida`; si la partida trae `logros` (ids de la ficha), salen en la biblioteca.
-- **Quién cobra:** una sola capa para todo lo que se venda (`cobros.ts`). Hoy cobra Polar; Tebex está construido y apagado. Cómo funciona, cómo se enciende y qué hacer **antes** de cerrar Polar, en `docs/pagos.md`.
+- **Quién cobra:** una sola capa para todo lo que se venda (`cobros.ts`). La venta con Polar está en pausa (`pronto` en el catálogo) y Tebex está conectado y apagado. Cómo funciona, cómo se enciende y qué hacer **antes** de cerrar Polar, en `docs/pagos.md`.
 - **Puertas para entrar** (`puertas.ts`): Google, GitHub y PIN al correo. Una sin configurar no sale; sin ninguna, la página dice que abren pronto. Al abrir la primera, poner «Tu cuenta» en `barra` (`destinos.ts`).
   - Google: ID de cliente en `IDS.google`. No lleva secreto. URI de redirección: `https://ninidev20.dev/cuenta`.
   - Todo secreto va también en `env` de `cloudflare.config.ts` como `bindings.secret()`, y se pone en Cloudflare antes de publicar. El comando de despliegue lleva `--force`, porque poner un secreto en el panel cuenta como cambio a mano y sin eso la siguiente publicación se frena.

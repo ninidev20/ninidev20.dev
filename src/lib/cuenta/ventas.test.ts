@@ -21,7 +21,7 @@ function base(): Base {
 const SECRETO = 'secreto-de-mentira', llaves = { TEBEX_AVISOS: SECRETO };
 const conTebex = (cobra: string): JuegoDeCuenta[] =>
 	catalogo.map((j) =>
-		j.id === 'noctara' ? { ...j, venta: { ...j.venta!, cobra, cobro: { ...j.venta!.cobro, tebex: { pago: 'pkg_1_77', producto: '77' } } } }
+		j.id === 'noctara' ? { ...j, venta: { ...j.venta!, cobra, pronto: false, cobro: { ...j.venta!.cobro, tebex: { pago: 'pkg_1_77', producto: '77' } } } }
 		: j
 	);
 
@@ -174,8 +174,17 @@ describe('comprar un juego con Tebex', () => {
 });
 
 describe('quién cobra', () => {
-	it('hoy cobra Polar, con su mismo enlace de siempre', async () => {
+	it('con la venta en pausa nadie le paga a Polar, ni pidiéndolo por su nombre', async () => {
 		const hoy = new Ventas(db, () => t);
+		await expect(hoy.pagar(ana, 'noctara', {})).rejects.toThrow('no está a la venta');
+		await probador(ana);
+		await expect(hoy.pagar(ana, 'noctara', {})).rejects.toThrow('no está a la venta');
+		await expect(hoy.pagar(ana, 'noctara', llaves, 'polar')).rejects.toThrow('no está a la venta');
+		// La compra de prueba con Tebex sigue.
+		expect(await hoy.pagar(ana, 'noctara', llaves, 'tebex')).toContain('/cuenta/pagar#');
+	});
+	it('sin la pausa vuelve a cobrar Polar, con su mismo enlace de siempre', async () => {
+		const hoy = new Ventas(db, () => t, catalogo.map((j) => (j.venta ? { ...j, venta: { ...j.venta, pronto: false } } : j)));
 		expect(await hoy.pagar(ana, 'noctara', {})).toBe(catalogo[0].venta!.cobro.polar.pago);
 		await expect(hoy.pagar(ana, 'myria', {})).rejects.toThrow('no está a la venta');
 		await expect(hoy.pagar(ana, 'noctara', llaves, 'tebex')).rejects.toThrow('no está a la venta');
