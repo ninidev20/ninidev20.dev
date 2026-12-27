@@ -3,6 +3,7 @@
 	import Comunidad from '#lib/portada/Comunidad.svelte';
 	import NiniAnimada, { duracionDespertar } from '#lib/portada/NiniAnimada.svelte';
 	import Herramientas from '#lib/portada/Herramientas.svelte';
+	import QuienEsNini from '#lib/portada/QuienEsNini.svelte';
 	import Destacado from '#lib/juegos/Destacado.svelte';
 	import Estante from '#lib/juegos/Estante.svelte';
 	import Ventana from '#lib/juegos/Ventana.svelte';
@@ -66,7 +67,7 @@
 
 <!--
 	Portada: sala de juegos (2026-12-26). Primero los juegos, con el destacado jugándose detrás del
-	título; después Myria por dentro y las herramientas. Todo sale de src/lib/juegos.ts.
+	título; enseguida quién es Nini, el resto de los juegos, Myria por dentro y las herramientas. Todo sale de src/lib/juegos.ts.
 -->
 <main class="portada" {@attach efectos}>
 	<Destacado juego={destacado}>
@@ -79,6 +80,8 @@
 			</div>
 		{/snippet}
 	</Destacado>
+
+	<QuienEsNini />
 
 	<section class="capitulo juegos" id="juegos" aria-labelledby="juegos-titulo">
 		<div class="dentro">

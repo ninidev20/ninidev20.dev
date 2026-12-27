@@ -37,6 +37,8 @@
 <style>
 	.heroe {
 		position: relative;
+		/* Nini se asoma por encima de la sección que sigue. */
+		z-index: 1;
 		isolation: isolate;
 		display: grid;
 		align-items: end;
