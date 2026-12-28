@@ -4,12 +4,14 @@ import { Cuentas, Malo, PESO_PARTIDA, SESION } from '#lib/cuenta/cuentas.ts';
 import { Caja } from '#lib/cuenta/caja.ts';
 import { catalogo, seVende } from '#lib/cuenta/catalogo.ts';
 import { COBROS, listo, type Cobrador } from '#lib/cuenta/cobros.ts';
+import { repartir, Ventas } from '#lib/cuenta/ventas.ts';
 import { abiertas, mandarPin, porGitHub, porGoogle, type Llaves } from '#lib/cuenta/puertas.ts';
 
 export const prerender = false;
 const GALLETA = 'nini_cuenta';
 let casa: Cuentas | undefined;
 let caja: Caja | undefined;
+let venta: Ventas | undefined;
 
 /** Los secretos se ponen en Cloudflare; sin ellos, su puerta no sale. */
 const llaves = env as Llaves;
@@ -18,9 +20,10 @@ const bien = (x: unknown, status = 200) => json(x, { status, headers: sinGuardar
 
 const cuentas = () => (casa ??= new Cuentas(env.CUENTAS));
 const monedas = () => (caja ??= new Caja(env.CUENTAS));
+const compras = () => (venta ??= new Ventas(env.CUENTAS));
 const ficha = async (cuenta: string) => {
-	const [f, monederos] = await Promise.all([cuentas().ficha(cuenta), monedas().resumen(cuenta)]);
-	return { ...f, monederos };
+	const [f, pagados, monederos] = await Promise.all([cuentas().ficha(cuenta), compras().de(cuenta), monedas().resumen(cuenta)]);
+	return { ...f, juegos: [...new Set([...f.juegos, ...pagados])], monederos };
 };
 function falla(e: unknown) {
 	if (e instanceof Malo) return bien({ error: e.message }, e.estado);
@@ -28,7 +31,7 @@ function falla(e: unknown) {
 	return bien({ error: 'Algo falló de nuestro lado. Prueba en un momento.' }, 500);
 }
 /** Lo que se vende hoy, para que cada juego sepa si va completo o de demo. */
-const ventas = () => Object.fromEntries(catalogo.filter((j) => seVende(j)).map((j) => [j.id, { precio: j.venta!.precio }]));
+const ventas = () => Object.fromEntries(catalogo.filter((j) => seVende(j)).map((j) => [j.id, { precio: j.venta!.precio, cobra: COBROS[j.venta!.cobra]?.nombre ?? '' }]));
 
 export const GET: RequestHandler = async ({ params, url, cookies }) => {
 	try {
@@ -63,9 +66,9 @@ async function aviso(cobra: Cobrador, request: Request) {
 	const cuerpo = await request.text();
 	const a = cuerpo.length < 200_000 ? await l.cobro.leer(request.headers, cuerpo, l.secreto) : null;
 	if (!a) throw new Malo(403, 'Firma no válida.');
-	const que = await monedas().aviso(cobra, a);
-	if (que === 'sin dueño') console.error('pago sin dueño', cobra, 'orden' in a && a.orden);
-	return bien({ que });
+	const saludo = a.find((x) => x.que === 'saludo');
+	// Si algo falla aquí sale un 500 y quien cobra vuelve a avisar: repetir no entrega dos veces.
+	return bien(saludo ? saludo.respuesta : { que: await repartir(cobra, a, compras(), monedas()) });
 }
 
 export const POST: RequestHandler = async ({ params, url, cookies, request }) => {
@@ -110,13 +113,14 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 				const version = await c.guardarPartida(yo, p.juego, p.datos, p.version);
 				return version ? bien({ version }) : bien({ error: 'Hay una partida más nueva en otro aparato.' }, 409);
 			}
-			case 'pagar': return bien({ url: await monedas().pagar(yo, p.juego, p.paquete, llaves) });
+			case 'pagar': return bien({ url: await (p.paquete ? monedas().pagar(yo, p.juego, p.paquete, llaves) : compras().pagar(yo, p.juego, llaves, p.con)) });
 			case 'canjear': await monedas().canjear(yo, p.juego, p.cosa, p.precio); return bien(await monedas().vista(yo, p.juego, llaves));
 			case 'devolver': await monedas().devolver(yo, p.juego, p.cosa); return bien(await monedas().vista(yo, p.juego, llaves));
 			case 'salir':
 			case 'borrar': {
 				if (params.accion === 'borrar') {
 					await monedas().borrar(yo);
+					await compras().borrar(yo);
 					await c.borrar(yo);
 				}
 				else await c.cerrar(galleta);

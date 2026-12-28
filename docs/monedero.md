@@ -6,7 +6,7 @@ Un juego puede vender cosas con monedas propias. Hoy lo usa Pumzaka y está **ap
 
 - **El catálogo** (`src/lib/cuenta/catalogo.ts`, `monedero`): cómo se llama la moneda, los paquetes, lo que se compra con ellas y quién cobra.
 - **La caja** (`src/lib/cuenta/caja.ts`): saldos y compras, en la D1 de las cuentas. El saldo no se guarda: es lo que entró menos lo que se gastó.
-- **Quién cobra** (`src/lib/cuenta/cobros.ts`): abre la página de pago y lee sus avisos firmados. Cambiar de empresa es escribir otro `Cobro` y ponerlo en el juego; ni los saldos ni la tienda se tocan.
+- **Quién cobra** (`src/lib/cuenta/cobros.ts`): abre la página de pago y lee sus avisos firmados. Es el mismo que cobra los juegos enteros ([pagos.md](pagos.md)).
 
 Reglas que cuida la caja:
 
@@ -23,14 +23,12 @@ Las monedas no se sacan, no se regalan y no pasan de una cuenta a otra. Siempre 
 
 ## Lo que falta para vender
 
-Quién cobra. El hueco está en `cobros.ts` y hoy está vacío, así que nada se puede pagar aunque alguien ponga `abierta: true`.
+Elegir quién cobra. Tebex está listo en `cobros.ts` y apagado; encenderlo está en [pagos.md](pagos.md). Mientras `cobra` esté vacío nada se puede pagar, aunque alguien ponga `abierta: true`.
 
-1. Escribir su `Cobro` y ponerlo en `COBROS`: `abrir` da la página de pago marcada con la cuenta, y `leer` comprueba la firma del aviso y lo traduce. Sus pruebas tienen que rechazar una firma ajena, un cuerpo cambiado y un aviso viejo.
-2. En el catálogo, su nombre en `cobra` y, en cada paquete, el producto y el enlace de pago. Después de pagar se vuelve a `https://ninidev20.dev/pumzaka/?monedas`.
-3. Sus avisos van a `https://ninidev20.dev/cuenta/api/aviso-<nombre>`: pagos y devoluciones.
-4. El secreto de esos avisos, primero en Cloudflare y **después** en `env` de `cloudflare.config.ts` con `bindings.secret()`. Al revés, el despliegue falla.
-5. El arte en la base (abajo).
-6. `abierta: true`, y una compra de prueba que entre, se entregue y se reembolse.
+1. Los pasos de [pagos.md](pagos.md) hasta el secreto: sirven a la vez para los juegos enteros y para las monedas.
+2. En el catálogo, `cobra: 'tebex'` y, en cada paquete, su `ident` y su número. Después de pagar se vuelve a `https://ninidev20.dev/pumzaka/?monedas`.
+3. El arte en la base (abajo).
+4. `abierta: true`, y una compra de prueba que entre, se entregue y se reembolse.
 
 Comprar monedas es una compra final, salvo cuando la ley exija devolver el dinero: así lo dice la tienda y no se promete ningún plazo. Si toca, el reembolso en dinero lo hace una persona en la página de quien cobra; la caja se entera por el aviso.
 
