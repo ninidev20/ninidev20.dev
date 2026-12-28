@@ -5,6 +5,7 @@
 	import { juegoDe, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
 	import * as puente from '#lib/cuenta/puente.ts';
 	import { iconosRedes } from '#lib/iconosRedes.ts';
+	import { correo as contacto } from '#lib/sitio.ts';
 
 	let estado = $state<puente.Estado | null>(null);
 	let falla = $state('');
@@ -250,6 +251,9 @@
 			</div>
 		{/if}
 	{/if}
+	<p class="nota">
+		Noctara: <a href="/noctara/precio" rel="external">precio</a>, <a href="/noctara/reembolsos" rel="external">reembolsos</a>, <a href="/noctara/terminos" rel="external">términos</a> y <a href="/noctara/privacidad" rel="external">privacidad</a>. Quien paga debe tener al menos 16 años. Ayuda con tu compra: <a href="mailto:{contacto}">{contacto}</a>.
+	</p>
 	<details class="privado">
 		<summary>Qué guardamos</summary>
 		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste.</p>
