@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Seo from '#lib/Seo.svelte';
-	import { discord, redes } from '#lib/sitio.ts';
+	import { correo, discord, redes } from '#lib/sitio.ts';
 </script>
 
 <Seo titulo="Acerca de · NiniDev20" descripcion="Soy Ricardo Sanjur, NiniDev20. Por qué creé esta comunidad open source y en qué futuro creo." />
@@ -31,6 +31,8 @@
 	<p><strong>Ven al Discord. Construyamos esto juntos.</strong></p>
 
 	<p><a class="boton principal" href={discord} rel="noopener">Únete al Discord</a></p>
+
+	<p>¿Dudas con un juego, una compra o un reembolso? Escríbeme a <a href="mailto:{correo}">{correo}</a>.</p>
 
 	<h2>Encuéntrame en</h2>
 	<ul class="redes">

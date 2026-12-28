@@ -4,7 +4,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
-	import { redes, repo } from '#lib/sitio.ts';
+	import { correo, redes, repo } from '#lib/sitio.ts';
 	import { iconosRedes } from '#lib/iconosRedes.ts';
 	import { barra, destinos, pie } from '#lib/destinos.ts';
 	import type { LayoutProps } from './$types';
@@ -116,7 +116,7 @@
 			</li>
 		{/each}
 	</ul>
-	<p>Hecho en abierto. <a href={repo} rel="noopener">El código está en GitHub</a>.</p>
+	<p>Hecho en abierto. <a href={repo} rel="noopener">El código está en GitHub</a>. Escríbenos a <a href="mailto:{correo}">{correo}</a>.</p>
 </footer>
 
 <style>
