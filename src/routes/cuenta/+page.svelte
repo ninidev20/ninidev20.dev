@@ -252,7 +252,7 @@
 		{/if}
 	{/if}
 	<p class="nota">
-		Noctara: <a href="/noctara/precio" rel="external">precio</a>, <a href="/noctara/reembolsos" rel="external">reembolsos</a>, <a href="/noctara/terminos" rel="external">términos</a> y <a href="/noctara/privacidad" rel="external">privacidad</a>. Quien paga debe tener al menos 16 años. Ayuda con tu compra: <a href="mailto:{contacto}">{contacto}</a>.
+		Noctara: <a href="/noctara/precio" rel="external">precio</a>, <a href="/noctara/terminos" rel="external">términos</a> y <a href="/noctara/privacidad" rel="external">privacidad</a>. Quien paga debe tener al menos 16 años. Ayuda con tu compra: <a href="mailto:{contacto}">{contacto}</a>.
 	</p>
 	<details class="privado">
 		<summary>Qué guardamos</summary>
