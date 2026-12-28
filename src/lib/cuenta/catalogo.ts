@@ -3,21 +3,34 @@ import type { Cobrador } from './cobros.ts';
 /**
  * Lo que se ve en la biblioteca y lo que se vende. Nada de aquí es secreto.
  *
- * Preparar una venta: en Polar, crear el producto con el beneficio License Keys y un Checkout Link
- * cuya Success URL sea https://ninidev20.dev/cuenta?gracias=<juego>. Después se llenan ORGANIZACION
- * y los datos de `venta`. Con eso una compra ya entra a la cuenta, pero no se ofrece a nadie.
- * Encenderla: `abierta: true`. Hasta entonces el juego va completo y gratis.
+ * Vender un juego: sus datos con quien cobra van en `venta.cobro`, y su nombre en `venta.cobra`. Con eso
+ * una compra ya entra a la cuenta, pero no se ofrece a nadie. Encenderla: `abierta: true`. Hasta entonces
+ * el juego va completo y gratis. Ponerla en pausa sin regalar el juego: `pronto: true`. Los pasos con cada empresa están en docs/pagos.md.
  */
+/** La organización en Polar: hace falta mientras haya compras hechas allá. */
 export const ORGANIZACION = '0437f4cc-f6db-4fca-a383-4d38bb158579';
 
+/**
+ * Si se le pregunta a Polar una vez al día si cada compra sigue en pie. Va en `false` ANTES de cerrar la
+ * cuenta de Polar: cerrada, contestaría que ninguna clave existe y la gente perdería lo que ya pagó.
+ */
+export const REVISAR_POLAR = true;
+
+/** Con qué se cobra algo en cada empresa: lo que abre su página de pago y el producto que nombra en su aviso. */
+export type ConQueCobrar = Readonly<Record<Cobrador, { pago: string; producto: string }>>;
 export interface Venta {
 	precio: string;
-	/** Enlace de pago (Checkout Link). */
-	pago: string;
-	/** ID del beneficio License Keys: así la clave de un juego no abre otro. */
-	beneficio: string;
+	/** Quién cobra las compras nuevas, por su nombre en `cobros.ts`. Cambiarlo no toca lo ya comprado. */
+	cobra: Cobrador;
+	/**
+	 * Polar: el Checkout Link y el ID del beneficio License Keys. No se borra al cambiar de empresa, porque
+	 * con él se reconocen las claves vendidas. Tebex: el número del paquete, en los dos.
+	 */
+	cobro: ConQueCobrar;
 	/** Si se ofrece al público. */
 	abierta: boolean;
+	/** En pausa: queda la demo y no se puede comprar. Lo ya comprado y los reembolsos siguen igual. */
+	pronto?: boolean;
 }
 /** Monedas que se compran con dinero. Sin `cobro` de quien cobra hoy, no se puede pagar. */
 export interface Paquete {
@@ -25,7 +38,7 @@ export interface Paquete {
 	monedas: number;
 	centavos: number;
 	/** Por cada quien que cobra: el enlace de pago y el producto que nombra en su aviso. */
-	cobro: Readonly<Record<Cobrador, { pago: string; producto: string }>>;
+	cobro: ConQueCobrar;
 }
 /** Lo que se compra con monedas. El `id` no se cambia nunca: con él queda guardado de quién es. */
 export interface Cosa {
@@ -84,9 +97,14 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		nota: 'ARPG de hordas sin fin en el mundo de Aevora. Arma tus propios hechizos y vuélvete lo que practicas.',
 		venta: {
 			precio: '4.99 USD',
-			pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt',
-			beneficio: '9304ffc0-6214-457b-8fc1-2ac38a8763ff',
-			abierta: true
+			cobra: 'polar',
+			cobro: {
+				polar: { pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt', producto: '9304ffc0-6214-457b-8fc1-2ac38a8763ff' },
+				tebex: { pago: '7916805', producto: '7916805' }
+			},
+			abierta: true,
+			// Ricardo, 27 dic 2026: no vender más con Polar mientras Tebex verifica la cuenta. Para volver a vender, se quita.
+			pronto: true
 		},
 		logros: [
 			{ id: 'regalada', nombre: 'A caballo regalado', nota: 'Llegar a la ola 10 con el arma del principio.' },
@@ -170,10 +188,11 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 ];
 
 export const juegoDe = (id: unknown) => catalogo.find((j) => j.id === id);
-/** Lista para recibir compras, se ofrezca o no. */
-export const seCobra = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
-	!!(organizacion && j.venta?.pago && j.venta.beneficio);
-export const seVende = (j: JuegoDeCuenta, organizacion = ORGANIZACION) =>
-	!!j.venta?.abierta && seCobra(j, organizacion);
+/** El beneficio de Polar con el que se reconocen las claves de un juego, cobre quien cobre hoy. */
+export const beneficioDe = (j: JuegoDeCuenta | undefined) => j?.venta?.cobro.polar?.producto ?? '';
+export const seVende = (j: JuegoDeCuenta) => {
+	const v = j.venta, c = v?.cobro[v.cobra];
+	return !!(v?.abierta && c?.pago && c.producto);
+};
 /** Se venden monedas y todos los paquetes tienen con qué cobrarse. */
 export const daMonedas = (m: Monedero) => m.abierta && m.paquetes.every((p) => p.cobro[m.cobra]?.pago && p.cobro[m.cobra]?.producto);

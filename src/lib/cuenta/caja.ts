@@ -84,7 +84,7 @@ export class Caja {
 	private de(id: unknown) {
 		const j = this.juegos.find((x) => x.id === id);
 		if (!j?.monedero) throw new Malo(404, 'Ese juego no tiene tienda.');
-		return { juego: j.id, m: j.monedero };
+		return { juego: j.id, m: j.monedero, j };
 	}
 	async saldo(cuenta: string, juego: string) {
 		return (await this.lista<{ n: number }>(`SELECT ${SALDO} AS n`, cuenta, juego))[0].n;
@@ -198,26 +198,26 @@ export class Caja {
 
 	// ── Pagar monedas ──
 	async pagar(cuenta: string, id: unknown, paquete: unknown, llaves: object) {
-		const { juego, m } = this.de(id);
+		const { juego, m, j } = this.de(id);
 		const p = m.paquetes.find((x) => x.id === paquete);
 		if (!p) throw new Malo(404, 'Ese paquete no existe.');
 		const l = listo(this.cobros, m.cobra, llaves);
 		if (!daMonedas(m) || !l) throw new Malo(503, 'Todavía no se venden monedas.');
 		const [{ n }] = await this.lista<{ n: number }>('SELECT COALESCE(SUM(centavos), 0) AS n FROM abonos WHERE cuenta = ? AND juego = ? AND quitadas = 0 AND creada > ?', cuenta, juego, this.ahora() - 30 * DIA);
 		if (n + p.centavos > TOPE_MES) throw new Malo(403, `Llegaste al tope de $${TOPE_MES / 100} en 30 días. Es para que a nadie se le vaya la mano.`);
-		return l.cobro.abrir(p.cobro[m.cobra].pago, cuenta);
+		return l.cobro.abrir({ ...p.cobro[m.cobra], cuenta, vuelta: `${j.jugar}?monedas`, atras: `${j.jugar}?tienda` });
 	}
 	/** Un aviso ya comprobado. Puede venir repetido, tarde o al revés; cada orden cuenta una sola vez. */
 	async aviso(cobra: Cobrador, a: Aviso): Promise<'nada' | 'listo' | 'sin dueño'> {
-		if (a.que === 'nada') return 'nada';
+		if (a.que !== 'pagada' && a.que !== 'devuelta') return 'nada';
 		const j = this.juegos.find((x) => x.monedero?.paquetes.some((p) => p.cobro[cobra]?.producto === a.producto));
 		const p = j?.monedero?.paquetes.find((x) => x.cobro[cobra]?.producto === a.producto);
 		// Las compras de otros juegos también avisan: no son de aquí.
 		if (!a.producto || !j || !p) return 'nada';
-		const ref = `${cobra}:${a.orden}`;
-		await this.correr('INSERT OR IGNORE INTO abonos (ref, cuenta, juego, monedas, centavos, creada) VALUES (?, ?, ?, ?, ?, ?)', ref, a.cuenta, j.id, p.monedas, a.centavos, this.ahora());
+		const ref = `${cobra}:${a.orden}`, monedas = p.monedas * (a.cantidad ?? 1);
+		await this.correr('INSERT OR IGNORE INTO abonos (ref, cuenta, juego, monedas, centavos, creada) VALUES (?, ?, ?, ?, ?, ?)', ref, a.cuenta, j.id, monedas, a.centavos, this.ahora());
 		if (a.que === 'devuelta') {
-			await this.correr('UPDATE abonos SET quitadas = MAX(quitadas, ?) WHERE ref = ?', Math.round(p.monedas * a.parte), ref);
+			await this.correr('UPDATE abonos SET quitadas = MAX(quitadas, ?) WHERE ref = ?', Math.round(monedas * a.parte), ref);
 			const [d] = await this.lista<{ cuenta: string }>('SELECT cuenta FROM abonos WHERE ref = ?', ref);
 			if (d.cuenta) await this.cuadrar(d.cuenta, j.id);
 		}

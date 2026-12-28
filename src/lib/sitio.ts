@@ -3,6 +3,9 @@
 /** Dirección pública: las URL de SEO y de vista previa deben ser absolutas. */
 export const origen = 'https://ninidev20.dev';
 
+/** A dónde se escribe por una compra, un reembolso o cualquier cosa. */
+export const correo = 'hola@ninidev20.dev';
+
 export const discord = 'https://discord.gg/rSGZqsykDk';
 
 export const repo = 'https://github.com/ninidev20/ninidev20.dev';

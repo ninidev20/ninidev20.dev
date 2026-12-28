@@ -3,7 +3,7 @@
 	import { catalogo } from './catalogo.ts';
 	import type { Ficha } from './cuentas.ts';
 
-	let { cuenta, ventas }: { cuenta: Ficha; ventas: Record<string, { precio: string }> } = $props();
+	let { cuenta, ventas }: { cuenta: Ficha; ventas: Record<string, { precio: string; pronto: boolean }> } = $props();
 
 	const filas = $derived(
 		catalogo.map((j) => {
@@ -30,7 +30,8 @@
 				<div class="fila">
 					<a class="boton principal" href={j.jugar} rel="external">Jugar<span class="solo-lectores"> {j.nombre}</span></a>
 					{#if j.bolsa}<a class="boton" href="{j.jugar}?tienda" rel="external">Ir a la tienda</a>{/if}
-					{#if j.falta}<a class="boton" href="?comprar={j.id}" data-sveltekit-reload>Comprar por {ventas[j.id].precio}</a>{/if}
+					{#if j.falta && ventas[j.id].pronto}<span class="pronto">Juego completo: muy pronto</span>
+					{:else if j.falta}<a class="boton" href="?comprar={j.id}" data-sveltekit-reload>Comprar por {ventas[j.id].precio}</a>{/if}
 				</div>
 			</div>
 			{#if j.logros}
@@ -122,6 +123,10 @@
 	.bolsa b {
 		color: var(--menta);
 		font-variant-numeric: tabular-nums;
+	}
+	.pronto {
+		align-self: center;
+		color: var(--texto-suave);
 	}
 	.fila {
 		display: flex;

@@ -19,7 +19,7 @@ function base(): Base {
 const pumzaka = catalogo.find((j) => j.id === 'pumzaka')!, m = pumzaka.monedero!;
 const juego: JuegoDeCuenta = { ...pumzaka, monedero: { ...m, cobra: 'ensayo', abierta: true, paquetes: m.paquetes.map((p) => ({ ...p, cobro: { ensayo: { pago: `https://pago.prueba/${p.id}`, producto: `prod-${p.id}` } } })) } };
 /** Quien cobra, de mentira: aquí se prueba la caja, no a la empresa. */
-const cobros: Cobros = { ensayo: { nombre: 'Ensayo', secreto: 'ENSAYO', abrir: async (pago, cuenta) => `${pago}?cuenta=${cuenta}`, leer: async () => null } };
+const cobros: Cobros = { ensayo: { nombre: 'Ensayo', secreto: 'ENSAYO', abrir: async (p) => `${p.pago}?cuenta=${p.cuenta}`, leer: async () => null } };
 const llaves = { ENSAYO: 'si' };
 let t: number, db: Base, c: Caja;
 const paga = (orden: string, cuenta = 'ana', paquete = '500', centavos = 499) => c.aviso('ensayo', { que: 'pagada', orden, producto: `prod-${paquete}`, cuenta, centavos });
@@ -39,7 +39,7 @@ describe('la tienda de monedas', () => {
 		expect(new Set(m.cosas.map((x) => x.id)).size).toBe(m.cosas.length);
 	});
 	it('hoy no cobra nadie', async () => {
-		expect(COBROS).toEqual({});
+		expect(pumzaka.monedero!.cobra).toBe('');
 		expect(listo(COBROS, 'constructor', llaves)).toBeNull();
 		const v = await new Caja(db, () => t).vista(null, 'pumzaka', llaves);
 		expect([v.abierta, v.cobra]).toEqual([false, '']);
@@ -64,6 +64,12 @@ describe('la tienda de monedas', () => {
 		await paga('2');
 		expect(await c.saldo('ana', 'pumzaka')).toBe(1000);
 		expect(await c.saldo('beto', 'pumzaka')).toBe(0);
+	});
+	it('dos paquetes en un mismo pago son el doble de monedas', async () => {
+		await c.aviso('ensayo', { que: 'pagada', orden: '1', producto: 'prod-500', cuenta: 'ana', centavos: 998, cantidad: 2 });
+		expect(await c.saldo('ana', 'pumzaka')).toBe(1000);
+		await c.aviso('ensayo', { que: 'devuelta', orden: '1', producto: 'prod-500', cuenta: 'ana', centavos: 998, cantidad: 2, parte: 1 });
+		expect(await c.saldo('ana', 'pumzaka')).toBe(0);
 	});
 	it('un pago de otro producto o sin cuenta no le cae a nadie', async () => {
 		expect(await c.aviso('ensayo', { que: 'pagada', orden: '9', producto: 'noctara', cuenta: 'ana', centavos: 499 })).toBe('nada');

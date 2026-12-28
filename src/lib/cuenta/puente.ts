@@ -3,7 +3,7 @@ import type { Ficha } from './cuentas.ts';
 
 export interface Estado {
 	cuenta: Ficha | null;
-	ventas: Record<string, { precio: string }>;
+	ventas: Record<string, { precio: string; /** Quién cobra. */ cobra: string; /** Todavía no se puede comprar. */ pronto: boolean }>;
 	puertas: { google: string | null; github: string | null; correo: boolean };
 }
 type Con = { cuenta: Ficha };
@@ -52,5 +52,7 @@ export const pedirPin = async (correo: string) => (await pedir<{ correo: string 
 export const usarPin = async (correo: string, pin: string) => (await pedir<Con>('pin-listo', { correo, pin })).cuenta;
 export const renombrar = async (nombre: string) => (await pedir<Con>('nombre', { nombre })).cuenta;
 export const reclamar = async (juego: string, con: { clave: string } | { ficha: string }) => (await pedir<Con>('reclamar', { juego, ...con })).cuenta;
+/** La página donde se paga ese juego. `con` pide a alguien que todavía está en pruebas. */
+export const pagar = async (juego: string, con?: string) => (await pedir<{ url: string }>('pagar', { juego, con })).url;
 export const salir = () => pedir('salir', {});
 export const borrar = () => pedir('borrar', {});

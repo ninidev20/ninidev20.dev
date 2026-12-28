@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { catalogo, seCobra, seVende } from './catalogo';
+import { catalogo, seVende } from './catalogo';
 import { apodo, correoDe, Cuentas, MUDANZAS, PIN, SESION, type Base, type Orden } from './cuentas';
 import { porGitHub, porGoogle } from './puertas';
 
@@ -16,9 +16,9 @@ function base(): Base {
 	return { prepare: (s) => orden(s), batch: async (o) => { for (const x of o) await x.run(); } };
 }
 const ORG = 'org-1';
-const juegos = catalogo.map((j) => (j.id === 'noctara' ? { ...j, venta: { precio: '4.99 USD', pago: 'https://buy.polar.sh/x', beneficio: 'ben-1', abierta: false } } : j));
+const juegos = catalogo.map((j) => (j.id === 'noctara' ? { ...j, venta: { precio: '4.99 USD', cobra: 'polar', cobro: { polar: { pago: 'https://buy.polar.sh/x', producto: 'ben-1' } }, abierta: false } } : j));
 
-let t: number, c: Cuentas, buenas: Set<string>, caida: boolean, pedidos: string[];
+let t: number, db: Base, c: Cuentas, buenas: Set<string>, caida: boolean, pedidos: string[];
 /** Polar de mentira: una ficha de comprador por clave, `ficha-<clave>`. */
 const polar = (async (u: string, o?: RequestInit) => {
 	pedidos.push(String(u));
@@ -34,7 +34,8 @@ const crear = async (nombre = 'Ana') => ({ id: await c.pasar({ puerta: 'google',
 
 beforeEach(() => {
 	t = 1e12; buenas = new Set(['CLAVE-A']); caida = false; pedidos = [];
-	c = new Cuentas(base(), () => t, polar, ORG, juegos);
+	db = base();
+	c = new Cuentas(db, () => t, polar, ORG, juegos);
 });
 
 describe('entrar', () => {
@@ -135,10 +136,30 @@ describe('compras', () => {
 		caida = false;
 		await c.revisar(id);
 		expect((await c.ficha(id)).juegos).toEqual([]);
+		// Queda anotada, por si fue un error de Polar.
+		expect(await db.prepare('SELECT clave, juego, cuenta FROM retiradas').bind().first()).toEqual({ clave: 'CLAVE-A', juego: 'noctara', cuenta: id });
 	});
-	it('solo Noctara está a la venta, y con todo para cobrarse', () => {
+	it('jubilado Polar, lo comprado se queda aunque allá ya no exista', async () => {
+		const { id } = await crear();
+		await c.reclamarClave(id, 'noctara', 'CLAVE-A');
+		buenas.clear();
+		t += 25 * 3600_000;
+		const n = pedidos.length;
+		await new Cuentas(db, () => t, polar, ORG, juegos, false).revisar(id);
+		expect(pedidos).toHaveLength(n);
+		expect((await c.ficha(id)).juegos).toEqual(['noctara']);
+	});
+	it('la clave de Polar sirve aunque hoy cobre otro', async () => {
+		const { id } = await crear();
+		const otros = juegos.map((j) => (j.venta ? { ...j, venta: { ...j.venta, cobra: 'tebex' } } : j));
+		await new Cuentas(db, () => t, polar, ORG, otros).reclamarClave(id, 'noctara', 'CLAVE-A');
+		expect((await c.ficha(id)).juegos).toEqual(['noctara']);
+	});
+	it('solo Noctara tiene venta, está en pausa y Tebex sigue apagado', () => {
 		expect(catalogo.filter((j) => seVende(j)).map((j) => j.id)).toEqual(['noctara']);
-		expect(catalogo.filter((j) => j.venta?.abierta && !seCobra(j))).toEqual([]);
+		expect(catalogo.filter((j) => j.venta?.abierta && !seVende(j))).toEqual([]);
+		expect(catalogo.flatMap((j) => j.venta?.cobra ?? [])).toEqual(['polar']);
+		expect(catalogo.flatMap((j) => j.venta?.pronto ?? [])).toEqual([true]);
 	});
 });
 
