@@ -41,18 +41,10 @@ export const tebex: Cobro = {
 	// La cesta se arma en el navegador de quien paga (cesta.ts): así no hace falta guardar aquí la llave
 	// privada, que da acceso a toda la tienda, y Tebex ve la dirección de la persona y no la del servidor.
 	abrir: async ({ pago, cuenta, vuelta, atras }) => `/cuenta/pagar#${new URLSearchParams({ paquete: pago, cuenta, vuelta, atras })}`,
-	// Lo mandan antes de mostrar su primer aviso, cuando todavía no hay secreto: por eso no pide firma.
-	saludar(cuerpo) {
-		try {
-			const a = JSON.parse(cuerpo) as { id?: unknown; type?: unknown } | null;
-			return a?.type === 'validation.webhook' && typeof a.id === 'string' && /^[\w-]{1,100}$/.test(a.id) ? { id: a.id } : null;
-		} catch {
-			return null;
-		}
-	},
 	async leer(cabezas, cuerpo, secreto) {
 		if (!(await firmado(cuerpo, cabezas.get('x-signature'), secreto))) return null;
-		const a = JSON.parse(cuerpo) as { type?: string; subject?: Pago };
+		const a = JSON.parse(cuerpo) as { id?: string; type?: string; subject?: Pago };
+		if (a.type === 'validation.webhook') return [{ que: 'saludo', respuesta: { id: a.id } }];
 		const p = a.subject, paso = que(a.type, p?.status?.id);
 		if (!paso || !p?.transaction_id) return [];
 		return (p.products ?? []).map((x): Aviso => {

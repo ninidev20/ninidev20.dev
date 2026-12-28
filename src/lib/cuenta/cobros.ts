@@ -1,6 +1,6 @@
-// Quién cobra. Todo lo que se vende conoce solo esto: una dirección para
+// Quién cobra. Todo lo que se vende, sean juegos enteros o monedas, conoce solo esto: una dirección para
 // pagar y un aviso firmado que dice qué pasó. Cada empresa es un `Cobro` con su nombre en `COBROS`.
-// Cambiarla no toca lo comprado. Los pasos están en docs/pagos.md.
+// Cambiarla no toca los saldos ni lo comprado. Los pasos están en docs/pagos.md.
 import { tebex } from './tebex.ts';
 
 /** El nombre de quien cobra en `COBROS`. */
@@ -18,6 +18,8 @@ interface Compra {
 }
 export type Aviso =
 	| { que: 'nada' }
+	/** Quien cobra comprueba que la dirección es nuestra: se le contesta esto. */
+	| { que: 'saludo'; respuesta: object }
 	| ({ que: 'pagada' } & Compra)
 	/** `parte` va de 0 a 1: cuánto del pago se devolvió en total. */
 	| ({ que: 'devuelta'; parte: number } & Compra);
@@ -38,8 +40,6 @@ export interface Cobro {
 	secreto: string;
 	/** La página donde se paga, marcada con la cuenta que va a recibir. */
 	abrir(p: Pedido): Promise<string>;
-	/** Lo que se contesta si solo está comprobando que la dirección es nuestra. No prueba nada ni entrega nada. */
-	saludar?(cuerpo: string): object | null;
 	/** Lee un aviso; `null` si la firma no cuadra. La orden, el producto y la cuenta salen de ahí y de ningún otro lado. */
 	leer(cabezas: Headers, cuerpo: string, secreto: string): Promise<Aviso[] | null>;
 }

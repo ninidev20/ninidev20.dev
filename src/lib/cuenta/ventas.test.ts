@@ -1,6 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Caja } from './caja';
 import { catalogo, type JuegoDeCuenta } from './catalogo';
 import { abrirCesta } from './cesta';
 import { COBROS, listo } from './cobros';
@@ -22,6 +23,7 @@ const SECRETO = 'secreto-de-mentira', llaves = { TEBEX_AVISOS: SECRETO };
 const conTebex = (cobra: string): JuegoDeCuenta[] =>
 	catalogo.map((j) =>
 		j.id === 'noctara' ? { ...j, venta: { ...j.venta!, cobra, pronto: false, cobro: { ...j.venta!.cobro, tebex: { pago: 'pkg_1_77', producto: '77' } } } }
+		: j.id === 'pumzaka' ? { ...j, monedero: { ...j.monedero!, cobra: 'tebex', abierta: true, paquetes: j.monedero!.paquetes.map((p) => ({ ...p, cobro: { tebex: { pago: `pkg_2_${p.id}`, producto: p.id } } })) } }
 		: j
 	);
 
@@ -40,9 +42,9 @@ const leer = (x: unknown, firma?: string) => {
 	const cuerpo = JSON.stringify(x);
 	return tebex.leer(new Headers({ 'x-signature': firma ?? firmar(cuerpo) }), cuerpo, SECRETO);
 };
-let t: number, db: Base, ana: string, beto: string, v: Ventas;
+let t: number, db: Base, ana: string, beto: string, v: Ventas, caja: Caja;
 /** Todo el camino del aviso: firma, lectura y entrega. */
-const llega = async (x: unknown) => repartir('tebex', (await leer(x))!, v);
+const llega = async (x: unknown) => repartir('tebex', (await leer(x))!, v, caja);
 const probador = async (c: string) => { await v.de(c); await db.prepare('INSERT INTO probadores VALUES (?)').bind(c).run(); };
 
 beforeEach(async () => {
@@ -53,6 +55,7 @@ beforeEach(async () => {
 	ana = await crear('ana');
 	beto = await crear('beto');
 	v = new Ventas(db, () => t, conTebex('tebex'));
+	caja = new Caja(db, () => t, conTebex('tebex'));
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -71,11 +74,8 @@ describe('los avisos de Tebex', () => {
 		const firma = '427fbf5d09b56dbd0c55faa40081fd7f7f2ab8a4fbf7b6f24b007d6aba04bd66';
 		expect(await tebex.leer(new Headers({ 'x-signature': firma.toUpperCase() }), '{"a":"ñ"}', 's')).toEqual([]);
 	});
-	it('contesta la comprobación de la dirección con el mismo id, y nada más sin firma', async () => {
-		expect(tebex.saludar!(JSON.stringify({ id: '2c116b11-1110-91e0', type: 'validation.webhook', date: '', subject: {} }))).toEqual({ id: '2c116b11-1110-91e0' });
-		for (const x of [JSON.stringify(pago('payment.completed')), JSON.stringify({ id: { a: 1 }, type: 'validation.webhook' }), JSON.stringify({ id: '<b>', type: 'validation.webhook' }), 'null', '[]', 'no es json', '']) expect(tebex.saludar!(x), x).toBeNull();
-		// Firmado o no, comprobar la dirección no entrega nada.
-		expect(await leer({ id: 'abc', type: 'validation.webhook', subject: {} })).toEqual([]);
+	it('contesta la comprobación de la dirección con el mismo id', async () => {
+		expect(await leer({ id: 'abc', type: 'validation.webhook', date: '', subject: {} })).toEqual([{ que: 'saludo', respuesta: { id: 'abc' } }]);
 	});
 	it('lo que no es un pago completo ni una devolución no hace nada', async () => {
 		for (const x of [pago('payment.declined', { status: { id: 18 } }), pago('payment.completed', { status: { id: 19 } }), pago('payment.dispute.opened'), pago('payment.dispute.won'), pago('payment.dispute.closed'), pago('recurring-payment.renewed'), { id: 'x', type: 'otra.cosa' }, { id: 'x', type: 'payment.completed' }]) expect(await leer(x)).toEqual([]);
@@ -156,10 +156,18 @@ describe('comprar un juego con Tebex', () => {
 		expect(await llega(pago('payment.completed', { products: [{ id: 78, quantity: 1 }, { quantity: 1 }] }))).toEqual(['nada', 'nada']);
 		expect(await v.de(ana)).toEqual([]);
 	});
+	it('un mismo pago puede traer el juego y monedas, y devolverse entero', async () => {
+		const products = [{ id: 77, quantity: 1 }, { id: 500, quantity: 2, paid_price: { amount: 9.98, currency: 'USD' } }];
+		expect(await llega(pago('payment.completed', { products }))).toEqual(['listo', 'listo']);
+		expect([await v.de(ana), await caja.saldo(ana, 'pumzaka')]).toEqual([['noctara'], 1000]);
+		await llega(pago('payment.refunded', { status: { id: 2 }, products }));
+		expect([await v.de(ana), await caja.saldo(ana, 'pumzaka')]).toEqual([[], 0]);
+	});
 	it('los pagos de prueba solo le llegan a un probador', async () => {
 		const gratis = { payment_method: { name: 'Test Payments', refundable: true } };
-		expect(await llega(pago('payment.completed', gratis))).toEqual(['ensayo']);
-		expect(await v.de(ana)).toEqual([]);
+		const products = [{ id: 77, quantity: 1 }, { id: 500, quantity: 1 }];
+		expect(await llega(pago('payment.completed', { ...gratis, products }))).toEqual(['ensayo', 'ensayo']);
+		expect([await v.de(ana), await caja.saldo(ana, 'pumzaka')]).toEqual([[], 0]);
 		await probador(ana);
 		expect(await llega(pago('payment.completed', gratis))).toEqual(['listo']);
 		expect(await v.de(ana)).toEqual(['noctara']);
@@ -227,6 +235,11 @@ describe('la cesta', () => {
 			{ url: 'https://headless.tebex.io/api/accounts/tienda-1/baskets', cuerpo: { complete_url: `${sitio}/cuenta?gracias=noctara&por=tebex`, cancel_url: `${sitio}/cuenta`, complete_auto_redirect: true, custom: { cuenta: ana } } },
 			{ url: 'https://headless.tebex.io/api/baskets/1a-ff/packages', cuerpo: { package_id: 'pkg_1_77', quantity: 1, custom: { cuenta: ana } } }
 		]);
+	});
+	it('las monedas vuelven a la tienda de su juego', async () => {
+		const q = new URLSearchParams((await caja.pagar(ana, 'pumzaka', '500', llaves)).split('#')[1]);
+		await abrirCesta(q, sitio, 'tienda-1', red());
+		expect(pedidos[0].cuerpo).toMatchObject({ complete_url: `${sitio}/pumzaka/?monedas`, cancel_url: `${sitio}/pumzaka/?tienda` });
 	});
 	it('sin tienda no le habla a Tebex', async () => {
 		await expect(abrirCesta(await de(), sitio, '', red())).rejects.toThrow('No se cobró nada');

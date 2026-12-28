@@ -35,6 +35,8 @@ export interface Ficha {
 	juegos: string[];
 	/** Logros ganados en cada juego, según su partida guardada. */
 	logros: Record<string, string[]>;
+	/** Monedas y cosas que tiene en cada juego (caja.ts). */
+	monederos?: Record<string, { saldo: number; cosas: string[] }>;
 }
 const MIN = 60_000;
 const DIA = 24 * 60 * MIN;

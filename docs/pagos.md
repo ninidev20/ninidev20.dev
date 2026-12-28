@@ -1,6 +1,6 @@
 # Quién cobra
 
-La cuenta NiniDev20 vende sus juegos con una sola capa de pagos. Cobraba **Polar**, y **la venta está en pausa** desde el 27 de diciembre de 2026: Noctara queda en demo y sus botones dicen «Juego completo: muy pronto». **Tebex está conectado y apagado:** solo puede pagar por ahí una cuenta anotada como probadora.
+La cuenta NiniDev20 vende juegos enteros y monedas de juego con una sola capa de pagos. Cobraba **Polar**, y **la venta está en pausa** desde el 27 de diciembre de 2026: Noctara queda en demo y sus botones dicen «Juego completo: muy pronto». **Tebex está conectado y apagado:** solo puede pagar por ahí una cuenta anotada como probadora.
 
 **Pausar y volver a vender:** es `pronto: true` en la venta del catálogo. Quitarlo vuelve a prender a quien diga `cobra`, y en el repo de Noctara va `PRONTO = false` en `src/interfaz/Pagina.svelte` (la página de precio). En pausa siguen funcionando las compras hechas, las que quedaron a medias, los reembolsos y la prueba con Tebex. Poner `abierta: false` no es una pausa: regala el juego completo.
 
@@ -12,6 +12,7 @@ La cuenta NiniDev20 vende sus juegos con una sola capa de pagos. Cobraba **Polar
 | `tebex.ts` | Tebex del lado del servidor: comprueba la firma y traduce el aviso |
 | `cesta.ts` | Tebex del lado del navegador: arma la cesta y lleva a pagar. Aquí va la ficha pública de la tienda |
 | `ventas.ts` | Juegos enteros: abre el pago, anota la orden y la cierra si se devuelve |
+| `caja.ts` | Monedas ([monedero.md](monedero.md)) |
 | `cuentas.ts` | Las compras hechas con Polar, por su clave de licencia |
 
 El camino con Tebex: `POST /cuenta/api/pagar` → `/cuenta/pagar` arma la cesta marcada con la cuenta → la persona paga en Tebex → Tebex avisa a `/cuenta/api/aviso-tebex` → el juego aparece en la cuenta.
@@ -23,7 +24,7 @@ El camino con Tebex: `POST /cuenta/api/pagar` → `/cuenta/pagar` arma la cesta 
 | Si pasa esto | Se hace esto |
 |---|---|
 | El aviso llega repetido, tarde o al revés | Cada orden cuenta una vez, y lo devuelto no revive |
-| Reembolso o disputa perdida | Se cierra el juego de ese pago |
+| Reembolso o disputa perdida | Se cierra el juego o se quitan las monedas de ese pago |
 | Disputa abierta | Nada, hasta que se resuelva |
 | Pagan dos copias de un juego, o uno que ya tenían | La cesta sale siempre con una y la página no deja comprar lo que ya es tuyo. Si aun así pasa, se entrega una vez, queda en `ordenes.sobran` y sale en los registros como «pago de más» |
 | El pago no trae cuenta, o esa cuenta no existe | Queda en `ordenes` sin dueño y sale en los registros como «pago sin dueño» |
@@ -51,10 +52,6 @@ UPDATE ordenes SET cuenta = (SELECT id FROM cuentas WHERE correo = 'su-correo') 
 ```
 
 Volver a Polar es poner `cobra: 'polar'`.
-
-## Echar para atrás
-
-Revertir el cambio que trajo esta capa deja todo como estaba: las tablas nuevas (`ordenes`, `probadores`, `retiradas`) no tocan las de antes y se pueden quedar. Si ya hubo ventas con Tebex, no se revierte: se vuelve a poner `cobra: 'polar'`, para no perder lo comprado.
 
 ## Jubilar Polar
 
