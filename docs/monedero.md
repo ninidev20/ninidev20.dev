@@ -32,7 +32,7 @@ Quién cobra. El hueco está en `cobros.ts` y hoy está vacío, así que nada se
 5. El arte en la base (abajo).
 6. `abierta: true`, y una compra de prueba que entre, se entregue y se reembolse.
 
-El reembolso en dinero lo hace una persona en la página de quien cobra; la caja se entera por el aviso.
+Comprar monedas es una compra final, salvo cuando la ley exija devolver el dinero: así lo dice la tienda y no se promete ningún plazo. Si toca, el reembolso en dinero lo hace una persona en la página de quien cobra; la caja se entera por el aviso.
 
 ## El arte que no va en un repositorio
 
