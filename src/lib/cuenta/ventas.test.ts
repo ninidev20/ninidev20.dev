@@ -22,7 +22,7 @@ function base(): Base {
 const SECRETO = 'secreto-de-mentira', llaves = { TEBEX_AVISOS: SECRETO };
 const conTebex = (cobra: string): JuegoDeCuenta[] =>
 	catalogo.map((j) =>
-		j.id === 'noctara' ? { ...j, venta: { ...j.venta!, cobra, cobro: { ...j.venta!.cobro, tebex: { pago: 'pkg_1_77', producto: '77' } } } }
+		j.id === 'noctara' ? { ...j, venta: { ...j.venta!, cobra, pronto: false, cobro: { ...j.venta!.cobro, tebex: { pago: 'pkg_1_77', producto: '77' } } } }
 		: j.id === 'pumzaka' ? { ...j, monedero: { ...j.monedero!, cobra: 'tebex', abierta: true, paquetes: j.monedero!.paquetes.map((p) => ({ ...p, cobro: { tebex: { pago: `pkg_2_${p.id}`, producto: p.id } } })) } }
 		: j
 	);
@@ -182,8 +182,17 @@ describe('comprar un juego con Tebex', () => {
 });
 
 describe('quién cobra', () => {
-	it('hoy cobra Polar, con su mismo enlace de siempre', async () => {
+	it('con la venta en pausa nadie le paga a Polar, ni pidiéndolo por su nombre', async () => {
 		const hoy = new Ventas(db, () => t);
+		await expect(hoy.pagar(ana, 'noctara', {})).rejects.toThrow('no está a la venta');
+		await probador(ana);
+		await expect(hoy.pagar(ana, 'noctara', {})).rejects.toThrow('no está a la venta');
+		await expect(hoy.pagar(ana, 'noctara', llaves, 'polar')).rejects.toThrow('no está a la venta');
+		// La compra de prueba con Tebex sigue.
+		expect(await hoy.pagar(ana, 'noctara', llaves, 'tebex')).toContain('/cuenta/pagar#');
+	});
+	it('sin la pausa vuelve a cobrar Polar, con su mismo enlace de siempre', async () => {
+		const hoy = new Ventas(db, () => t, catalogo.map((j) => (j.venta ? { ...j, venta: { ...j.venta, pronto: false } } : j)));
 		expect(await hoy.pagar(ana, 'noctara', {})).toBe(catalogo[0].venta!.cobro.polar.pago);
 		await expect(hoy.pagar(ana, 'myria', {})).rejects.toThrow('no está a la venta');
 		await expect(hoy.pagar(ana, 'noctara', llaves, 'tebex')).rejects.toThrow('no está a la venta');
@@ -191,7 +200,10 @@ describe('quién cobra', () => {
 	});
 	it('sin el secreto o sin el paquete, Tebex no abre aunque lo pida un probador', async () => {
 		await probador(ana);
-		await expect(new Ventas(db, () => t).pagar(ana, 'noctara', llaves, 'tebex')).rejects.toThrow('no se puede pagar');
+		const vacio = catalogo.map((j) => (j.venta ? { ...j, venta: { ...j.venta, cobro: { ...j.venta.cobro, tebex: { pago: '', producto: '' } } } } : j));
+		await expect(new Ventas(db, () => t, vacio).pagar(ana, 'noctara', llaves, 'tebex')).rejects.toThrow('no se puede pagar');
+		// La tienda ya está conectada, pero sin el secreto no abre.
+		await expect(new Ventas(db, () => t).pagar(ana, 'noctara', {}, 'tebex')).rejects.toThrow('no se puede pagar');
 		await expect(v.pagar(ana, 'noctara', {})).rejects.toThrow('no se puede pagar');
 		expect(listo(COBROS, 'tebex', {})).toBeNull();
 	});
@@ -229,8 +241,8 @@ describe('la cesta', () => {
 		await abrirCesta(q, sitio, 'tienda-1', red());
 		expect(pedidos[0].cuerpo).toMatchObject({ complete_url: `${sitio}/pumzaka/?monedas`, cancel_url: `${sitio}/pumzaka/?tienda` });
 	});
-	it('apagada no le habla a Tebex', async () => {
-		await expect(abrirCesta(await de(), sitio, undefined, red())).rejects.toThrow('No se cobró nada');
+	it('sin tienda no le habla a Tebex', async () => {
+		await expect(abrirCesta(await de(), sitio, '', red())).rejects.toThrow('No se cobró nada');
 		expect(pedidos).toEqual([]);
 	});
 	it('no se deja llevar a otro sitio ni al ir ni al volver', async () => {

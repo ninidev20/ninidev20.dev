@@ -5,7 +5,7 @@ import type { Cobrador } from './cobros.ts';
  *
  * Vender un juego: sus datos con quien cobra van en `venta.cobro`, y su nombre en `venta.cobra`. Con eso
  * una compra ya entra a la cuenta, pero no se ofrece a nadie. Encenderla: `abierta: true`. Hasta entonces
- * el juego va completo y gratis. Los pasos con cada empresa están en docs/pagos.md.
+ * el juego va completo y gratis. Ponerla en pausa sin regalar el juego: `pronto: true`. Los pasos con cada empresa están en docs/pagos.md.
  */
 /** La organización en Polar: hace falta mientras haya compras hechas allá. */
 export const ORGANIZACION = '0437f4cc-f6db-4fca-a383-4d38bb158579';
@@ -24,11 +24,13 @@ export interface Venta {
 	cobra: Cobrador;
 	/**
 	 * Polar: el Checkout Link y el ID del beneficio License Keys. No se borra al cambiar de empresa, porque
-	 * con él se reconocen las claves vendidas. Tebex: el `ident` del paquete y su número.
+	 * con él se reconocen las claves vendidas. Tebex: el número del paquete, en los dos.
 	 */
 	cobro: ConQueCobrar;
 	/** Si se ofrece al público. */
 	abierta: boolean;
+	/** En pausa: queda la demo y no se puede comprar. Lo ya comprado y los reembolsos siguen igual. */
+	pronto?: boolean;
 }
 /** Monedas que se compran con dinero. Sin `cobro` de quien cobra hoy, no se puede pagar. */
 export interface Paquete {
@@ -83,9 +85,11 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 			cobra: 'polar',
 			cobro: {
 				polar: { pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt', producto: '9304ffc0-6214-457b-8fc1-2ac38a8763ff' },
-				tebex: { pago: '', producto: '' }
+				tebex: { pago: '7916805', producto: '7916805' }
 			},
-			abierta: true
+			abierta: true,
+			// Ricardo, 27 dic 2026: no vender más con Polar mientras Tebex verifica la cuenta. Para volver a vender, se quita.
+			pronto: true
 		},
 		logros: [
 			{ id: 'regalada', nombre: 'A caballo regalado', nota: 'Llegar a la ola 10 con el arma del principio.' },

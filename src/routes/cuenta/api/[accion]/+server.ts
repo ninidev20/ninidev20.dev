@@ -30,8 +30,8 @@ function falla(e: unknown) {
 	console.error('cuenta', e);
 	return bien({ error: 'Algo falló de nuestro lado. Prueba en un momento.' }, 500);
 }
-/** Lo que se vende hoy, para que cada juego sepa si va completo o de demo. */
-const ventas = () => Object.fromEntries(catalogo.filter((j) => seVende(j)).map((j) => [j.id, { precio: j.venta!.precio, cobra: COBROS[j.venta!.cobra]?.nombre ?? '' }]));
+/** Lo que se vende hoy o muy pronto, para que cada juego sepa si va completo o de demo. */
+const ventas = () => Object.fromEntries(catalogo.filter((j) => seVende(j)).map((j) => [j.id, { precio: j.venta!.precio, cobra: COBROS[j.venta!.cobra]?.nombre ?? '', pronto: !!j.venta!.pronto }]));
 
 export const GET: RequestHandler = async ({ params, url, cookies }) => {
 	try {

@@ -2,7 +2,7 @@
 // La Headless API está hecha para llamarse desde el navegador con la ficha pública.
 
 /** Ficha pública de la tienda (Integrations > API Keys). No es secreta. Vacía, no se puede pagar con Tebex. */
-export const TIENDA = '';
+export const TIENDA = '15ohn-4b9b4749b802e0b9c88e65269f319d9d52195889';
 const API = 'https://headless.tebex.io/api';
 const NO = 'No pudimos abrir la página de pago. No se cobró nada. Prueba en un momento.';
 

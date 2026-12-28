@@ -5,6 +5,7 @@
 	import { juegoDe, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
 	import * as puente from '#lib/cuenta/puente.ts';
 	import { iconosRedes } from '#lib/iconosRedes.ts';
+	import { correo as contacto } from '#lib/sitio.ts';
 
 	let estado = $state<puente.Estado | null>(null);
 	let falla = $state('');
@@ -17,7 +18,9 @@
 	let compra = $state<'' | 'buscando' | 'lista' | 'falta'>('');
 	let ficha = '';
 	/** Con quién se paga: al ir, para probar a alguien que aún no cobra; al volver, quien cobró. */
-	let con = '';
+	let con = $state('');
+	/** Vino a comprar un juego que todavía no se vende. */
+	let espera = $state<JuegoDeCuenta | undefined>();
 	let por = $state('');
 	let correo = $state('');
 	/** A dónde se mandó el PIN; vacío, todavía no se pide. */
@@ -30,6 +33,7 @@
 	const cuenta = $derived(estado?.cuenta ?? null);
 	const puertas = $derived(estado?.puertas);
 	const cobra = $derived([...new Set(Object.values(estado?.ventas ?? {}).map((v) => v.cobra))].join(' o ') || 'la empresa de pagos');
+	const pronto = (j: JuegoDeCuenta | undefined) => !!j && !con && !!estado?.ventas[j.id]?.pronto;
 	const enVenta = $derived(Object.keys(estado?.ventas ?? {}).map(juegoDe).find((j) => j && !cuenta?.juegos.includes(j.id)));
 
 	onMount(() => {
@@ -92,7 +96,8 @@
 			location.href = `${volver.jugar}?tienda`;
 			return;
 		}
-		if (comprar && (con || estado?.ventas[comprar.id]) && !cuenta.juegos.includes(comprar.id)) {
+		if (comprar && pronto(comprar) && !cuenta.juegos.includes(comprar.id)) espera = comprar;
+		else if (comprar && (con || estado?.ventas[comprar.id]) && !cuenta.juegos.includes(comprar.id)) {
 			location.href = await puente.pagar(comprar.id, con || undefined);
 			return;
 		}
@@ -150,9 +155,9 @@
 		{#if falla}<p role="alert">{falla}</p><button class="boton" onclick={() => location.reload()}>Probar otra vez</button>
 		{:else}<p>Buscando tu cuenta…</p><noscript><p>La cuenta necesita JavaScript.</p></noscript>{/if}
 	{:else if !cuenta}
-		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : comprar ? `Entra para comprar ${comprar.nombre}` : volver ? `Entra y vuelves a ${volver.nombre}` : 'Una cuenta para todos los juegos'}</h1>
+		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : pronto(comprar) ? `${comprar!.nombre} sale a la venta muy pronto` : comprar ? `Entra para comprar ${comprar.nombre}` : volver ? `Entra y vuelves a ${volver.nombre}` : 'Una cuenta para todos los juegos'}</h1>
 		<p class="entrada">
-			{gracias ? 'Entra con la misma cuenta con la que empezaste la compra.' : 'Tu biblioteca, tus partidas y tus logros te siguen a cualquier aparato.'}
+			{gracias ? 'Entra con la misma cuenta con la que empezaste la compra.' : pronto(comprar) ? 'Todavía no se puede comprar, pero la demo es gratis. Si entras a tu cuenta, tu partida se guarda para cuando abra.' : 'Tu biblioteca, tus partidas y tus logros te siguen a cualquier aparato.'}
 		</p>
 		{#if enviado}
 			<form class="caja" onsubmit={(e) => { e.preventDefault(); void pasar(() => puente.usarPin(enviado, pin)); }}>
@@ -212,6 +217,13 @@
 				{/if}
 			</section>
 		{/if}
+		{#if espera}
+			<section class="caja">
+				<h1>{espera.nombre} sale a la venta muy pronto</h1>
+				<p>Todavía no se puede comprar. La demo es gratis y tu partida se guarda en esta cuenta para cuando abra.</p>
+				<a class="boton principal" href={espera.jugar} rel="external">Jugar la demo</a>
+			</section>
+		{/if}
 		<h2 class="saludo">La biblioteca de {cuenta.nombre}</h2>
 		<Biblioteca {cuenta} ventas={estado.ventas} />
 
@@ -247,6 +259,9 @@
 			</div>
 		{/if}
 	{/if}
+	<p class="nota">
+		Noctara: <a href="/noctara/precio" rel="external">precio</a>, <a href="/noctara/terminos" rel="external">términos</a> y <a href="/noctara/privacidad" rel="external">privacidad</a>. Quien paga debe tener al menos 16 años. Ayuda con tu compra: <a href="mailto:{contacto}">{contacto}</a>.
+	</p>
 	<details class="privado">
 		<summary>Qué guardamos</summary>
 		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, las monedas que pagaste y en qué las usaste, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste.</p>

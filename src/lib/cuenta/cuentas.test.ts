@@ -155,10 +155,11 @@ describe('compras', () => {
 		await new Cuentas(db, () => t, polar, ORG, otros).reclamarClave(id, 'noctara', 'CLAVE-A');
 		expect((await c.ficha(id)).juegos).toEqual(['noctara']);
 	});
-	it('solo Noctara está a la venta, la cobra Polar y Tebex sigue apagado', () => {
+	it('solo Noctara tiene venta, está en pausa y Tebex sigue apagado', () => {
 		expect(catalogo.filter((j) => seVende(j)).map((j) => j.id)).toEqual(['noctara']);
 		expect(catalogo.filter((j) => j.venta?.abierta && !seVende(j))).toEqual([]);
 		expect(catalogo.flatMap((j) => j.venta?.cobra ?? [])).toEqual(['polar']);
+		expect(catalogo.flatMap((j) => j.venta?.pronto ?? [])).toEqual([true]);
 	});
 });
 

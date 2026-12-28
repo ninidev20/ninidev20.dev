@@ -63,7 +63,9 @@ export class Ventas {
 	async pagar(cuenta: string, id: unknown, llaves: object, con?: unknown) {
 		const j = this.juegos.find((x) => x.id === id), v = j?.venta;
 		const cobra = typeof con === 'string' && con ? con : v?.cobra;
-		if (!j || !v || !cobra || ((!v.abierta || cobra !== v.cobra) && !(await this.prueba(cuenta)))) throw new Malo(404, 'Ese juego no está a la venta.');
+		// En pausa nadie le paga a quien cobra hoy, ni un probador; con otro, solo los probadores.
+		const cerrada = !v?.abierta || cobra !== v.cobra;
+		if (!j || !v || !cobra || (v.pronto && cobra === v.cobra) || (cerrada && !(await this.prueba(cuenta)))) throw new Malo(404, 'Ese juego no está a la venta.');
 		if (await this.hay(`SELECT 1 WHERE ?1 = ?1 AND ${TIENE}`, 0, j.id, cuenta)) throw new Malo(409, 'Ese juego ya es tuyo.');
 		const l = listo(this.cobros, cobra, llaves), c = Object.hasOwn(v.cobro, cobra) ? v.cobro[cobra] : undefined;
 		if (!l || !c?.pago || !c.producto) throw new Malo(503, 'Ahora mismo no se puede pagar. Prueba en un momento.');
