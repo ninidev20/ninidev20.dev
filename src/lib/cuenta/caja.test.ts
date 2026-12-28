@@ -158,3 +158,127 @@ describe('la tienda de monedas', () => {
 		expect(await c.saldo('ana', 'pumzaka')).toBe(0);
 	});
 });
+
+describe('el pase de temporada', () => {
+	const pase = m.pases![0], INICIO = Date.parse('2027-02-05T05:00:00Z');
+	const conPase: JuegoDeCuenta = { ...juego, monedero: { ...juego.monedero!, pases: [{ ...pase, desde: '2027-02-05' }] } };
+	const dia = (n: number, horas = 12) => (t = INICIO + (n - 1) * DIA + horas * 3_600_000);
+	const ver = async (cuenta = 'ana') => (await c.vista(cuenta, 'pumzaka', llaves)).pase!;
+	const saldo = () => c.saldo('ana', 'pumzaka');
+	const compra = async () => { await paga('1'); await c.canjear('ana', 'pumzaka', 'pase-1', 500); };
+	beforeEach(() => { c = new Caja(db, () => t, [conPase], cobros); dia(1); });
+
+	it('sale apagado: treinta días, un premio fijo cada uno y ninguno repetido', async () => {
+		expect(m.pases!.filter((p) => p.desde)).toEqual([]);
+		expect((await new Caja(db, () => t).vista('ana', 'pumzaka', llaves)).pase).toBeNull();
+		await expect(new Caja(db, () => t).canjear('ana', 'pumzaka', 'pase-1', 500)).rejects.toThrow('no está abierto');
+		const todos = pase.dias.flat();
+		expect([pase.dias.length, pase.dias.filter((d) => d[1]).length]).toEqual([30, 10]);
+		const cosas = todos.filter((x) => typeof x === 'string');
+		expect(new Set(cosas).size).toBe(cosas.length);
+		for (const x of cosas) expect(x).toMatch(/^(pinta|gente|espray|bocina|efecto|baile)-\d+$/);
+		// Lo que regresa en monedas nunca paga el siguiente pase.
+		expect(todos.reduce<number>((s, x) => s + (typeof x === 'number' ? x : 0), 0)).toBeLessThan(pase.precio);
+	});
+	it('el calendario entero se ve antes de pagar, y sin cuenta', async () => {
+		const v = (await c.vista(null, 'pumzaka', llaves)).pase!;
+		expect([v.dias, v.hoy, v.tiene, v.listos]).toEqual([pase.dias, 1, false, []]);
+	});
+	it('el día cambia a medianoche de Panamá, y antes de empezar no hay nada', async () => {
+		dia(1, -1);
+		expect([(await ver()).hoy, (await ver()).listos]).toEqual([0, []]);
+		await expect(c.canjear('ana', 'pumzaka', 'pase-1', 500)).rejects.toThrow('no está abierto');
+		dia(1, 0);
+		expect((await ver()).hoy).toBe(1);
+		dia(1, 23.9);
+		expect((await ver()).hoy).toBe(1);
+		dia(2, 0);
+		expect((await ver()).hoy).toBe(2);
+	});
+	it('sin pagar se recoge lo libre, una sola vez y sin perder los días que no entraste', async () => {
+		dia(7);
+		expect((await ver()).listos).toEqual(['l1', 'l4', 'l7']);
+		await c.recoger('ana', 'pumzaka');
+		await expect(c.recoger('ana', 'pumzaka')).rejects.toThrow('Ya recogiste');
+		expect(new Set(await mias())).toEqual(new Set(['espray-8', 'gente-16']));
+		expect(await saldo()).toBe(50);
+		expect((await ver()).recogidos).toEqual(['l1', 'l4', 'l7']);
+		expect(await c.saldo('beto', 'pumzaka')).toBe(0);
+	});
+	it('comprarlo tarde da también lo de los días que ya pasaron', async () => {
+		dia(30);
+		await compra();
+		expect((await ver()).listos).toHaveLength(40);
+		await Promise.allSettled([c.recoger('ana', 'pumzaka'), c.recoger('ana', 'pumzaka')]);
+		const v = await ver();
+		expect([v.listos, v.recogidos.length]).toEqual([[], 40]);
+		expect(await saldo()).toBe(250);
+	});
+	it('al terminar ya no se vende, pero su dueño recoge todo lo suyo', async () => {
+		dia(20);
+		await compra();
+		dia(31);
+		await expect(c.canjear('beto', 'pumzaka', 'pase-1', 500)).rejects.toThrow('no está abierto');
+		expect((await ver('beto')).listos).toEqual([]);
+		expect((await ver()).listos).toHaveLength(40);
+		dia(200);
+		await c.recoger('ana', 'pumzaka');
+		expect((await ver()).recogidos).toHaveLength(40);
+	});
+	it('una temporada nueva no esconde lo que quedó por recoger de la vieja', async () => {
+		await compra();
+		const otra = { ...conPase, monedero: { ...conPase.monedero!, pases: [...conPase.monedero!.pases!, { ...pase, id: 'pase-2', nombre: 'Otra', desde: '2027-04-01', dias: [['pinta-90']] as const }] } };
+		c = new Caja(db, () => t, [otra], cobros);
+		dia(56);
+		expect([(await ver()).id, (await ver('beto')).id]).toEqual(['pase-1', 'pase-2']);
+		await c.recoger('ana', 'pumzaka');
+		expect((await ver()).id).toBe('pase-2');
+	});
+	it('se devuelve en siete días si no has recogido ningún premio pagado', async () => {
+		await compra();
+		await c.devolver('ana', 'pumzaka', 'pase-1');
+		expect([await saldo(), await mias()]).toEqual([500, []]);
+		await c.recoger('ana', 'pumzaka');
+		await c.canjear('ana', 'pumzaka', 'pase-1', 500);
+		// Lo libre no cuenta: ya era suyo.
+		expect((await c.vista('ana', 'pumzaka', llaves)).cuenta!.cosas.find((x) => x.id === 'pase-1')!.devolverHasta).toBeGreaterThan(t);
+		await c.recoger('ana', 'pumzaka');
+		await expect(c.devolver('ana', 'pumzaka', 'pase-1')).rejects.toThrow('se queda contigo');
+		await expect(c.devolver('ana', 'pumzaka', 'pinta-21')).rejects.toThrow('no se devuelve');
+		expect((await c.vista('ana', 'pumzaka', llaves)).cuenta!.cosas.map((x) => x.devolverHasta)).toEqual([0, 0, 0]);
+	});
+	it('unas monedas del pase también bastan para que no se devuelva', async () => {
+		c = new Caja(db, () => t, [{ ...conPase, monedero: { ...conPase.monedero!, pases: [{ ...pase, desde: '2027-02-05', dias: [[50]] }] } }], cobros);
+		await compra();
+		await c.recoger('ana', 'pumzaka');
+		await expect(c.devolver('ana', 'pumzaka', 'pase-1')).rejects.toThrow('se queda contigo');
+		expect(await saldo()).toBe(50);
+	});
+	it('si se devuelve el dinero, se van el pase y sus premios; lo libre se queda', async () => {
+		dia(7);
+		await compra();
+		await c.recoger('ana', 'pumzaka');
+		expect(await saldo()).toBe(100);
+		await devuelve('1');
+		expect(new Set(await mias())).toEqual(new Set(['espray-8', 'gente-16']));
+		expect([await saldo(), (await ver()).tiene]).toEqual([50, false]);
+		// Y si lo vuelve a comprar, los recoge otra vez.
+		await paga('2');
+		await c.canjear('ana', 'pumzaka', 'pase-1', 500);
+		await c.recoger('ana', 'pumzaka');
+		expect([await saldo(), (await ver()).recogidos.length]).toEqual([100, 10]);
+	});
+	it('las monedas del pase no salen como pagos, y al borrar la cuenta no queda rastro', async () => {
+		dia(7);
+		await c.recoger('ana', 'pumzaka');
+		expect((await c.vista('ana', 'pumzaka', llaves)).cuenta!.pagos).toEqual([]);
+		await c.borrar('ana');
+		expect((await db.prepare('SELECT * FROM abonos').all()).results).toEqual([]);
+	});
+	it('el arte de un premio le llega a quien lo recogió', async () => {
+		await compra();
+		for (const x of ['pinta-21', 'pinta-22']) await db.prepare('INSERT INTO arte VALUES (?, ?, ?)').bind('pumzaka', x, `arte-${x}`).run();
+		await c.recoger('ana', 'pumzaka');
+		expect(await c.arte('ana', 'pumzaka')).toEqual({ 'pinta-21': 'arte-pinta-21' });
+	});
+});

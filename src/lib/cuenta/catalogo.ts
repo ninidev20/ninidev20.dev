@@ -58,6 +58,21 @@ export interface Monedero {
 	abierta: boolean;
 	paquetes: readonly Paquete[];
 	cosas: readonly Cosa[];
+	/** Las temporadas del pase, de la más vieja a la más nueva. Las que ya pasaron se quedan: su dueño puede tener premios por recoger. */
+	pases?: readonly Pase[];
+}
+/** Un premio fijo: el id de una cosa o una cantidad de monedas. */
+export type Premio = string | number;
+/** Un pase de temporada: un premio por día, todos a la vista antes de pagar. Nada se sortea. */
+export interface Pase {
+	/** No se cambia nunca: con él se guarda la compra. Empieza por `pase-`. */
+	id: string;
+	nombre: string;
+	precio: number;
+	/** Primer día, `2027-02-05`, a medianoche de Panamá. Vacío: apagado. */
+	desde: string;
+	/** Lo de cada día: primero el premio de quien tiene el pase y después, si hay, el de todo el mundo. */
+	dias: readonly (readonly [Premio, Premio?])[];
 }
 export interface JuegoDeCuenta {
 	id: string;
@@ -150,6 +165,23 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 				{ id: 'mango', nombre: 'Mango con sal', precio: 250 },
 				{ id: 'dragon', nombre: 'Dragón de papel', precio: 500 },
 				{ id: 'aurora', nombre: 'Aurora', precio: 500 }
+			],
+			// Cada id dice qué es dentro del juego: la clase de cosa y su número, que tampoco cambia nunca.
+			pases: [
+				{
+					id: 'pase-1',
+					nombre: 'Carnaval',
+					precio: 500,
+					desde: '',
+					dias: [
+						['pinta-21', 'espray-8'], ['espray-10'], ['gente-18'], ['bocina-6', 'gente-16'], ['efecto-6'],
+						[50], ['pinta-22', 50], ['espray-11'], ['gente-19'], ['baile-6', 'bocina-5'],
+						['espray-12'], ['pinta-23'], ['bocina-7', 'pinta-20'], ['gente-20'], [50],
+						['efecto-7', 'espray-9'], ['espray-13'], ['pinta-24'], ['gente-21', 'efecto-5'], ['baile-7'],
+						['espray-14'], ['bocina-8', 50], ['gente-22'], [50], ['pinta-25', 'gente-17'],
+						['efecto-8'], ['espray-15'], ['gente-23', 'baile-5'], ['baile-8'], ['pinta-26']
+					]
+				}
 			]
 		}
 	}

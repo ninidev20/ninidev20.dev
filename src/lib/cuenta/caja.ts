@@ -1,7 +1,7 @@
 // Las monedas de los juegos. El saldo vive aquí, nunca en el navegador, y no se guarda como un número:
 // siempre es lo que entró menos lo que se gastó, así dos toques a la vez no gastan lo mismo dos veces.
 // Las monedas no se sacan, no se regalan y no pasan de una cuenta a otra.
-import { catalogo, daMonedas, type JuegoDeCuenta } from './catalogo.ts';
+import { catalogo, daMonedas, type JuegoDeCuenta, type Pase, type Premio } from './catalogo.ts';
 import { COBROS, listo, type Aviso, type Cobrador, type Cobros } from './cobros.ts';
 import { Malo, type Base } from './cuentas.ts';
 
@@ -19,6 +19,8 @@ const TABLAS = [
 	// El arte que no va en el repositorio: con id 'libre' lo ve todo el mundo; con el id de una cosa, su dueño.
 	`CREATE TABLE IF NOT EXISTS arte (juego TEXT NOT NULL, id TEXT NOT NULL, datos TEXT NOT NULL, PRIMARY KEY (juego, id))`
 ];
+/** Las monedas que salieron de un pase no son pagos: se reconocen por su referencia. */
+const DE_PASE = `ref GLOB 'pase-*'`;
 const SALDO = `(COALESCE((SELECT SUM(monedas - quitadas) FROM abonos WHERE cuenta = ?1 AND juego = ?2), 0) - COALESCE((SELECT SUM(precio) FROM cosas WHERE cuenta = ?1 AND juego = ?2 AND devuelta IS NULL), 0))`;
 
 export interface Vista {
@@ -29,12 +31,34 @@ export interface Vista {
 	abierta: boolean;
 	paquetes: { id: string; monedas: number; centavos: number }[];
 	cosas: { id: string; precio: number }[];
+	pase: null | VistaPase;
 	cuenta: null | {
 		saldo: number;
 		cosas: { id: string; precio: number; cuando: number; /** Hasta cuándo se puede devolver; 0 si ya no. */ devolverHasta: number }[];
 		pagos: { monedas: number; quitadas: number; centavos: number; cuando: number }[];
 	};
 }
+
+/** Con qué referencia se abonan las monedas de un premio: una sola vez por cuenta, día y fila. */
+const refDe = (p: Pase, k: string, cuenta: string) => `${p.id}:${k}:${cuenta}`;
+
+export interface VistaPase {
+	id: string;
+	nombre: string;
+	precio: number;
+	/** El calendario entero, siempre a la vista. */
+	dias: readonly (readonly [Premio, Premio?])[];
+	/** Qué día va: 0 si no ha empezado, y más que los días que hay si ya terminó. */
+	hoy: number;
+	desde: number;
+	hasta: number;
+	tiene: boolean;
+	/** `p3` es el premio del pase del día 3 y `l3` el libre. */
+	recogidos: string[];
+	/** Lo que se puede recoger ya. */
+	listos: string[];
+}
+type Mia = { cosa: string; precio: number; creada: number };
 
 export class Caja {
 	private listas?: Promise<unknown>;
@@ -75,23 +99,87 @@ export class Caja {
 			abierta: daMonedas(m) && !!listo(this.cobros, m.cobra, llaves),
 			paquetes: m.paquetes.map(({ id, monedas, centavos }) => ({ id, monedas, centavos })),
 			cosas: m.cosas.map(({ id, precio }) => ({ id, precio })),
+			pase: this.enTurno((m.pases ?? []).map((p) => this.mirarPase(p, '', [], []))),
 			cuenta: null
 		};
 		if (!cuenta) return v;
 		const t = this.ahora();
-		const [saldo, cosas, pagos] = await Promise.all([
+		const [saldo, [cosas, refs], pagos] = await Promise.all([
 			this.saldo(cuenta, juego),
-			this.lista<{ cosa: string; precio: number; creada: number }>('SELECT cosa, precio, creada FROM cosas WHERE cuenta = ? AND juego = ? AND devuelta IS NULL ORDER BY id DESC', cuenta, juego),
-			this.lista<{ monedas: number; quitadas: number; centavos: number; creada: number }>('SELECT monedas, quitadas, centavos, creada FROM abonos WHERE cuenta = ? AND juego = ? ORDER BY creada DESC LIMIT 50', cuenta, juego)
+			this.loMio(cuenta, juego),
+			this.lista<{ monedas: number; quitadas: number; centavos: number; creada: number }>(`SELECT monedas, quitadas, centavos, creada FROM abonos WHERE cuenta = ? AND juego = ? AND NOT ${DE_PASE} ORDER BY creada DESC LIMIT 50`, cuenta, juego)
 		]);
-		const hasta = (n: number) => (n + DEVOLVER.dias * DIA > t ? n + DEVOLVER.dias * DIA : 0);
+		v.pase = this.enTurno((m.pases ?? []).map((p) => this.mirarPase(p, cuenta, cosas, refs)));
+		// Un premio no se devuelve, y el pase solo antes de recoger el primero.
+		const fijo = (c: Mia) => !c.precio || (v.pase?.id === c.cosa && v.pase.recogidos.some((k) => k[0] === 'p'));
+		const hasta = (c: Mia) => (!fijo(c) && c.creada + DEVOLVER.dias * DIA > t ? c.creada + DEVOLVER.dias * DIA : 0);
 		v.cuenta = {
 			saldo,
-			cosas: cosas.map((c) => ({ id: c.cosa, precio: c.precio, cuando: c.creada, devolverHasta: hasta(c.creada) })),
+			cosas: cosas.map((c) => ({ id: c.cosa, precio: c.precio, cuando: c.creada, devolverHasta: hasta(c) })),
 			pagos: pagos.map((p) => ({ monedas: p.monedas, quitadas: p.quitadas, centavos: p.centavos, cuando: p.creada }))
 		};
 		return v;
 	}
+	/** Lo que tiene una cuenta, y las referencias de las monedas que le dio un pase. */
+	private loMio(cuenta: string, juego: string) {
+		return Promise.all([
+			this.lista<Mia>('SELECT cosa, precio, creada FROM cosas WHERE cuenta = ? AND juego = ? AND devuelta IS NULL ORDER BY id DESC', cuenta, juego),
+			this.lista<{ ref: string }>(`SELECT ref FROM abonos WHERE cuenta = ? AND juego = ? AND quitadas = 0 AND ${DE_PASE}`, cuenta, juego).then((l) => l.map((x) => x.ref))
+		]);
+	}
+
+	// ── El pase ──
+	/** Los días los cuenta este reloj, no el del navegador. Lo que no se recogió un día sigue ahí al siguiente. */
+	private mirarPase(p: Pase, cuenta: string, cosas: readonly Mia[], refs: readonly string[]): VistaPase | null {
+		if (!p.desde) return null;
+		const desde = Date.parse(`${p.desde}T05:00:00Z`), hasta = desde + p.dias.length * DIA;
+		const hoy = Math.max(0, Math.floor((this.ahora() - desde) / DIA) + 1);
+		const mias = new Set(cosas.map((c) => c.cosa)), dadas = new Set(refs), tiene = mias.has(p.id);
+		const recogidos: string[] = [], listos: string[] = [];
+		p.dias.forEach((d, i) =>
+			d.forEach((q, libre) => {
+				if (q === undefined) return;
+				const k = `${libre ? 'l' : 'p'}${i + 1}`;
+				if (typeof q === 'number' ? dadas.has(refDe(p, k, cuenta)) : mias.has(q)) recogidos.push(k);
+				// Al terminar, quien compró el pase todavía recoge todo lo suyo.
+				else if (cuenta && i < hoy && (tiene || (libre && hoy <= p.dias.length))) listos.push(k);
+			})
+		);
+		return { id: p.id, nombre: p.nombre, precio: p.precio, dias: p.dias, hoy, desde, hasta, tiene, recogidos, listos };
+	}
+	/** Cuál se enseña: uno viejo con premios comprados sin recoger; si no, el último que empezó; si no, el que viene. */
+	private enTurno(l: readonly (VistaPase | null)[]) {
+		const v = l.filter((p) => !!p);
+		return v.find((p) => p.hoy > p.dias.length && p.listos.length) ?? v.findLast((p) => p.hoy > 0) ?? v[0] ?? null;
+	}
+	/** Entrega todo lo que esté listo. Repetirlo no da nada de más. */
+	async recoger(cuenta: string, id: unknown) {
+		const { juego, m } = this.de(id);
+		const [cosas, refs] = await this.loMio(cuenta, juego);
+		const t = this.ahora();
+		// Lo del pase se entrega solo si todavía es suyo: lo mira la misma orden.
+		const si = `WHERE ?5 = 0 OR EXISTS (SELECT 1 FROM cosas WHERE cuenta = ?1 AND juego = ?2 AND cosa = ?6 AND devuelta IS NULL)`;
+		const da = (m.pases ?? []).flatMap((p) =>
+			(this.mirarPase(p, cuenta, cosas, refs)?.listos ?? []).map((k) => {
+				const dePago = k[0] === 'p' ? 1 : 0;
+				const premio = p.dias[+k.slice(1) - 1][dePago ? 0 : 1]!;
+				return typeof premio === 'number'
+					? this.q(`INSERT INTO abonos (ref, cuenta, juego, monedas, centavos, creada) SELECT ?7, ?1, ?2, ?3, 0, ?4 ${si} ON CONFLICT (ref) DO UPDATE SET quitadas = 0`, cuenta, juego, premio, t, dePago, p.id, refDe(p, k, cuenta))
+					: this.q(`INSERT OR IGNORE INTO cosas (cuenta, juego, cosa, precio, creada, por) SELECT ?1, ?2, ?3, 0, ?4, CASE ?5 WHEN 1 THEN ?6 END ${si}`, cuenta, juego, premio, t, dePago, p.id);
+			})
+		);
+		if (!da.length) throw new Malo(409, 'Ya recogiste todo lo de hoy.');
+		await this.db.batch(await Promise.all(da));
+	}
+	private pasesUsados([cosas, refs]: [Mia[], string[]], cuenta: string, pases: readonly Pase[]) {
+		return pases.filter((p) => this.mirarPase(p, cuenta, cosas, refs)?.recogidos.some((k) => k[0] === 'p')).map((p) => p.id);
+	}
+	/** Sin el pase no quedan sus premios. Los libres sí. */
+	private async quitarPase(cuenta: string, juego: string, p: Pase) {
+		await this.correr(`UPDATE cosas SET devuelta = ?, por = 'reembolso' WHERE cuenta = ? AND juego = ? AND por = ? AND devuelta IS NULL`, this.ahora(), cuenta, juego, p.id);
+		await this.correr('UPDATE abonos SET quitadas = monedas WHERE cuenta = ? AND juego = ? AND ref GLOB ?', cuenta, juego, `${p.id}:p*`);
+	}
+
 	/** Lo que sale en la biblioteca, por juego. Solo los que tienen algo. */
 	async resumen(cuenta: string) {
 		const r: Record<string, { saldo: number; cosas: string[] }> = {};
@@ -138,7 +226,11 @@ export class Caja {
 	/** Si se devolvió dinero ya gastado, lo último que se compró regresa a la tienda hasta que el saldo no deba. */
 	private async cuadrar(cuenta: string, juego: string) {
 		while ((await this.saldo(cuenta, juego)) < 0) {
-			if (!(await this.correr(`UPDATE cosas SET devuelta = ?, por = 'reembolso' WHERE id = (SELECT MAX(id) FROM cosas WHERE cuenta = ? AND juego = ? AND devuelta IS NULL AND precio > 0)`, this.ahora(), cuenta, juego))) return;
+			const [x] = await this.lista<{ id: number; cosa: string }>('SELECT id, cosa FROM cosas WHERE cuenta = ? AND juego = ? AND devuelta IS NULL AND precio > 0 ORDER BY id DESC LIMIT 1', cuenta, juego);
+			if (!x) return;
+			await this.correr(`UPDATE cosas SET devuelta = ?, por = 'reembolso' WHERE id = ? AND devuelta IS NULL`, this.ahora(), x.id);
+			const p = this.de(juego).m.pases?.find((q) => q.id === x.cosa);
+			if (p) await this.quitarPase(cuenta, juego, p);
 		}
 	}
 
@@ -146,29 +238,34 @@ export class Caja {
 	/** `visto` es el precio que había en pantalla: si cambió, se avisa antes de gastar. */
 	async canjear(cuenta: string, id: unknown, cosa: unknown, visto: unknown) {
 		const { juego, m } = this.de(id);
-		const c = m.cosas.find((x) => x.id === cosa);
+		const pase = m.pases?.find((x) => x.id === cosa);
+		const c = m.cosas.find((x) => x.id === cosa) ?? pase;
 		if (!c) throw new Malo(404, 'Eso no se vende aquí.');
+		const va = pase && this.mirarPase(pase, '', [], []);
+		if (pase && !(va && va.hoy > 0 && va.hoy <= pase.dias.length)) throw new Malo(409, 'Ese pase no está abierto.');
 		if (visto !== c.precio) throw new Malo(409, `El precio cambió: ahora cuesta ${c.precio}.`);
 		// Mirar el saldo y gastar es una sola orden: no hay hueco entre las dos.
 		const bien = await this.correr(`INSERT INTO cosas (cuenta, juego, cosa, precio, creada) SELECT ?1, ?2, ?3, ?4, ?5 WHERE ${SALDO} >= ?4 AND NOT EXISTS (SELECT 1 FROM cosas WHERE cuenta = ?1 AND juego = ?2 AND cosa = ?3 AND devuelta IS NULL)`, cuenta, juego, c.id, c.precio, this.ahora());
 		if (bien) return;
 		const s = await this.saldo(cuenta, juego);
-		throw s < c.precio && !(await this.tiene(cuenta, juego, c.id)) ? new Malo(402, `Te faltan ${c.precio - s} ${m.moneda[1]}.`) : new Malo(409, 'Esa ya es tuya.');
+		throw s < c.precio && !(await this.tiene(cuenta, juego, c.id)) ? new Malo(402, `Te faltan ${c.precio - s} ${m.moneda[1]}.`) : new Malo(409, pase ? 'Ya tienes el pase.' : 'Esa ya es tuya.');
 	}
 	private async tiene(cuenta: string, juego: string, cosa: string) {
 		return !!(await this.lista('SELECT 1 FROM cosas WHERE cuenta = ? AND juego = ? AND cosa = ? AND devuelta IS NULL', cuenta, juego, cosa)).length;
 	}
 	/** Regresa las monedas, no el dinero: eso lo hace una persona desde quien cobra. */
 	async devolver(cuenta: string, id: unknown, cosa: unknown) {
-		const { juego } = this.de(id);
+		const { juego, m } = this.de(id);
 		const t = this.ahora(), una = String(cosa ?? '');
+		if (una && !m.cosas.some((x) => x.id === una) && !m.pases?.some((x) => x.id === una)) throw new Malo(404, 'Eso no se devuelve.');
 		const bien = await this.correr(
-			`UPDATE cosas SET devuelta = ?4, por = 'persona' WHERE cuenta = ?1 AND juego = ?2 AND cosa = ?3 AND devuelta IS NULL AND creada > ?5 AND (SELECT COUNT(*) FROM cosas WHERE cuenta = ?1 AND juego = ?2 AND por = 'persona' AND devuelta > ?6) < ?7`,
+			`UPDATE cosas SET devuelta = ?4, por = 'persona' WHERE cuenta = ?1 AND juego = ?2 AND cosa = ?3 AND devuelta IS NULL AND precio > 0 AND creada > ?5 AND NOT EXISTS (SELECT 1 FROM cosas WHERE cuenta = ?1 AND juego = ?2 AND por = ?3 AND devuelta IS NULL) AND NOT EXISTS (SELECT 1 FROM abonos WHERE cuenta = ?1 AND juego = ?2 AND quitadas = 0 AND ref GLOB ?3 || ':p*') AND (SELECT COUNT(*) FROM cosas WHERE cuenta = ?1 AND juego = ?2 AND por = 'persona' AND devuelta > ?6) < ?7`,
 			cuenta, juego, una, t, t - DEVOLVER.dias * DIA, t - DEVOLVER.cada * DIA, DEVOLVER.veces
 		);
 		if (bien) return;
 		const [c] = await this.lista<{ creada: number }>('SELECT creada FROM cosas WHERE cuenta = ? AND juego = ? AND cosa = ? AND devuelta IS NULL', cuenta, juego, una);
 		if (!c) throw new Malo(404, 'Eso no lo tienes.');
+		if (this.pasesUsados(await this.loMio(cuenta, juego), cuenta, m.pases ?? []).includes(una)) throw new Malo(403, 'Ya recogiste premios de ese pase, así que se queda contigo.');
 		throw new Malo(403, c.creada <= t - DEVOLVER.dias * DIA ? `Ya pasaron los ${DEVOLVER.dias} días para devolverla.` : `Ya devolviste ${DEVOLVER.veces} en ${DEVOLVER.cada} días. Escríbenos y lo vemos.`);
 	}
 
@@ -183,6 +280,6 @@ export class Caja {
 	}
 	/** Se va todo menos el pago, que queda sin dueño: hace falta si después hay un reembolso. */
 	async borrar(cuenta: string) {
-		await this.db.batch([await this.q('DELETE FROM cosas WHERE cuenta = ?', cuenta), await this.q(`UPDATE abonos SET cuenta = '' WHERE cuenta = ?`, cuenta)]);
+		await this.db.batch([await this.q('DELETE FROM cosas WHERE cuenta = ?', cuenta), await this.q(`DELETE FROM abonos WHERE cuenta = ? AND ${DE_PASE}`, cuenta), await this.q(`UPDATE abonos SET cuenta = '' WHERE cuenta = ?`, cuenta)]);
 	}
 }

@@ -21,6 +21,24 @@ Reglas que cuida la caja:
 
 Las monedas no se sacan, no se regalan y no pasan de una cuenta a otra. Siempre se dice al lado cuánto es en dólares, los precios caben justos en los paquetes, y nada sale al azar.
 
+## El pase de temporada
+
+Treinta días con un premio fijo cada uno, más diez libres para todo el mundo. Vive en `pases`, dentro del `monedero`, y está **apagado**: `desde` va vacío.
+
+- **El calendario entero se ve antes de pagar.** Nada se sortea y ningún premio cambia la pelea.
+- **Los días los cuenta el servidor**, desde la medianoche de Panamá. Cambiar la hora del aparato no adelanta nada.
+- **No entrar un día no hace perder nada.** Los premios se acumulan, y quien compra el pase tarde recibe también los de los días que ya pasaron.
+- **Al terminar** ya no se vende ni se recoge lo libre, pero quien lo compró recoge todo lo suyo cuando quiera. Por eso una temporada vieja no se borra del catálogo.
+- **Se devuelve** en 7 días, mientras no se haya recogido un premio pagado. Si se reembolsa el dinero, se van el pase, sus premios y sus monedas; lo libre se queda.
+
+| En el catálogo | Qué es |
+|---|---|
+| `['pinta-21', 'espray-8']` | El premio de quien tiene el pase y el libre de ese día |
+| `50` | Monedas. No cuentan como pago y no dan para el siguiente pase |
+| `pinta-21` | La clase de cosa y su número dentro del juego. No se cambia nunca |
+
+Para encenderlo: `desde: '2027-02-05'` (el primer día) y su arte en la base. Hace falta que las monedas ya se vendan. Otra temporada es otra entrada al final de `pases`, con otro `id` que empiece por `pase-`.
+
 ## Lo que falta para vender
 
 Elegir quién cobra. Tebex está listo en `cobros.ts` y apagado; encenderlo está en [pagos.md](pagos.md). Mientras `cobra` esté vacío nada se puede pagar, aunque alguien ponga `abierta: true`.
