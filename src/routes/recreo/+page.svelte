@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
+	import Cabecera, { type Escena } from '#lib/portada/Cabecera.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
 	import EmblemaRecreo from '#lib/juegos/EmblemaRecreo.svelte';
 	import Estante from '#lib/juegos/Estante.svelte';
@@ -16,6 +17,36 @@
 		nombreCategoria,
 		type Categoria
 	} from '#lib/destinos.ts';
+
+	const escenas: Escena[] = [
+		{
+			imagen: 'recreo-campana',
+			alt: 'El creador de NiniDev20 corre por un camino de piedra detrás de Nini, bajo una campana enorme que cuelga de un cerezo; al fondo hay islas flotantes y una sala de juegos',
+			nombre: 'La campana del recreo',
+			titulo: 'Recreo',
+			realce: ', la magia de divertirse.',
+			texto: 'Los juegos de NiniDev20. Entras y ya estás jugando: sin instalar nada y sin cuenta.',
+			acciones: [{ texto: 'Ver los juegos', href: '#juegos' }]
+		},
+		{
+			imagen: 'recreo-heliara',
+			alt: 'El creador de NiniDev20 derrapa en un kart dorado por una pista sobre el mar, con Nini volando a su lado',
+			nombre: 'Carreras en Heliara',
+			titulo: 'Derrapa ',
+			realce: 'en Heliara.',
+			texto: 'Rompe la piñata, suelta lo que te toque y que el de atrás se cuide.',
+			acciones: [{ texto: 'Jugar Heliara', ...destinos.heliara }]
+		},
+		{
+			imagen: 'recreo-noctara',
+			alt: 'Un héroe de bufanda roja golpea con un martillo gigante a una horda de criaturas moradas en un bosque de noche, mientras Nini lo anima',
+			nombre: 'Combate en Noctara',
+			titulo: 'Aguanta la noche ',
+			realce: 'en Noctara.',
+			texto: 'Inventa tus hechizos, renace en otra raza y mira hasta qué ola llegas.',
+			acciones: [{ texto: 'Jugar Noctara', ...destinos.noctara }]
+		}
+	];
 
 	let filtro: Categoria | 'todas' = $state('todas');
 	const visibles = $derived(new Set(filtrar(experiencias, filtro).map((e) => e.id)));
@@ -62,18 +93,10 @@
 
 <!-- Todos los juegos (juegos.ts) y, debajo, las partidas que viven dentro de Myria. -->
 <main class="juegos">
-	<section class="catalogo" aria-labelledby="titulo">
-		<nav class="migas" aria-label="Estás en">
-			<a href={destinos.inicio.href}>Inicio</a> <span aria-hidden="true">/</span>
-			<span aria-current="page">Recreo</span>
-		</nav>
-		<header class="cabeza">
-			<div>
-				<h1 id="titulo">Recreo<em>, la magia de divertirse.</em></h1>
-				<p class="entrada">Los juegos de NiniDev20, para jugar en tu navegador. Entras y ya estás jugando: sin instalar nada y sin cuenta.</p>
-			</div>
-			<div class="emblema"><EmblemaRecreo /></div>
-		</header>
+	<Cabecera seccion="Recreo" {escenas}>{#snippet emblema()}<EmblemaRecreo />{/snippet}</Cabecera>
+
+	<section class="catalogo" id="juegos" aria-labelledby="titulo">
+		<h2 class="dentro-de primero" id="titulo">¿Qué jugamos <em>hoy?</em></h2>
 		<Estante lista={juegos} />
 
 		<h2 class="dentro-de">Dentro de Myria</h2>
@@ -102,47 +125,14 @@
 	}
 
 	.catalogo {
+		scroll-margin-top: 1rem;
 		width: var(--ancho);
 		margin-inline: auto;
 		padding: 1.25rem 0 3rem;
 	}
 
-	.migas {
-		font-size: 0.9rem;
-		color: #bfbbcb;
-	}
 
-	.migas a {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		color: #dfcaff;
-	}
 
-	.migas a:hover {
-		color: #fff;
-	}
-
-	.cabeza {
-		display: grid;
-		align-items: center;
-		gap: 0 3rem;
-	}
-
-	.emblema {
-		width: min(15rem, 58vw);
-		margin-inline: auto;
-	}
-
-	@media (min-width: 56rem) {
-		.cabeza {
-			grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-		}
-
-		.emblema {
-			width: min(22rem, 100%);
-		}
-	}
 
 	.dentro-de {
 		margin: 3.5rem 0 1rem;
@@ -151,25 +141,13 @@
 		letter-spacing: -0.03em;
 	}
 
-	h1 {
-		margin: 0.8rem 0;
-		font-family: var(--fuente-titulo);
-		font-size: clamp(2.5rem, 6.6vw, 5rem);
-		line-height: 0.98;
-		letter-spacing: -0.06em;
-		text-wrap: balance;
+	.primero {
+		margin-top: 0;
 	}
 
-	h1 em {
+	em {
 		color: #c49bff;
 		font-style: normal;
-	}
-
-	.entrada {
-		max-width: 40ch;
-		margin: 0 0 1.5rem;
-		color: #bfbbcb;
-		font-size: clamp(1.02rem, 2vw, 1.15rem);
 	}
 
 	.filtros {
