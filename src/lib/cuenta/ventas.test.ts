@@ -1,7 +1,8 @@
 import { createHash, createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { catalogo, type JuegoDeCuenta } from './catalogo';
+import { Caja } from './caja';
+import { catalogo, NINARIOS, type JuegoDeCuenta, type Moneda } from './catalogo';
 import { abrirCesta } from './cesta';
 import { COBROS, listo } from './cobros';
 import { Cuentas, type Base, type Orden } from './cuentas';
@@ -25,6 +26,8 @@ const conTebex = (cobra: string): JuegoDeCuenta[] =>
 		: j
 	);
 
+const moneda: Moneda = { ...NINARIOS, abierta: true, paquetes: NINARIOS.paquetes.map((p) => ({ ...p, cobro: { tebex: { pago: `pkg_2_${p.id}`, producto: p.id } } })) };
+
 /** Un aviso como los de docs.tebex.io/developers/webhooks/overview, firmado como dicen allá. */
 const pago = (type: string, cambio: object = {}) => ({
 	id: 'aviso-1', type, date: '2026-12-27T12:00:00+00:00',
@@ -40,9 +43,9 @@ const leer = (x: unknown, firma?: string) => {
 	const cuerpo = JSON.stringify(x);
 	return tebex.leer(new Headers({ 'x-signature': firma ?? firmar(cuerpo) }), cuerpo, SECRETO);
 };
-let t: number, db: Base, ana: string, beto: string, v: Ventas;
+let t: number, db: Base, ana: string, beto: string, v: Ventas, caja: Caja;
 /** Todo el camino del aviso: firma, lectura y entrega. */
-const llega = async (x: unknown) => repartir('tebex', (await leer(x))!, v);
+const llega = async (x: unknown) => repartir('tebex', (await leer(x))!, v, caja);
 const probador = async (c: string) => { await v.de(c); await db.prepare('INSERT INTO probadores VALUES (?)').bind(c).run(); };
 
 beforeEach(async () => {
@@ -53,6 +56,7 @@ beforeEach(async () => {
 	ana = await crear('ana');
 	beto = await crear('beto');
 	v = new Ventas(db, () => t, conTebex('tebex'));
+	caja = new Caja(db, () => t, conTebex('tebex'), COBROS, moneda);
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -156,6 +160,27 @@ describe('comprar un juego con Tebex', () => {
 		expect(await llega(pago('payment.completed', { products: [{ id: 78, quantity: 1 }, { quantity: 1 }] }))).toEqual(['nada', 'nada']);
 		expect(await v.de(ana)).toEqual([]);
 	});
+	it('un mismo pago puede traer el juego y ninarios, y devolverse entero', async () => {
+		const products = [{ id: 77, quantity: 1 }, { id: 500, quantity: 2, paid_price: { amount: 9.98, currency: 'USD' } }];
+		expect(await llega(pago('payment.completed', { products }))).toEqual(['listo', 'listo']);
+		expect([await v.de(ana), await caja.saldo(ana)]).toEqual([['noctara'], 1000]);
+		await llega(pago('payment.refunded', { status: { id: 2 }, products }));
+		expect([await v.de(ana), await caja.saldo(ana)]).toEqual([[], 0]);
+	});
+	it('los ninarios se pueden pagar más de una vez, y cada recibo cuenta', async () => {
+		const products = [{ id: 250, quantity: 1, paid_price: { amount: 2.99, currency: 'USD' } }];
+		for (const transaction_id of ['tbx-1', 'tbx-2', 'tbx-2']) await llega(pago('payment.completed', { transaction_id, products }));
+		expect(await caja.saldo(ana)).toBe(500);
+		expect(await v.de(ana)).toEqual([]);
+	});
+	it('los ninarios de prueba solo le llegan a un probador', async () => {
+		const x = pago('payment.completed', { payment_method: { name: 'Test Payments', refundable: true }, products: [{ id: 500, quantity: 1 }] });
+		expect(await llega(x)).toEqual(['ensayo']);
+		expect(await caja.saldo(ana)).toBe(0);
+		await probador(ana);
+		expect(await llega(x)).toEqual(['listo']);
+		expect(await caja.saldo(ana)).toBe(500);
+	});
 	it('los pagos de prueba solo le llegan a un probador', async () => {
 		const gratis = { payment_method: { name: 'Test Payments', refundable: true } };
 		expect(await llega(pago('payment.completed', gratis))).toEqual(['ensayo']);
@@ -245,6 +270,15 @@ describe('la cesta', () => {
 			{ url: 'https://headless.tebex.io/api/accounts/tienda-1/baskets', cuerpo: { complete_url: `${sitio}/cuenta?gracias=noctara&por=tebex`, cancel_url: `${sitio}/cuenta`, complete_auto_redirect: true, custom: { cuenta: ana } } },
 			{ url: 'https://headless.tebex.io/api/baskets/1a-ff/packages', cuerpo: { package_id: 'pkg_1_77', quantity: 1, custom: { cuenta: ana } } }
 		]);
+	});
+	it('los ninarios vuelven a la tienda del juego, o a la cuenta si se pagaron ahí', async () => {
+		const ir = async (juego?: string) => abrirCesta(new URLSearchParams((await caja.pagar(ana, juego, '500', llaves)).split('#')[1]), sitio, 'tienda-1', red());
+		await ir('pumzaka');
+		expect(pedidos[0].cuerpo).toMatchObject({ complete_url: `${sitio}/pumzaka/?monedas`, cancel_url: `${sitio}/pumzaka/?tienda` });
+		pedidos = [];
+		await ir();
+		expect(pedidos[0].cuerpo).toMatchObject({ complete_url: `${sitio}/cuenta?tenia=0`, cancel_url: `${sitio}/cuenta` });
+		expect(pedidos[1].cuerpo).toMatchObject({ package_id: 'pkg_2_500' });
 	});
 	it('sin tienda no le habla a Tebex', async () => {
 		await expect(abrirCesta(await de(), sitio, '', red())).rejects.toThrow('No se cobró nada');
