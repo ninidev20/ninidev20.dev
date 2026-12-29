@@ -2,10 +2,10 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 mkdirSync('fotos', { recursive: true });
-createServer((q, r) => (r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }), r.end(readFileSync('aevora.html')))).listen(4190);
+createServer((q, r) => (r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }), r.end(readFileSync('aevora.html')))).listen(4300);
 const lineas = [];
 const di = (t) => (console.log(t), lineas.push(t), writeFileSync('fotos/informe.txt', lineas.join('\n')));
-const paginas = { aevora: 'http://localhost:4190/aevora/', portada: 'http://localhost:4173/', recreo: 'http://localhost:4173/recreo/', proyectos: 'http://localhost:4173/proyectos' };
+const paginas = { aevora: "http://localhost:4300/aevora/" };
 await Promise.all([[chromium, 'chromium'], [firefox, 'firefox'], [webkit, 'webkit']].map(async ([m, n]) => {
 	const nav = await m.launch();
 	await Promise.all(Object.entries(paginas).map(async ([id, u]) => {
