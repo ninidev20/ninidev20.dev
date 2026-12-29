@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { accionDe, type Juego } from '#lib/juegos.ts';
+	import Gustos from '#lib/gustos/Gustos.svelte';
 	import Gente from '#lib/numeros/Gente.svelte';
 	import Estado from './Estado.svelte';
 	import Ventana from './Ventana.svelte';
@@ -24,9 +25,12 @@
 					<p class="linea"><Estado estado={j.estado} /> <span>{j.genero}</span></p>
 					<h3>{j.nombre}</h3>
 					<p>{j.resumen}</p>
-					<a href={accion.href} rel={accion.externo ? 'external noopener' : undefined}
-						>{accion.texto}<span class="solo-lectores"> de {j.nombre}</span> <span aria-hidden="true">→</span></a
-					>
+					<div class="pie">
+						<a href={accion.href} rel={accion.externo ? 'external noopener' : undefined}
+							>{accion.texto}<span class="solo-lectores"> de {j.nombre}</span> <span aria-hidden="true">→</span></a
+						>
+						<Gustos id={j.id} nombre={j.nombre} />
+					</div>
 				</div>
 			</article>
 		</li>
@@ -91,9 +95,18 @@
 		letter-spacing: -0.03em;
 	}
 
-	a {
+	.pie {
+		--lado: end;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		width: 100%;
 		margin-top: auto;
 		padding-top: 0.4rem;
+	}
+
+	a {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.4rem;
@@ -126,7 +139,7 @@
 			justify-content: center;
 			padding: 1.5rem 1.75rem;
 		}
-		li:first-child:nth-last-child(odd) a {
+		li:first-child:nth-last-child(odd) .pie {
 			margin-top: 0.6rem;
 		}
 	}

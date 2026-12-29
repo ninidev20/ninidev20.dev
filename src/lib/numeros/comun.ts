@@ -12,7 +12,7 @@ export const diaDe = (t: number) => new Date(t - 5 * 3600_000).toISOString().sli
 export const ultimosDias = (hoy: string, cuantos: number) => Array.from({ length: cuantos }, (_, i) => new Date(Date.parse(hoy) - (cuantos - 1 - i) * 86_400_000).toISOString().slice(0, 10));
 
 /** Lo que ve cualquiera. Lo que no está, no se dice. */
-export type Publico = Record<string, { ahora?: number; partidas: number }>;
+export type Publico = Record<string, { ahora?: number; partidas?: number; /** Likes. */ gustos?: number }>;
 export interface Dia {
 	dia: string;
 	juego: string;

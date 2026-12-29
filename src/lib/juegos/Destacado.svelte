@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { destinos } from '#lib/destinos.ts';
 	import { accionDe, type Juego } from '#lib/juegos.ts';
+	import Gustos from '#lib/gustos/Gustos.svelte';
 	import Gente from '#lib/numeros/Gente.svelte';
 	import Estado from './Estado.svelte';
 	import Ventana from './Ventana.svelte';
@@ -27,6 +28,7 @@
 				>
 				<a class="segundo" href={destinos.juegos.href}>Ver todo en Recreo <span aria-hidden="true">→</span></a>
 			</div>
+			<div class="gustos"><Gustos id={juego.id} nombre={juego.nombre} /></div>
 		</div>
 	</div>
 </section>
@@ -92,6 +94,10 @@
 
 	.acciones > .boton:hover {
 		filter: brightness(1.08);
+	}
+
+	.gustos {
+		margin: 0.5rem 0 0 -0.6rem;
 	}
 
 	@media (min-width: 56rem) {

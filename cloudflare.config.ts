@@ -15,6 +15,8 @@ export default defineConfig({
 			CUENTAS: bindings.d1({ name: 'ninidev20-cuentas' }),
 			NUMEROS: bindings.d1({ name: 'ninidev20-numeros' }),
 			FRENO: bindings.rateLimit({ namespace: '7202', simple: { limit: 60, period: 60 } }),
+			// Likes por minuto desde una misma red: de sobra para una persona, poco para inflar un juego.
+			FRENO_GUSTOS: bindings.rateLimit({ namespace: '7203', simple: { limit: 15, period: 60 } }),
 			GITHUB_SECRETO: bindings.secret(),
 			RESEND_LLAVE: bindings.secret(),
 			TEBEX_AVISOS: bindings.secret()
