@@ -15,7 +15,7 @@ import Comunidad from './portada/Comunidad.svelte';
 const rutasPropias = rutasDePaginas(Object.keys(import.meta.glob('/src/routes/**/+page.svelte')));
 
 /** Rutas de ninidev20.dev que sirve otro Worker y se comprobaron en vivo (2026-12-17). */
-const deOtroWorker = ['/essia/', '/eidos/', '/kinetra/', '/myria/', '/myria/explorar', '/myria/mundos', '/myria/partida', '/aevora/', '/noctara/', '/pumzaka/'];
+const deOtroWorker = ['/essia/', '/eidos/', '/kinetra/', '/myria/', '/myria/explorar', '/myria/mundos', '/myria/partida', '/aevora/', '/noctara/', '/pumzaka/', '/heliara/'];
 
 const todos = [
 	...Object.values(destinos).map((d) => d.href),

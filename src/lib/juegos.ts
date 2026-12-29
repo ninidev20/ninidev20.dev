@@ -63,6 +63,20 @@ export const juegos: readonly Juego[] = [
 		fondo: '#12262b'
 	},
 	{
+		id: 'heliara',
+		nombre: 'Heliara',
+		genero: 'Carreras · Con objetos',
+		frase: 'En la última vuelta cae el sol y cambia la pista.',
+		resumen: 'Derrapa, rompe piñatas y suelta objetos. Corre solo, con amigos por enlace o con gente al azar. La demo trae Costa Mangle.',
+		estado: 'pruebas',
+		repo: repo('heliara'),
+		jugar: destinos.heliara,
+		...clip('heliara'),
+		descripcion: 'Heliara: una rana dorada en un carrito raspa una curva, rompe una piñata y esquiva una bola de raspao',
+		acento: '#ffd23f',
+		fondo: '#2c2240'
+	},
+	{
 		id: 'aevora',
 		nombre: 'Aevora',
 		genero: 'Aventura · Fantasía acogedora',
