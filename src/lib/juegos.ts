@@ -11,7 +11,9 @@ import { destinos, type Destino } from './destinos';
 export const ESTADOS_JUEGO = {
 	juega: 'Juega ya',
 	pruebas: 'En pruebas',
-	camino: 'En camino'
+	camino: 'En camino',
+	/** Cerrado por ahora: sin botón de jugar ni conteo en toda la web, aunque la ficha conserve `jugar`. */
+	pronto: 'Próximamente'
 } as const;
 export type EstadoJuego = keyof typeof ESTADOS_JUEGO;
 
@@ -71,8 +73,8 @@ const fichas: readonly Juego[] = [
 		nombre: 'Aevora',
 		genero: 'Aventura · Fantasía acogedora',
 		frase: 'Un pueblo con un misterio en el molino.',
-		resumen: 'Camina, habla con la gente y hornea pan. Hoy se prueba el prototipo; este pueblo nuevo se está armando.',
-		estado: 'pruebas',
+		resumen: 'Camina, habla con la gente y hornea pan. Este pueblo nuevo se está armando.',
+		estado: 'pronto',
 		desde: '2026-12-18',
 		repo: repo('aevora'),
 		jugar: destinos.aevora,
@@ -89,7 +91,7 @@ const fichas: readonly Juego[] = [
 		genero: 'Mundos de bloques',
 		frase: 'Un mundo por bloques.',
 		resumen: 'Levanta tu casa, vence al guardián del claro y juega con tus amigos por enlace.',
-		estado: 'juega',
+		estado: 'pronto',
 		desde: '2026-12-11',
 		repo: repo('myria'),
 		jugar: destinos.myriaMundos,
@@ -173,8 +175,15 @@ export const myriaPorDentro: Toma = {
 
 export const destacado = juegos[0];
 
+/** Se puede jugar hoy. */
+export const seJuega = (j: Juego) => !!j.jugar && j.estado !== 'pronto';
+/** Está como «Próximamente»: lo consultan la cuenta, /proyectos y lo de Myria en la portada y en Recreo. */
+export const vienePronto = (id: string) => juegos.some((j) => j.id === id && j.estado === 'pronto');
+/** «Heliara, Zadkira y Noctara»: los que se juegan hoy, para describir la página. */
+export const nombresAbiertos = new Intl.ListFormat('es').format(juegos.filter(seJuega).map((j) => j.nombre));
+
 /** El botón de cada juego según cómo está. Lo que se abre se juega; la etiqueta ya dice si está en pruebas. */
 export function accionDe(j: Juego): { texto: string } & Destino {
-	if (j.jugar) return { texto: 'Jugar', ...j.jugar };
+	if (j.jugar && seJuega(j)) return { texto: 'Jugar', ...j.jugar };
 	return { texto: 'Ver el código', href: j.repo, externo: true };
 }
