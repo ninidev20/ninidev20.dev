@@ -137,7 +137,7 @@ const fichas: readonly Juego[] = [
 		nombre: 'Zadkira',
 		genero: 'Zombis · Por oleadas',
 		frase: 'Si amanece prendido, descansan.',
-		resumen: 'Los muertos vienen a apagar el farol. Escoge tu clase, mejora tus armas y aguanta la noche, solo, con amigos o con gente al azar.',
+		resumen: 'Los muertos vienen a apagar el farol. Mejora tus armas y aguanta la noche, solo, con amigos o con gente al azar. La demo trae La Plaza y dos clases.',
 		estado: 'pruebas',
 		desde: '2026-12-28',
 		repo: repo('zadkira'),
