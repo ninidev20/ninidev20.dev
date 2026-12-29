@@ -14,7 +14,7 @@
 	let menuAbierto = $state(false);
 	let resumenMenu: HTMLElement | undefined = $state();
 
-	/** La pestaña activa: Juegos en /games/; Herramientas la sirve otro Worker. */
+	/** La pestaña activa: Recreo en /recreo/; Herramientas la sirve otro Worker. */
 	function actual(href: string): 'page' | undefined {
 		if (href.startsWith('/#')) return undefined;
 		return page.url.pathname === href || page.url.pathname === href.replace(/\/$/, '')
@@ -52,7 +52,7 @@
 						<a
 							href={s.href}
 							rel={s.externo ? 'external' : undefined}
-							aria-current={actual(s.href)}>{s.texto}</a
+							aria-current={actual(s.href)}>{s.texto}{#if s.nota}<small class="nota">{' '}{s.nota}</small>{/if}</a
 						>
 					</li>
 				{/each}
@@ -74,7 +74,7 @@
 								href={s.href}
 								rel={s.externo ? 'external' : undefined}
 								aria-current={actual(s.href)}
-								onclick={() => (menuAbierto = false)}>{s.texto}</a
+								onclick={() => (menuAbierto = false)}>{s.texto}{#if s.nota}<small class="nota">{' '}{s.nota}</small>{/if}</a
 							>
 						</li>
 					{/each}
@@ -120,6 +120,13 @@
 </footer>
 
 <style>
+	.nota {
+		margin-left: 0.4em;
+		font-size: 0.8em;
+		font-weight: 500;
+		opacity: 0.75;
+	}
+
 	.saltar {
 		position: absolute;
 		left: 1rem;

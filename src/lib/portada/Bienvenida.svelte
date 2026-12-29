@@ -15,7 +15,7 @@
 		alt="Nini, un robot blanco de cresta morada con un anillo de luz, flota al atardecer frente a su creador, que está sentado de espaldas con una sudadera morada"
 	>
 		<p class="consola" aria-hidden="true">&gt; nini.wake()<span class="cursor"></span></p>
-		<h1 id="titulo">Entra a mundos.<br /><em>Crea cosas.</em></h1>
+		<h1 id="titulo">Vamos al recreo.<br /><em>Y a crear cosas.</em></h1>
 		<p class="entrada">Juegos de navegador y herramientas abiertas, hechos en Panamá.</p>
 		<div class="botones">
 			<a class="lleno" href="#destacado">Ver juegos <span aria-hidden="true">↓</span></a>

@@ -54,8 +54,8 @@
 </script>
 
 <Seo
-	titulo="Juegos · NiniDev20"
-	descripcion="Los juegos de navegador de NiniDev20: Pumzaka, Noctara, Aevora y Myria. En camino: Heliara, Zadkira y Villamona."
+	titulo="Recreo · Los juegos de NiniDev20"
+	descripcion="Recreo, los juegos de navegador de NiniDev20: Pumzaka, Noctara, Aevora y Myria. En camino: Heliara, Zadkira y Villamona."
 />
 
 <!-- Todos los juegos (juegos.ts) y, debajo, las partidas que viven dentro de Myria. -->
@@ -63,10 +63,10 @@
 	<section class="catalogo" aria-labelledby="titulo">
 		<nav class="migas" aria-label="Estás en">
 			<a href={destinos.inicio.href}>Inicio</a> <span aria-hidden="true">/</span>
-			<span aria-current="page">Juegos</span>
+			<span aria-current="page">Recreo</span>
 		</nav>
-		<h1 id="titulo">Juega <em>a tu manera.</em></h1>
-		<p class="entrada">Cada juego dice cómo está: algunos ya se juegan y otros vienen en camino.</p>
+		<h1 id="titulo">Recreo<em>, la magia de divertirse.</em></h1>
+		<p class="entrada">Los juegos de NiniDev20, para jugar en tu navegador. Cada uno dice cómo está: algunos ya se juegan y otros vienen en camino.</p>
 		<Estante lista={juegos} />
 
 		<h2 class="dentro-de">Dentro de Myria</h2>
@@ -126,7 +126,7 @@
 	h1 {
 		margin: 0.8rem 0;
 		font-family: var(--fuente-titulo);
-		font-size: clamp(2.6rem, 8vw, 6.25rem);
+		font-size: clamp(2.5rem, 6.6vw, 5rem);
 		line-height: 0.98;
 		letter-spacing: -0.06em;
 		text-wrap: balance;

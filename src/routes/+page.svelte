@@ -52,7 +52,7 @@
 
 	<section class="capitulo juegos" id="juegos" aria-labelledby="juegos-titulo">
 		<div class="dentro">
-			<h2 id="juegos-titulo">¿Qué jugamos <em>hoy?</em></h2>
+			<h2 id="juegos-titulo">Ya están <em>en Recreo.</em></h2>
 			<Estante lista={juegos.slice(1)} />
 		</div>
 	</section>

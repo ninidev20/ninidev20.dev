@@ -16,7 +16,7 @@ import type { Movimientos, Rig } from "#lib/vitrinas/kinetra/motor/tipos.ts";
 import rig from "#lib/vitrinas/kinetra/motor/rig.json";
 import movimientos from "#lib/vitrinas/kinetra/motor/movimientos.json";
 import Portada from "../../routes/+page.svelte";
-import Juegos from "../../routes/games/+page.svelte";
+import Juegos from "../../routes/recreo/+page.svelte";
 import portadaFuente from "../../routes/+page.svelte?raw";
 import movimientoFuente from "./movimiento.ts?raw";
 import { experiencias } from "#lib/destinos.ts";
@@ -124,10 +124,10 @@ describe("tarjetas de juegos", () => {
 describe("portada «Despertar» sin JavaScript", () => {
   it("el título y las dos acciones están en el HTML", () => {
     expect(portada).toMatch(
-      /<h1[^>]*>Entra a mundos\.<br[^>]*><em[^>]*>Crea cosas\.<\/em><\/h1>/,
+      /<h1[^>]*>Vamos al recreo\.<br[^>]*><em[^>]*>Y a crear cosas\.<\/em><\/h1>/,
     );
     expect(portada).toContain('href="/essia/"');
-    expect(portada).toContain('href="/games/"');
+    expect(portada).toContain('href="/recreo/"');
   });
 
   it("cada capítulo enlaza su destino real", () => {
@@ -160,9 +160,9 @@ describe("portada «Despertar» sin JavaScript", () => {
   });
 });
 
-describe("/games/ sin JavaScript", () => {
+describe("/recreo/ sin JavaScript", () => {
   it("muestra las tres fichas y el recuento, sin un filtro roto", () => {
-    expect(juegos).toMatch(/<h1[^>]*>Juega <em[^>]*>a tu manera\.<\/em><\/h1>/);
+    expect(juegos).toMatch(/<h1[^>]*>Recreo<em[^>]*>, la magia de divertirse\.<\/em><\/h1>/);
     expect(juegos).toMatch(/<div class="filtros[^"]*"[^>]*hidden/);
     expect(juegos).toContain("3 experiencias");
     for (const e of experiencias)

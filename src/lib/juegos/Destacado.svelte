@@ -24,7 +24,7 @@
 				<a class="boton" href={accion.href} rel={accion.externo ? 'external noopener' : undefined}
 					>{accion.texto}<span class="solo-lectores"> de {juego.nombre}</span></a
 				>
-				<a class="segundo" href={destinos.juegos.href}>Ver todos los juegos <span aria-hidden="true">→</span></a>
+				<a class="segundo" href={destinos.juegos.href}>Ver todo en Recreo <span aria-hidden="true">→</span></a>
 			</div>
 		</div>
 	</div>

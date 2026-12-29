@@ -1,5 +1,5 @@
 /**
- * Una sola fuente de destinos para la portada, la barra y /games/.
+ * Una sola fuente de destinos para la portada, la barra y /recreo/.
  *
  * Regla del rediseño (paquete de Arais, 2026-12-16): solo se enlazan rutas que
  * responden hoy. Cuando una ruta nueva esté lista, se
@@ -19,7 +19,8 @@ const tabla = {
 	inicio: { href: '/' },
 	cuenta: { href: '/cuenta' },
 	herramientas: { href: '/essia/', externo: true },
-	juegos: { href: '/games/' },
+	// La tienda de juegos se llama Recreo.
+	juegos: { href: '/recreo/' },
 	comunidad: { href: '/#comunidad' },
 	colaborar: { href: '/crea-con-nosotros' },
 	acerca: { href: '/acerca' },
@@ -43,8 +44,8 @@ const tabla = {
 export const destinos: { readonly [K in keyof typeof tabla]: Destino } = tabla;
 
 /** Barra global: intenciones, no productos. GitHub va aparte como salida secundaria. */
-export const barra: ({ texto: string } & Destino)[] = [
-	{ texto: 'Juegos', ...destinos.juegos },
+export const barra: ({ texto: string; /** Aclaración pequeña junto al nombre. */ nota?: string } & Destino)[] = [
+	{ texto: 'Recreo', nota: 'juegos', ...destinos.juegos },
 	{ texto: 'Herramientas', ...destinos.herramientas },
 	{ texto: 'Comunidad', ...destinos.comunidad },
 	{ texto: 'Tu cuenta', ...destinos.cuenta }

@@ -1,5 +1,5 @@
 /**
- * Los juegos de NiniDev20: una sola lista para la portada y /games/.
+ * Los juegos de NiniDev20: una sola lista para la portada y /recreo/.
  *
  * Para sumar un juego se agrega aquí su ficha con un clip de juego real (static/juegos/clips/) y
  * aparece solo en las dos páginas. Van del más nuevo al más viejo según `desde`, y el más nuevo es el

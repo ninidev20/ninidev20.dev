@@ -23,9 +23,9 @@ const todos = [
 ];
 
 describe('barra global', () => {
-	it('separa intenciones: Juegos · Herramientas · Comunidad', () => {
+	it('separa intenciones: Recreo · Herramientas · Comunidad', () => {
 		expect(barra.map((b) => [b.texto, b.href])).toEqual([
-			['Juegos', '/games/'],
+			['Recreo', '/recreo/'],
 			['Herramientas', '/essia/'],
 			['Comunidad', '/#comunidad'],
 			['Tu cuenta', '/cuenta']
