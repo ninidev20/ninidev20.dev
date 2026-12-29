@@ -7,4 +7,4 @@ demo: https://ninidev20.dev/villamona/
 orden: 6
 ---
 
-Ya se juega completa y en pruebas: tres barrios, doce vecinos con su historia y ocho trabajos, a solas, con amigos de visita o con gente al azar en la plaza.
+La demo ya se juega en la calle del mar, a solas, con amigos de visita o con gente al azar en la plaza. El juego completo trae tres barrios, seis casas, mascotas y vehículos, y viene en camino.
