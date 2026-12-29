@@ -4,7 +4,7 @@ La cuenta NiniDev20 vende sus juegos con una sola capa de pagos. Cobraba **Polar
 
 **Pausar y volver a vender:** es `pronto: true` en la venta del catálogo. Quitarlo vuelve a prender a quien diga `cobra`, y en el repo de Noctara va `PRONTO = false` en `src/interfaz/Pagina.svelte` (la página de precio). En pausa siguen funcionando las compras hechas, las que quedaron a medias, los reembolsos y la prueba con Tebex. Poner `abierta: false` no es una pausa: regala el juego completo.
 
-**Heliara, Zadkira y Villamona** solo se venden con Tebex, a 4.99 USD y de un solo pago. Su venta está escrita en el catálogo con el número de paquete vacío: así no se ofrecen y nada cambia para quien juega.
+**Heliara, Zadkira y Villamona** solo se venden con Tebex, a 4.99 USD y de un solo pago. Su venta está en el catálogo con su número de paquete y en pausa: la página dice «Juego completo: muy pronto» y nadie puede pagar, salvo un probador.
 
 **Precios y términos:** `/terminos`, en español y en inglés, para los cuatro juegos. El precio y el «muy pronto» salen del catálogo. Noctara tiene además `/noctara/precio` y `/noctara/terminos`: si cambian las condiciones, cambian en los dos lados.
 
@@ -44,7 +44,7 @@ El camino con Tebex: `POST /cuenta/api/pagar` → `/cuenta/pagar` arma la cesta 
 
 **Sumar un juego que solo cobra Tebex** (Heliara, Zadkira, Villamona):
 
-1. Crear su paquete en Tebex y poner el número en `conTebex('…')`, en el catálogo. Desde ahí el juego y la biblioteca dicen «Juego completo: muy pronto».
+1. Crear su paquete en Tebex y poner el número (se lee en la Headless API pública) en `conTebex('…')`, en el catálogo. Desde ahí el juego y la biblioteca dicen «Juego completo: muy pronto».
 2. Ensayar la compra y el reembolso, como en el paso 4, con `/cuenta?comprar=<id>&con=tebex`.
 3. Vender: quitarle `pronto`. En Villamona va además `VENTA_EN_VIVO` en su `vite.config.ts`, que publica su página de venta.
 
@@ -90,6 +90,6 @@ Conviene esperar a que pasen los plazos de reembolso y de disputa de la última 
 INSERT OR IGNORE INTO compras (clave, juego, cuenta, creada, revisada) SELECT clave, juego, cuenta, cuando, cuando FROM retiradas;
 ```
 
-## Sin comprobar todavía
+## Comprobado con la tienda de verdad
 
-Se probó con avisos simulados según la documentación de Tebex, no con una tienda de verdad. Falta ver ahí: que el aviso traiga la cuenta donde se espera (`subject.custom` o `products[].custom`), que el pago de prueba se llame «Test Payments» también en el aviso, y que un proyecto sin servidor de juego no pida otro paso antes de pagar.
+El 29 de diciembre de 2026, con Noctara y el modo de prueba: el aviso trae la cuenta donde se esperaba, el pago de prueba se reconoce como tal, y el juego se abre con la partida intacta. **Falta ver la devolución.**

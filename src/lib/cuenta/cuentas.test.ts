@@ -155,9 +155,9 @@ describe('compras', () => {
 		await new Cuentas(db, () => t, polar, ORG, otros).reclamarClave(id, 'noctara', 'CLAVE-A');
 		expect((await c.ficha(id)).juegos).toEqual(['noctara']);
 	});
-	it('todas las ventas están en pausa: Noctara con Polar, y los otros tres con Tebex y sin número todavía', () => {
-		expect(catalogo.filter((j) => seVende(j)).map((j) => j.id)).toEqual(['noctara']);
-		expect(catalogo.filter((j) => j.venta?.abierta && !seVende(j)).map((j) => j.id)).toEqual(['heliara', 'zadkira', 'villamona']);
+	it('todas las ventas están en pausa: Noctara con Polar, y los otros tres con Tebex', () => {
+		expect(catalogo.filter((j) => seVende(j)).map((j) => j.id)).toEqual(['noctara', 'heliara', 'zadkira', 'villamona']);
+		expect(catalogo.filter((j) => j.venta?.abierta && !seVende(j))).toEqual([]);
 		expect(catalogo.flatMap((j) => j.venta?.cobra ?? [])).toEqual(['polar', 'tebex', 'tebex', 'tebex']);
 		expect(catalogo.flatMap((j) => j.venta?.pronto ?? [])).toEqual([true, true, true, true]);
 	});

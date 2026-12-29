@@ -112,8 +112,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		jugar: '/heliara/',
 		imagen: '/juegos/clips/heliara.webp',
 		nota: 'Carreras en 3D con derrape y objetos. La demo trae Costa Mangle, solo, con amigos o con gente.',
-		// Falta el número: Ricardo crea el paquete en Tebex.
-		venta: conTebex('')
+		venta: conTebex('7924688')
 	},
 	{
 		id: 'zadkira',
@@ -121,8 +120,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		jugar: '/zadkira/',
 		imagen: '/juegos/clips/zadkira.webp',
 		nota: 'Zombis por oleadas. Defiende el farol hasta que amanezca. La demo trae La Plaza, solo, con amigos o con gente.',
-		// Falta el número: Ricardo crea el paquete en Tebex.
-		venta: conTebex('')
+		venta: conTebex('7924689')
 	},
 	{
 		id: 'villamona',
@@ -130,8 +128,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		jugar: '/villamona/',
 		imagen: '/juegos/clips/villamona.webp',
 		nota: 'Viste a tu personaje, decora tu casa junto al mar e invita a tus amigos. La demo trae la calle del mar.',
-		// Falta el número: Ricardo crea el paquete en Tebex.
-		venta: conTebex('')
+		venta: conTebex('7924690')
 	}
 ];
 
