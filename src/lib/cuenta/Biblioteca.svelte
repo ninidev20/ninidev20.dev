@@ -1,5 +1,6 @@
 <!-- La biblioteca: cada juego con sus logros. Con todos, el juego se viste de platino. -->
 <script lang="ts">
+	import { vienePronto } from '#lib/juegos.ts';
 	import { catalogo } from './catalogo.ts';
 	import type { Ficha } from './cuentas.ts';
 
@@ -22,7 +23,8 @@
 				<h3>{j.nombre}{#if j.suyo || j.falta}<span class={{ suyo: j.suyo }}>{j.suyo ? 'Juego completo' : 'Demo gratis'}</span>{/if}</h3>
 				<p>{j.nota}</p>
 				<div class="fila">
-					<a class="boton principal" href={j.jugar} rel="external">Jugar<span class="solo-lectores"> {j.nombre}</span></a>
+					{#if vienePronto(j.id)}<span class="pronto">Próximamente</span>
+					{:else}<a class="boton principal" href={j.jugar} rel="external">Jugar<span class="solo-lectores"> {j.nombre}</span></a>{/if}
 					{#if j.falta && ventas[j.id].pronto}<span class="pronto">Juego completo: muy pronto</span>
 					{:else if j.falta}<a class="boton" href="?comprar={j.id}" data-sveltekit-reload>Comprar por {ventas[j.id].precio}</a>{/if}
 				</div>

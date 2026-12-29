@@ -120,8 +120,7 @@ describe('escena 6: La prueba', () => {
 		}
 	});
 
-	it('enlaza Myria y Eidos en vivo', () => {
-		expect(html).toContain('href="https://ninidev20.dev/myria/"');
+	it('enlaza Eidos en vivo', () => {
 		expect(html).toContain('href="https://ninidev20.dev/eidos/"');
 	});
 

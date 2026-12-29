@@ -6,7 +6,7 @@
 	import EmblemaRecreo from '#lib/juegos/EmblemaRecreo.svelte';
 	import Estante from '#lib/juegos/Estante.svelte';
 	import { favoritosPrimero, recordar } from '#lib/gustos/mios.svelte.ts';
-	import { juegos } from '#lib/juegos.ts';
+	import { juegos, nombresAbiertos, vienePronto } from '#lib/juegos.ts';
 	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
 	import { animar, desplazamiento, movimientoReducido } from '#lib/despertar/movimiento.ts';
 	import {
@@ -95,7 +95,7 @@
 
 <Seo
 	titulo="Recreo · Los juegos de NiniDev20"
-	descripcion="Recreo, los juegos de navegador de NiniDev20: Heliara, Zadkira, Villamona, Pumzaka, Noctara, Aevora y Myria."
+	descripcion="Recreo, los juegos de navegador de NiniDev20: {nombresAbiertos}."
 	vista={{ ruta: '/recreo-og.jpg', tipo: 'image/jpeg', alt: 'Emblema de Recreo, una campana de mano con el botón de jugar, junto al lema «La magia de divertirse»' }}
 />
 
@@ -107,18 +107,20 @@
 		<h2 class="dentro-de primero" id="titulo">¿Qué jugamos <em>hoy?</em></h2>
 		<Estante lista={estante} />
 
-		<h2 class="dentro-de">Dentro de Myria</h2>
+		{#if !vienePronto('myria')}
+			<h2 class="dentro-de">Dentro de Myria</h2>
 
-		<div class="filtros" role="group" aria-label="Filtrar juegos" hidden={!conFiltro}>
-			{#each opciones as o (o)}
-				<button type="button" aria-pressed={filtro === o} onclick={() => elegir(o)}>
-					{o === 'todas' ? 'Todos' : nombreCategoria[o]}
-				</button>
-			{/each}
-		</div>
-		<p class="recuento" aria-live="polite">{contarExperiencias(visibles.size)}</p>
+			<div class="filtros" role="group" aria-label="Filtrar juegos" hidden={!conFiltro}>
+				{#each opciones as o (o)}
+					<button type="button" aria-pressed={filtro === o} onclick={() => elegir(o)}>
+						{o === 'todas' ? 'Todos' : nombreCategoria[o]}
+					</button>
+				{/each}
+			</div>
+			<p class="recuento" aria-live="polite">{contarExperiencias(visibles.size)}</p>
 
-		<Tarjetas lista={experiencias} visibles={conFiltro ? visibles : undefined} conResumen bind:mazo />
+			<Tarjetas lista={experiencias} visibles={conFiltro ? visibles : undefined} conResumen bind:mazo />
+		{/if}
 	</section>
 
 	<div class="cierre">
