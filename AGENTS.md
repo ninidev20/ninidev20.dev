@@ -13,6 +13,8 @@ La web de **NiniDev20**, la identidad open source de Ricardo Sanjur y su comunid
 - Copia en español (idioma de la v1).
 - **Juego nuevo o que cambió de estado:** se edita solo `src/lib/juegos.ts` (el primero de la lista es el destacado) y se deja su clip de juego real en `static/juegos/clips/` (MP4 mudo de 640 × 360, menos de 800 KB, con su WebP del primer cuadro).
 
+- **Cerrar o volver a abrir un juego:** `estado: 'pronto'` en su ficha de `src/lib/juegos.ts` lo deja como «Próximamente» en toda la web; con `juega` o `pruebas` vuelve. Lo que sale en su dirección lo decide su repo (`EN_PAUSA`). Para abrir, primero el juego y después la web. Myria y Aevora están así desde el 2026-12-28 (pedido de Ricardo).
+
 ## La cuenta (`/cuenta`)
 
 Una sola cuenta para todos los juegos: `src/lib/cuenta/`. Guarda en la D1 `ninidev20-cuentas`, que solo toca este Worker; las tablas se crean solas.

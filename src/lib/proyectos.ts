@@ -1,11 +1,12 @@
 import { leerFrontmatter, slugDe } from './contenido';
+import { vienePronto } from './juegos';
 
 /**
  * Proyectos de NiniDev20. Regla de la spec: un proyecto aparece aquí el día
  * que su repo es público, por eso `repo` es obligatorio. Añadir uno es crear
  * un archivo en `src/content/proyectos/`.
  */
-export const ESTADOS = ['En obra', 'Experimento', 'Activo', 'Pausado', 'Archivado'] as const;
+export const ESTADOS = ['En obra', 'Experimento', 'Activo', 'Próximamente', 'Pausado', 'Archivado'] as const;
 export type Estado = (typeof ESTADOS)[number];
 
 export interface Proyecto {
@@ -51,4 +52,6 @@ const archivos = import.meta.glob('/src/content/proyectos/*.md', {
 
 export const proyectos: Proyecto[] = Object.entries(archivos)
 	.map(([ruta, texto]) => aProyecto(ruta, texto))
+	// Un juego en «Próximamente» (juegos.ts) lo dice aquí también, y no se enlaza en vivo.
+	.map((p): Proyecto => (vienePronto(p.slug) ? { ...p, estado: 'Próximamente', demo: undefined } : p))
 	.sort((a, b) => a.orden - b.orden || a.titulo.localeCompare(b.titulo, 'es'));

@@ -3,7 +3,7 @@
 	fila; el resto va de dos en dos.
 -->
 <script lang="ts">
-	import { accionDe, type Juego } from '#lib/juegos.ts';
+	import { accionDe, seJuega, type Juego } from '#lib/juegos.ts';
 	import Gustos from '#lib/gustos/Gustos.svelte';
 	import Gente from '#lib/numeros/Gente.svelte';
 	import Estado from './Estado.svelte';
@@ -19,7 +19,7 @@
 			<article class="juego" style:--acento={j.acento} style:--fondo={j.fondo}>
 				<div class="mundo">
 					<Ventana juego={j} />
-					<Gente id={j.id} />
+					{#if seJuega(j)}<Gente id={j.id} />{/if}
 				</div>
 				<div class="texto">
 					<p class="linea"><Estado estado={j.estado} /> <span>{j.genero}</span></p>
