@@ -44,7 +44,7 @@ El camino con Tebex: `POST /cuenta/api/pagar` → `/cuenta/pagar` arma la cesta 
 
 **Sumar un juego que solo cobra Tebex** (Heliara, Zadkira, Villamona):
 
-1. Crear su paquete en Tebex y poner el número (se lee en la Headless API pública) en `conTebex('…')`, en el catálogo. Desde ahí el juego y la biblioteca dicen «Juego completo: muy pronto».
+1. Crear su paquete en Tebex y poner el número (se lee en la Headless API pública) en `conTebex('…')`, en el catálogo. Desde ahí la biblioteca dice el precio y «muy pronto», y el juego, «Juego completo: muy pronto».
 2. Ensayar la compra y el reembolso, como en el paso 4, con `/cuenta?comprar=<id>&con=tebex`.
 3. Vender: quitarle `pronto`. En Villamona va además `VENTA_EN_VIVO` en su `vite.config.ts`, que publica su página de venta.
 
@@ -92,4 +92,4 @@ INSERT OR IGNORE INTO compras (clave, juego, cuenta, creada, revisada) SELECT cl
 
 ## Comprobado con la tienda de verdad
 
-El 29 de diciembre de 2026, con Noctara y el modo de prueba: el aviso trae la cuenta donde se esperaba, el pago de prueba se reconoce como tal, y el juego se abre con la partida intacta. **Falta ver la devolución.**
+El 29 de diciembre de 2026, con Noctara y el modo de prueba: el aviso trae la cuenta donde se esperaba, el pago de prueba se reconoce como tal, y el juego se abre con la partida intacta. La devolución desde el panel también: la orden queda devuelta, el juego vuelve a demo y la partida sigue. Después se le devolvió Noctara a la cuenta de prueba. **Falta la misma prueba con Heliara.**
