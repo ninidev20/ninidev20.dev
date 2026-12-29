@@ -216,6 +216,7 @@
 				<a class="boton principal" href={espera.jugar} rel="external">Jugar la demo</a>
 			</section>
 		{/if}
+		{#if estado.dueno}<p><a href="/numeros">Cuánta gente juega cada juego</a></p>{/if}
 		<h2 class="saludo">La biblioteca de {cuenta.nombre}</h2>
 		<Biblioteca {cuenta} ventas={estado.ventas} />
 
@@ -256,7 +257,7 @@
 	</p>
 	<details class="privado">
 		<summary>Qué guardamos</summary>
-		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste.</p>
+		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste. Aparte contamos cuánta gente juega, sin tu cuenta de por medio: está en <a href="/privacidad">privacidad</a>.</p>
 	</details>
 </main>
 

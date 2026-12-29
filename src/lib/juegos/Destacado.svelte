@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { destinos } from '#lib/destinos.ts';
 	import { accionDe, type Juego } from '#lib/juegos.ts';
+	import Gente from '#lib/numeros/Gente.svelte';
 	import Estado from './Estado.svelte';
 	import Ventana from './Ventana.svelte';
 
@@ -14,7 +15,7 @@
 
 <section class="capitulo destacado" id="destacado" aria-labelledby="destacado-titulo" style:--acento={juego.acento}>
 	<div class="dentro">
-		<div class="mundo" style:--fondo={juego.fondo}><Ventana {juego} /></div>
+		<div class="mundo" style:--fondo={juego.fondo}><Ventana {juego} /><Gente id={juego.id} /></div>
 		<div class="ficha">
 			<p class="rotulo">Juego destacado</p>
 			<h2 id="destacado-titulo">{juego.nombre}</h2>

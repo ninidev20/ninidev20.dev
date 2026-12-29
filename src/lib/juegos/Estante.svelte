@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { accionDe, type Juego } from '#lib/juegos.ts';
+	import Gente from '#lib/numeros/Gente.svelte';
 	import Estado from './Estado.svelte';
 	import Ventana from './Ventana.svelte';
 
@@ -17,6 +18,7 @@
 			<article class="juego" style:--acento={j.acento} style:--fondo={j.fondo}>
 				<div class="mundo">
 					<Ventana juego={j} />
+					<Gente id={j.id} />
 				</div>
 				<div class="texto">
 					<p class="linea"><Estado estado={j.estado} /> <span>{j.genero}</span></p>

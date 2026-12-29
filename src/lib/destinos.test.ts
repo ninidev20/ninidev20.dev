@@ -37,8 +37,8 @@ describe('barra global', () => {
 		expect(textos).not.toMatch(/Eidos|Kinetra|Myria|Aevora/);
 	});
 
-	it('el pie conserva Proyectos, Crea con nosotros y Acerca de', () => {
-		expect(pie.map((p) => p.href)).toEqual(['/proyectos', '/crea-con-nosotros', '/acerca']);
+	it('el pie conserva Proyectos, Crea con nosotros, Acerca de y Privacidad', () => {
+		expect(pie.map((p) => p.href)).toEqual(['/proyectos', '/crea-con-nosotros', '/acerca', '/privacidad']);
 	});
 });
 
