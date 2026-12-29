@@ -5,14 +5,18 @@
 	interface Props {
 		titulo: string;
 		descripcion: string;
+		/** Imagen al compartir, de 1200×630. Sin esto va la de NiniDev20. */
+		vista?: { ruta: string; tipo: string; alt: string };
 	}
 
-	let { titulo, descripcion }: Props = $props();
+	let { titulo, descripcion, vista }: Props = $props();
 
 	const url = $derived(origen + page.url.pathname);
-	const imagen = `${origen}/og.jpg`;
-	const imagenAlt =
-		'Nini, la mascota robótica morada, junto al lema: un laboratorio open source para experimentar, construir y compartir.';
+	const imagen = $derived(origen + (vista?.ruta ?? '/og.jpg'));
+	const imagenAlt = $derived(
+		vista?.alt ??
+		'Nini, la mascota robótica morada, junto al lema: un laboratorio open source para experimentar, construir y compartir.'
+	);
 
 	// Datos estructurados del sitio y de quien lo publica (solo en Inicio). Contenido fijo del repo.
 	const jsonLd = JSON.stringify({
@@ -48,7 +52,7 @@
 	<meta property="og:description" content={descripcion} />
 	<meta property="og:url" content={url} />
 	<meta property="og:image" content={imagen} />
-	<meta property="og:image:type" content="image/jpeg" />
+	<meta property="og:image:type" content={vista?.tipo ?? 'image/jpeg'} />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
 	<meta property="og:image:alt" content={imagenAlt} />

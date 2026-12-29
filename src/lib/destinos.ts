@@ -1,5 +1,5 @@
 /**
- * Una sola fuente de destinos para la portada, la barra y /games/.
+ * Una sola fuente de destinos para la portada, la barra y /recreo/.
  *
  * Regla del rediseño (paquete de Arais, 2026-12-16): solo se enlazan rutas que
  * responden hoy. Cuando una ruta nueva esté lista, se
@@ -18,8 +18,9 @@ export interface Destino {
 const tabla = {
 	inicio: { href: '/' },
 	cuenta: { href: '/cuenta' },
-	herramientas: { href: '/essia/', externo: true },
-	juegos: { href: '/games/' },
+	herramientas: { href: '/essia/' },
+	// La tienda de juegos se llama Recreo.
+	juegos: { href: '/recreo/' },
 	comunidad: { href: '/#comunidad' },
 	colaborar: { href: '/crea-con-nosotros' },
 	acerca: { href: '/acerca' },
@@ -35,6 +36,10 @@ const tabla = {
 	aevora: { href: '/aevora/', externo: true },
 	noctara: { href: '/noctara/', externo: true },
 	pumzaka: { href: '/pumzaka/', externo: true },
+	// Los tres se comprobaron en vivo el 2026-12-28.
+	heliara: { href: '/heliara/', externo: true },
+	zadkira: { href: '/zadkira/', externo: true },
+	villamona: { href: '/villamona/', externo: true },
 	myriaCatalogo: { href: '/myria/explorar', externo: true },
 	myriaMundos: { href: '/myria/mundos', externo: true },
 	myriaPartida: { href: '/myria/partida', externo: true }
@@ -43,9 +48,9 @@ const tabla = {
 export const destinos: { readonly [K in keyof typeof tabla]: Destino } = tabla;
 
 /** Barra global: intenciones, no productos. GitHub va aparte como salida secundaria. */
-export const barra: ({ texto: string } & Destino)[] = [
-	{ texto: 'Juegos', ...destinos.juegos },
-	{ texto: 'Herramientas', ...destinos.herramientas },
+export const barra: ({ texto: string; /** Aclaración pequeña junto al nombre. */ nota?: string } & Destino)[] = [
+	{ texto: 'Recreo', nota: 'juegos', ...destinos.juegos },
+	{ texto: 'ESSIA', nota: 'herramientas', ...destinos.herramientas },
 	{ texto: 'Comunidad', ...destinos.comunidad },
 	{ texto: 'Tu cuenta', ...destinos.cuenta }
 ];

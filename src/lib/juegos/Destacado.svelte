@@ -1,6 +1,6 @@
 <!--
-	El juego destacado, grande y con su botón. Es el primero de src/lib/juegos.ts: para cambiarlo se
-	mueve otro al primer lugar.
+	El juego destacado, grande y con su botón. Es siempre el más nuevo de
+	src/lib/juegos.ts.
 -->
 <script lang="ts">
 	import { destinos } from '#lib/destinos.ts';
@@ -24,7 +24,7 @@
 				<a class="boton" href={accion.href} rel={accion.externo ? 'external noopener' : undefined}
 					>{accion.texto}<span class="solo-lectores"> de {juego.nombre}</span></a
 				>
-				<a class="segundo" href={destinos.juegos.href}>Ver todos los juegos <span aria-hidden="true">→</span></a>
+				<a class="segundo" href={destinos.juegos.href}>Ver todo en Recreo <span aria-hidden="true">→</span></a>
 			</div>
 		</div>
 	</div>

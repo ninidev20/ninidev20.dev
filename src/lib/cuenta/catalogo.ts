@@ -100,6 +100,27 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		jugar: '/pumzaka/',
 		imagen: '/juegos/clips/pumzaka.webp',
 		nota: 'Disparos contra bots en diez modos, de equipos a battle royale. Abres el enlace y ya estás jugando.'
+	},
+	{
+		id: 'heliara',
+		nombre: 'Heliara',
+		jugar: '/heliara/',
+		imagen: '/juegos/clips/heliara.webp',
+		nota: 'Carreras en 3D con derrape y objetos. La demo trae Costa Mangle, solo, con amigos o con gente.'
+	},
+	{
+		id: 'zadkira',
+		nombre: 'Zadkira',
+		jugar: '/zadkira/',
+		imagen: '/juegos/clips/zadkira.webp',
+		nota: 'Zombis por oleadas. Defiende el farol del pueblo hasta que amanezca, solo o en grupo.'
+	},
+	{
+		id: 'villamona',
+		nombre: 'Villamona',
+		jugar: '/villamona/',
+		imagen: '/juegos/clips/villamona.webp',
+		nota: 'Viste a tu personaje, decora tu casa junto al mar e invita a tus amigos.'
 	}
 ];
 

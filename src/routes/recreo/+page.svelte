@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
+	import EmblemaRecreo from '#lib/juegos/EmblemaRecreo.svelte';
 	import Estante from '#lib/juegos/Estante.svelte';
 	import { juegos } from '#lib/juegos.ts';
 	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
@@ -54,8 +55,9 @@
 </script>
 
 <Seo
-	titulo="Juegos · NiniDev20"
-	descripcion="Todos los juegos de NiniDev20 para abrir en el navegador: Noctara, Aevora, Myria y Pumzaka."
+	titulo="Recreo · Los juegos de NiniDev20"
+	descripcion="Recreo, los juegos de navegador de NiniDev20: Heliara, Zadkira, Villamona, Pumzaka, Noctara, Aevora y Myria."
+	vista={{ ruta: '/recreo-og.jpg', tipo: 'image/jpeg', alt: 'Emblema de Recreo, una campana de mano con el botón de jugar, junto al lema «La magia de divertirse»' }}
 />
 
 <!-- Todos los juegos (juegos.ts) y, debajo, las partidas que viven dentro de Myria. -->
@@ -63,10 +65,15 @@
 	<section class="catalogo" aria-labelledby="titulo">
 		<nav class="migas" aria-label="Estás en">
 			<a href={destinos.inicio.href}>Inicio</a> <span aria-hidden="true">/</span>
-			<span aria-current="page">Juegos</span>
+			<span aria-current="page">Recreo</span>
 		</nav>
-		<h1 id="titulo">Juega <em>a tu manera.</em></h1>
-		<p class="entrada">Cada juego dice cómo está: algunos ya se juegan y otros vienen en camino.</p>
+		<header class="cabeza">
+			<div>
+				<h1 id="titulo">Recreo<em>, la magia de divertirse.</em></h1>
+				<p class="entrada">Los juegos de NiniDev20, para jugar en tu navegador. Entras y ya estás jugando: sin instalar nada y sin cuenta.</p>
+			</div>
+			<div class="emblema"><EmblemaRecreo /></div>
+		</header>
 		<Estante lista={juegos} />
 
 		<h2 class="dentro-de">Dentro de Myria</h2>
@@ -116,6 +123,27 @@
 		color: #fff;
 	}
 
+	.cabeza {
+		display: grid;
+		align-items: center;
+		gap: 0 3rem;
+	}
+
+	.emblema {
+		width: min(15rem, 58vw);
+		margin-inline: auto;
+	}
+
+	@media (min-width: 56rem) {
+		.cabeza {
+			grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+		}
+
+		.emblema {
+			width: min(22rem, 100%);
+		}
+	}
+
 	.dentro-de {
 		margin: 3.5rem 0 1rem;
 		font-family: var(--fuente-titulo);
@@ -126,7 +154,7 @@
 	h1 {
 		margin: 0.8rem 0;
 		font-family: var(--fuente-titulo);
-		font-size: clamp(2.6rem, 8vw, 6.25rem);
+		font-size: clamp(2.5rem, 6.6vw, 5rem);
 		line-height: 0.98;
 		letter-spacing: -0.06em;
 		text-wrap: balance;

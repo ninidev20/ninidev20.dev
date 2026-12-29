@@ -1,5 +1,5 @@
 <!--
-	Tarjetas de juegos (portada y /games/). Llegan en cascada al entrar en pantalla.
+	Tarjetas de juegos (portada y /recreo/). Llegan en cascada al entrar en pantalla.
 	Sin JavaScript se ven todas, en orden, con su enlace real.
 -->
 <script lang="ts">

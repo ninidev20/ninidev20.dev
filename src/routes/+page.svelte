@@ -36,7 +36,7 @@
 
 <Seo
 	titulo="NiniDev20 · Juegos y herramientas de navegador"
-	descripcion="Juegos que se abren en el navegador y herramientas abiertas para crear: Noctara, Aevora, Myria, Pumzaka, Eidos y Kinetra. Hechos en Panamá, en abierto."
+	descripcion="Juegos que se abren en el navegador y herramientas abiertas para crear: Heliara, Zadkira, Villamona, Pumzaka, Noctara, Aevora, Myria, Eidos y Kinetra. Hechos en Panamá, en abierto."
 />
 
 <!--
@@ -52,7 +52,7 @@
 
 	<section class="capitulo juegos" id="juegos" aria-labelledby="juegos-titulo">
 		<div class="dentro">
-			<h2 id="juegos-titulo">¿Qué jugamos <em>hoy?</em></h2>
+			<h2 id="juegos-titulo">Ya están <em>en Recreo.</em></h2>
 			<Estante lista={juegos.slice(1)} />
 		</div>
 	</section>
