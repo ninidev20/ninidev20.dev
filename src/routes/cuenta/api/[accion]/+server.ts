@@ -4,12 +4,14 @@ import { Cuentas, Malo, PESO_PARTIDA, SESION } from '#lib/cuenta/cuentas.ts';
 import { catalogo, seVende } from '#lib/cuenta/catalogo.ts';
 import { COBROS, listo, type Cobrador } from '#lib/cuenta/cobros.ts';
 import { repartir, Ventas } from '#lib/cuenta/ventas.ts';
+import { esDueno, Numeros } from '#lib/numeros/numeros.ts';
 import { abiertas, mandarPin, porGitHub, porGoogle, type Llaves } from '#lib/cuenta/puertas.ts';
 
 export const prerender = false;
 const GALLETA = 'nini_cuenta';
 let casa: Cuentas | undefined;
 let venta: Ventas | undefined;
+let numeros: Numeros | undefined;
 
 /** Los secretos se ponen en Cloudflare; sin ellos, su puerta no sale. */
 const llaves = env as Llaves;
@@ -39,11 +41,16 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 		if (params.accion === 'yo') {
 			if (!c || !yo) return bien({ cuenta: null, ventas: ventas(), puertas: abiertas(llaves) });
 			waitUntil(c.revisar(yo).catch((e) => console.error('revisar', e)));
-			return bien({ cuenta: await ficha(yo), ventas: ventas(), puertas: abiertas(llaves) });
+			return bien({ cuenta: await ficha(yo), ventas: ventas(), puertas: abiertas(llaves), ...((await esDueno(yo)) && { dueno: true }) });
 		}
 		if (params.accion === 'partida') {
 			if (!c || !yo) throw new Malo(401, 'Vuelve a entrar a tu cuenta.');
 			return bien(await c.leerPartida(yo, url.searchParams.get('juego')));
+		}
+		if (params.accion === 'numeros') {
+			if (!c || !yo) throw new Malo(401, 'Entra a tu cuenta para ver esta página.');
+			if (!(await esDueno(yo))) throw new Malo(403, 'Esta página es solo para quien lleva NiniDev20.');
+			return bien(await (numeros ??= new Numeros(env.NUMEROS)).resumen());
 		}
 		throw new Malo(404, 'No existe.');
 	} catch (e) {

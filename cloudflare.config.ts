@@ -8,9 +8,18 @@ export default defineConfig({
 		// Solo ninidev20.dev: lo que se apague en el panel vuelve a prenderse con cada publicación si aquí dice otra cosa.
 		workersDev: false,
 		previewUrls: false,
-		// La cuenta única de los juegos. Sin id, el primer despliegue crea la base.
+		// CUENTAS es la cuenta única de los juegos. NUMEROS, cuánta gente juega (src/lib/numeros): totales sin
+		// nadie adentro, en su propia base. Sin id, el primer despliegue crea cada base.
 		// Los secretos se declaran aquí sin su valor, que vive en Cloudflare: sin esto, el despliegue falla.
-		env: { CUENTAS: bindings.d1({ name: 'ninidev20-cuentas' }), GITHUB_SECRETO: bindings.secret(), RESEND_LLAVE: bindings.secret(), TEBEX_AVISOS: bindings.secret() },
-		observability: { enabled: true }
+		env: {
+			CUENTAS: bindings.d1({ name: 'ninidev20-cuentas' }),
+			NUMEROS: bindings.d1({ name: 'ninidev20-numeros' }),
+			FRENO: bindings.rateLimit({ namespace: '7202', simple: { limit: 60, period: 60 } }),
+			GITHUB_SECRETO: bindings.secret(),
+			RESEND_LLAVE: bindings.secret(),
+			TEBEX_AVISOS: bindings.secret()
+		},
+		// Los errores se registran; cada pedido no: ese registro lleva la IP, y /privacidad promete no guardarla.
+		observability: { enabled: true, logs: { enabled: true, invocationLogs: false } }
 	}
 });

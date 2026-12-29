@@ -26,6 +26,16 @@ Una sola cuenta para todos los juegos: `src/lib/cuenta/`. Guarda en la D1 `ninid
   - Correo: secreto `RESEND_LLAVE` en Cloudflare y el dominio verificado en Resend. El tope es de 90 al día, por el plan gratis.
 - Lo que se guarda está dicho en la página («Qué guardamos») y en la privacidad de cada juego. Si cambia, cambia allá.
 
+## Cuánta gente juega (`/latido`, `/numeros`, `/privacidad`)
+
+Totales anónimos de todos los juegos. `static/latido.js` corre en el navegador y manda un aviso cada cinco minutos de juego; `src/lib/numeros/` los suma en la D1 `ninidev20-numeros`, aparte de las cuentas. Las fichas muestran lo público y `/numeros`, lo de cada día, solo a la cuenta de Ricardo (`DUENO`).
+
+- **Sumar un juego:** ya está al agregar su ficha en `juegos.ts`. El juego carga `/latido.js` cuando empieza una partida y llama `partida('<id>')`; para su menú, `gente('<id>')`. Solo en `ninidev20.dev`.
+- **Desde cuánta gente sale «jugando ahora»:** `MINIMO`, en `comun.ts`. El número es siempre el de verdad: nunca se infla ni se redondea hacia arriba.
+- **Cupo:** un aviso gasta un pedido y hasta tres filas de D1 (medido). `TOPE` frena a los 15.000 avisos al día, unas 1.250 horas jugadas, para no dejar sin cupo a las salas ni a las cuentas. Mostrar el número gasta un pedido por visitante y minuto.
+- **No cuentan** los robots, las pruebas con `navigator.webdriver`, quien escogió «No contarme» ni quien pide que no lo sigan.
+- Si cambia lo que se manda o se guarda, cambia `/privacidad` en el mismo PR.
+
 ## Agent skills
 
 ### Issue tracker

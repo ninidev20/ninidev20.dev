@@ -1,9 +1,12 @@
 // Lo que la página de la cuenta le pide al servidor, y la ida y vuelta a Google y GitHub.
 import type { Ficha } from './cuentas.ts';
+import type { Resumen } from '#lib/numeros/comun.ts';
 
 export interface Estado {
 	cuenta: Ficha | null;
 	ventas: Record<string, { precio: string; /** Quién cobra. */ cobra: string; /** Todavía no se puede comprar. */ pronto: boolean }>;
+	/** Es la cuenta de quien lleva NiniDev20: puede ver /numeros. */
+	dueno?: boolean;
 	puertas: { google: string | null; github: string | null; correo: boolean };
 }
 type Con = { cuenta: Ficha };
@@ -48,6 +51,7 @@ export function vuelta(): { busca: string; entrar: () => Promise<Ficha> } | null
 }
 
 export const leer = () => pedir<Estado>('yo');
+export const numeros = () => pedir<Resumen>('numeros');
 export const pedirPin = async (correo: string) => (await pedir<{ correo: string }>('pin', { correo })).correo;
 export const usarPin = async (correo: string, pin: string) => (await pedir<Con>('pin-listo', { correo, pin })).cuenta;
 export const renombrar = async (nombre: string) => (await pedir<Con>('nombre', { nombre })).cuenta;

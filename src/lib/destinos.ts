@@ -25,6 +25,7 @@ const tabla = {
 	colaborar: { href: '/crea-con-nosotros' },
 	acerca: { href: '/acerca' },
 	proyectos: { href: '/proyectos' },
+	privacidad: { href: '/privacidad' },
 	discord: { href: discord, externo: true },
 	github: { href: 'https://github.com/ninidev20', externo: true },
 	eidos: { href: '/eidos/', externo: true },
@@ -128,5 +129,6 @@ export function contarExperiencias(n: number): string {
 export const pie: ({ texto: string } & Destino)[] = [
 	{ texto: 'Proyectos', ...destinos.proyectos },
 	{ texto: 'Crea con nosotros', ...destinos.colaborar },
-	{ texto: 'Acerca de', ...destinos.acerca }
+	{ texto: 'Acerca de', ...destinos.acerca },
+	{ texto: 'Privacidad', ...destinos.privacidad }
 ];

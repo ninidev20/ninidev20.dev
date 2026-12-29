@@ -65,7 +65,7 @@ const TABLAS = [
 
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const azar = (n: number) => b64(crypto.getRandomValues(new Uint8Array(n)));
-const huella = async (s: string) => b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
+export const huella = async (s: string) => b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
 export const apodo = (x: unknown) =>
 	(typeof x === 'string' ? x : '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 24) || 'Jugador';
 
