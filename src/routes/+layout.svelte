@@ -145,10 +145,6 @@
 		.escritorio .nota {
 			display: none;
 		}
-
-		.escritorio ul {
-			gap: clamp(0.9rem, 2.2vw, 2.25rem);
-		}
 	}
 
 	.nota {
@@ -223,6 +219,13 @@
 	.escritorio ul {
 		display: flex;
 		gap: 2.25rem;
+	}
+
+	/* En tabletas los enlaces se juntan un poco, para que quepan todos. */
+	@media (max-width: 66rem) {
+		.escritorio ul {
+			gap: clamp(0.75rem, 1.9vw, 1.5rem);
+		}
 	}
 
 	.escritorio a {
