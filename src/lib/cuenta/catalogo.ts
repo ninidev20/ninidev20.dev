@@ -125,6 +125,11 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 ];
 
 export const juegoDe = (id: unknown) => catalogo.find((j) => j.id === id);
+/**
+ * A qué juego se vuelve al terminar de entrar: `/cuenta?volver=zadkira`. Se pide por su id y la dirección sale de
+ * este catálogo, así que nadie puede armar un enlace que mande a otro sitio. Si vino a comprar, eso va primero.
+ */
+export const volverA = (q: URLSearchParams) => (q.has('comprar') || q.has('gracias') ? undefined : juegoDe(q.get('volver')));
 /** El beneficio de Polar con el que se reconocen las claves de un juego, cobre quien cobre hoy. */
 export const beneficioDe = (j: JuegoDeCuenta | undefined) => j?.venta?.cobro.polar?.producto ?? '';
 export const seVende = (j: JuegoDeCuenta) => {

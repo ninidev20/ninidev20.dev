@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
 	import Biblioteca from '#lib/cuenta/Biblioteca.svelte';
-	import { juegoDe, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
+	import { juegoDe, volverA, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
 	import * as puente from '#lib/cuenta/puente.ts';
 	import * as mios from '#lib/gustos/mios.svelte.ts';
 	import { iconosRedes } from '#lib/iconosRedes.ts';
@@ -21,6 +21,9 @@
 	/** Vino a comprar un juego que todavía no se vende. */
 	let espera = $state<JuegoDeCuenta | undefined>();
 	let por = $state('');
+	/** El juego que lo mandó a entrar: al terminar, se vuelve ahí. */
+	let vuelve = $state<JuegoDeCuenta | undefined>();
+	let yendo = $state(false);
 	let correo = $state('');
 	/** A dónde se mandó el PIN; vacío, todavía no se pide. */
 	let enviado = $state('');
@@ -43,12 +46,13 @@
 		ficha = q.get('customer_session_token') ?? '';
 		con = q.get('con') ?? '';
 		por = q.get('por') ?? '';
+		vuelve = volverA(q);
 		// Ni la ficha del comprador ni la vuelta de Google se quedan a la vista o en el historial.
 		if (ficha || v) history.replaceState(history.state, '', `/cuenta?${pendiente()}`.replace(/\?$/, ''));
 		void hacer(async () => {
 			estado = await puente.leer();
 			if (v) poner(await v.entrar());
-			await seguir();
+			await seguir(!!v);
 		});
 	});
 	/** Lo que vino a hacer, para no perderlo al ir y volver. */
@@ -58,6 +62,7 @@
 		else if (comprar) q.set('comprar', comprar.id);
 		if (con) q.set('con', con);
 		if (por) q.set('por', por);
+		if (vuelve) q.set('volver', vuelve.id);
 		return q;
 	}
 	const ir = (puerta: 'google' | 'github', cliente: string) => {
@@ -83,14 +88,20 @@
 	const pasar = (como: () => Promise<puente.Estado['cuenta']>) =>
 		hacer(async () => {
 			poner(await como());
-			await seguir();
+			await seguir(true);
 		});
 
-	/** Ya con cuenta: se sigue con lo que vino a hacer. */
-	async function seguir() {
+	/** Ya con cuenta: se sigue con lo que vino a hacer. `recien`: acaba de entrar, no traía la sesión abierta. */
+	async function seguir(recien: boolean) {
 		if (!cuenta) return mios.olvidar();
 		// Los likes y favoritos de este navegador pasan a la cuenta. Si falla, será en la próxima visita.
-		void mios.entrar().catch(() => {});
+		const gustos = mios.entrar().catch(() => {});
+		// Quien ya tenía la sesión abierta vino a ver su cuenta: ese se queda, con un botón para volver.
+		if (vuelve && recien) {
+			yendo = true;
+			await Promise.race([gustos, new Promise((r) => setTimeout(r, 1500))]);
+			return location.replace(vuelve.jugar);
+		}
 		if (comprar && pronto(comprar) && !cuenta.juegos.includes(comprar.id)) espera = comprar;
 		else if (comprar && (con || estado?.ventas[comprar.id]) && !cuenta.juegos.includes(comprar.id)) {
 			location.href = await puente.pagar(comprar.id, con || undefined);
@@ -149,8 +160,11 @@
 		<h1>Tu cuenta</h1>
 		{#if falla}<p role="alert">{falla}</p><button class="boton" onclick={() => location.reload()}>Probar otra vez</button>
 		{:else}<p>Buscando tu cuenta…</p><noscript><p>La cuenta necesita JavaScript.</p></noscript>{/if}
+	{:else if yendo && vuelve}
+		<h1>Volviendo a {vuelve.nombre}…</h1>
+		<p><a class="boton" href={vuelve.jugar} rel="external">Seguir jugando</a></p>
 	{:else if !cuenta}
-		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : pronto(comprar) ? `${comprar!.nombre} sale a la venta muy pronto` : comprar ? `Entra para comprar ${comprar.nombre}` : 'Una cuenta para todos los juegos'}</h1>
+		<h1>{gracias ? `Falta un paso para abrir ${gracias.nombre}` : pronto(comprar) ? `${comprar!.nombre} sale a la venta muy pronto` : comprar ? `Entra para comprar ${comprar.nombre}` : vuelve ? `Entra y sigue en ${vuelve.nombre}` : 'Una cuenta para todos los juegos'}</h1>
 		<p class="entrada">
 			{gracias ? 'Entra con la misma cuenta con la que empezaste la compra.' : pronto(comprar) ? 'Todavía no se puede comprar, pero la demo es gratis. Si entras a tu cuenta, tu partida se guarda para cuando abra.' : 'Tu biblioteca, tus partidas y tus logros te siguen a cualquier aparato.'}
 		</p>
@@ -190,7 +204,9 @@
 			<p class="caja">Las cuentas abren muy pronto. Mientras tanto, todos los juegos se juegan sin cuenta.</p>
 		{/if}
 		<p class="falla" role="alert">{falla}</p>
+		{#if vuelve}<p><a class="boton" href={vuelve.jugar} rel="external">Volver a {vuelve.nombre} sin entrar</a></p>{/if}
 	{:else}
+		{#if vuelve}<p><a class="boton principal" href={vuelve.jugar} rel="external">Volver a {vuelve.nombre}</a></p>{/if}
 		{#if gracias && compra}
 			<section class="caja compra" aria-live="polite">
 				{#if compra === 'lista'}
