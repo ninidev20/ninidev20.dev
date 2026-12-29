@@ -120,7 +120,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		nombre: 'Villamona',
 		jugar: '/villamona/',
 		imagen: '/juegos/clips/villamona.webp',
-		nota: 'Viste a tu personaje, decora tu casa junto al mar e invita a tus amigos.'
+		nota: 'Viste a tu personaje, decora tu casa junto al mar e invita a tus amigos. La demo trae la calle del mar.'
 	}
 ];
 
