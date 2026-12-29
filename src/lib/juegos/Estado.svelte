@@ -32,4 +32,7 @@
 	.pruebas::before {
 		background: #ffcf5c;
 	}
+	.pronto::before {
+		background: #c49bff;
+	}
 </style>

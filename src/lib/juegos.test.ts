@@ -1,11 +1,18 @@
 import { existsSync, statSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import Estante from './juegos/Estante.svelte';
 import Destacado from './juegos/Destacado.svelte';
-import { accionDe, destacado, juegos, myriaPorDentro } from './juegos';
+import { accionDe, destacado, juegos, myriaPorDentro, nombresAbiertos, vienePronto } from './juegos';
 import { experiencias } from './destinos';
 import { proyectos } from './proyectos';
+import Biblioteca from './cuenta/Biblioteca.svelte';
+import type { Ficha } from './cuenta/cuentas';
+import Portada from '../routes/+page.svelte';
+import Recreo from '../routes/recreo/+page.svelte';
+import Proyectos from '../routes/proyectos/+page.svelte';
+
+vi.mock('$app/state', () => ({ page: { url: new URL('https://ninidev20.dev/') } }));
 
 describe('juegos', () => {
 	it('cada juego tiene repo público, imagen y un clip liviano', () => {
@@ -36,8 +43,21 @@ describe('juegos', () => {
 		for (const j of juegos) {
 			const a = accionDe(j);
 			expect(!!j.jugar, j.id).toBe(j.estado !== 'camino');
-			expect(a.texto).toBe({ juega: 'Jugar', pruebas: 'Jugar', camino: 'Ver el código' }[j.estado]);
-			if (j.estado === 'camino') expect(a.href).toBe(j.repo);
+			const cerrado = j.estado === 'camino' || j.estado === 'pronto';
+			expect(a.texto).toBe(cerrado ? 'Ver el código' : 'Jugar');
+			if (cerrado) expect(a.href).toBe(j.repo);
+		}
+	});
+
+	it('Myria y Aevora vienen pronto: se ven, pero no se abren en ninguna página', () => {
+		expect(['myria', 'aevora'].every(vienePronto)).toBe(true);
+		expect(nombresAbiertos).toBe('Heliara, Zadkira, Villamona, Pumzaka y Noctara');
+		const cuenta = { logros: {}, juegos: [] } as unknown as Ficha;
+		const paginas = [render(Portada), render(Recreo), render(Proyectos), render(Biblioteca, { props: { cuenta, ventas: {} } })];
+		for (const { body } of paginas) {
+			expect(body).toContain('Próximamente');
+			expect(body).toContain('Myria');
+			expect(body).not.toMatch(/href="[^"]*\/(myria|aevora)\/[^"]*"/);
 		}
 	});
 
