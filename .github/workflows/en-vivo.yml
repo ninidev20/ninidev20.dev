@@ -1,0 +1,20 @@
+# Rama suelta, no se fusiona: abre la web y los juegos publicados en tres navegadores.
+name: En vivo
+on:
+  push:
+    branches: [prueba-en-vivo]
+permissions:
+  contents: read
+jobs:
+  vivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { cual: [chromium, firefox, webkit] }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: mkdir -p /tmp/pw && cp pruebas/vivo.mjs /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.66.1 && npx playwright install --with-deps ${{ matrix.cual }}
+      - run: cd /tmp/pw && xvfb-run -a node vivo.mjs ${{ matrix.cual }}
