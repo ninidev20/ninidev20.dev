@@ -4,9 +4,43 @@
 	import Emblema from '#lib/essia/Emblema.svelte';
 	import Glifo from '#lib/essia/Glifo.svelte';
 	import { horizonte, principios } from '#lib/essia/instrumentos.ts';
+	import Cabecera, { type Escena } from '#lib/portada/Cabecera.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
 	import EidosVivo from '#lib/vitrinas/eidos/EidosVivo.svelte';
 	import KinetraVivo from '#lib/vitrinas/kinetra/KinetraVivo.svelte';
+
+	const escenas: Escena[] = [
+		{
+			imagen: 'essia-taller',
+			alt: 'El creador de NiniDev20 dibuja en su tableta una isla flotante con una casita, y Nini la hace salir de la pantalla',
+			nombre: 'El taller de creación',
+			titulo: 'ESSIA',
+			realce: ', la esencia de crear.',
+			texto: 'Las herramientas creativas de NiniDev20. Se abren en tu navegador, sin cuenta y con el código a la vista.',
+			acciones: [
+				{ texto: 'Diseñar una página', href: '#eidos' },
+				{ texto: 'Animar un personaje', href: '#kinetra' }
+			]
+		},
+		{
+			imagen: 'essia-zorro',
+			alt: 'Un zorrito turquesa salta fuera de una mesa de animación donde están dibujados sus pasos, mientras Nini lo rodea con su anillo de luz',
+			nombre: 'El zorrito cobrando vida',
+			titulo: 'Dale vida ',
+			realce: 'con Kinetra.',
+			texto: 'Articula tu personaje y míralo moverse sin dibujar cada fotograma.',
+			acciones: [{ texto: 'Abrir Kinetra', ...destinos.kinetra }]
+		},
+		{
+			imagen: 'essia-infinito',
+			alt: 'El creador de NiniDev20 dibuja un infinito de luz en el aire, en un observatorio abierto al cielo, con Nini y figuras de cristal flotando',
+			nombre: 'El infinito de la creatividad',
+			titulo: 'Tu idea ',
+			realce: 'no tiene bordes.',
+			texto: 'Con Eidos armas tu página directo en el lienzo y te llevas el código.',
+			acciones: [{ texto: 'Abrir Eidos', ...destinos.eidos }]
+		}
+	];
 </script>
 
 <Seo
@@ -17,24 +51,9 @@
 
 <!-- Las herramientas de NiniDev20, hermana de /recreo/: primero lo que ya se usa, después lo que viene. -->
 <main class="essia">
+	<Cabecera seccion="ESSIA" {escenas}>{#snippet emblema()}<Emblema />{/snippet}</Cabecera>
+
 	<div class="ancho">
-		<nav class="migas" aria-label="Estás en">
-			<a href={destinos.inicio.href}>Inicio</a> <span aria-hidden="true">/</span>
-			<span aria-current="page">ESSIA</span>
-		</nav>
-
-		<header class="cabeza">
-			<div>
-				<h1>ESSIA<em>, la esencia de crear.</em></h1>
-				<p class="entrada">Las herramientas creativas de NiniDev20. Se abren en tu navegador, sin cuenta y con el código a la vista.</p>
-				<p class="ir">
-					<a class="boton principal" href="#eidos">Diseñar una página</a>
-					<a class="boton" href="#kinetra">Animar un personaje</a>
-				</p>
-			</div>
-			<div class="emblema"><Emblema /></div>
-		</header>
-
 		<section id="eidos" aria-labelledby="eidos-titulo">
 			<div class="ficha">
 				<div>
@@ -95,39 +114,12 @@
 	.ancho {
 		width: var(--ancho);
 		margin-inline: auto;
-		padding: 1.25rem 0 clamp(3rem, 7vw, 5rem);
+		padding: 0 0 clamp(3rem, 7vw, 5rem);
 	}
-	.migas {
-		font-size: 0.9rem;
-		color: #bfbbcb;
-	}
-	.migas a {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		color: #dfcaff;
-	}
-	.cabeza {
-		display: grid;
-		align-items: center;
-		gap: 1rem 3rem;
-	}
-	h1,
 	h2,
 	h3 {
 		font-family: var(--fuente-titulo);
 		letter-spacing: -0.03em;
-	}
-	h1 {
-		margin: 0.8rem 0;
-		font-size: clamp(2.5rem, 6.6vw, 5rem);
-		line-height: 0.98;
-		letter-spacing: -0.06em;
-		text-wrap: balance;
-	}
-	h1 em {
-		color: #c49bff;
-		font-style: normal;
 	}
 	h2 {
 		margin: 0;
@@ -147,12 +139,6 @@
 		max-width: 46ch;
 		font-size: clamp(1.02rem, 2vw, 1.15rem);
 	}
-	.ir {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		margin-top: 1.5rem;
-	}
 	.boton {
 		border-radius: 0.7rem;
 	}
@@ -164,13 +150,12 @@
 	.boton.principal:hover {
 		background: #e6b0ff;
 	}
-	.emblema {
-		width: min(17rem, 62vw);
-		margin-inline: auto;
-	}
 	section {
 		margin-top: clamp(3rem, 7vw, 5.5rem);
 		scroll-margin-top: 1rem;
+	}
+	.ancho > section:first-child {
+		margin-top: clamp(1.5rem, 4vw, 3rem);
 	}
 	.ficha {
 		display: flex;
@@ -212,12 +197,6 @@
 		}
 	}
 	@media (min-width: 56rem) {
-		.cabeza {
-			grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-		}
-		.emblema {
-			width: min(22rem, 100%);
-		}
 		.cuatro {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
