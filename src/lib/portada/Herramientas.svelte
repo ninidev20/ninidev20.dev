@@ -41,7 +41,7 @@
 		<div class="cabeza">
 			<h2 id="crear-titulo">Y si quieres <em>hacer lo tuyo.</em></h2>
 			<p>ESSIA reúne herramientas creativas abiertas, sin cuenta y en tu navegador.</p>
-			<a class="todas" href={destinos.herramientas.href} rel="external">Conocer ESSIA <span aria-hidden="true">→</span></a>
+			<a class="todas" href={destinos.herramientas.href}>Conocer ESSIA <span aria-hidden="true">→</span></a>
 		</div>
 	</Lamina>
 	<div class="dentro">

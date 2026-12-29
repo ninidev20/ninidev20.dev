@@ -19,7 +19,7 @@
 		<p class="entrada">Juegos de navegador y herramientas abiertas, hechos en Panamá.</p>
 		<div class="botones">
 			<a class="lleno" href="#destacado">Ver juegos <span aria-hidden="true">↓</span></a>
-			<a class="borde" href={destinos.herramientas.href} rel="external">Explorar ESSIA</a>
+			<a class="borde" href={destinos.herramientas.href}>Explorar ESSIA</a>
 		</div>
 	</Lamina>
 </section>

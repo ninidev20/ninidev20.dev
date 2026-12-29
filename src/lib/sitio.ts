@@ -26,8 +26,8 @@ export const redes: Red[] = [
 	{ nombre: 'LinkedIn', url: 'https://www.linkedin.com/in/ninidev20/' }
 ];
 
-/** Páginas que viven con barra final (`trailingSlash: 'always'`), como /recreo/. */
-export const conBarraFinal = ['/recreo'];
+/** Páginas que viven con barra final (`trailingSlash: 'always'`), como /recreo/ y /essia/. */
+export const conBarraFinal = ['/recreo', '/essia'];
 
 /**
  * Rutas de las páginas a partir de los archivos `+page.svelte`.

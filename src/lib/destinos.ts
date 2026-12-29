@@ -18,7 +18,7 @@ export interface Destino {
 const tabla = {
 	inicio: { href: '/' },
 	cuenta: { href: '/cuenta' },
-	herramientas: { href: '/essia/', externo: true },
+	herramientas: { href: '/essia/' },
 	// La tienda de juegos se llama Recreo.
 	juegos: { href: '/recreo/' },
 	comunidad: { href: '/#comunidad' },
@@ -46,7 +46,7 @@ export const destinos: { readonly [K in keyof typeof tabla]: Destino } = tabla;
 /** Barra global: intenciones, no productos. GitHub va aparte como salida secundaria. */
 export const barra: ({ texto: string; /** Aclaración pequeña junto al nombre. */ nota?: string } & Destino)[] = [
 	{ texto: 'Recreo', nota: 'juegos', ...destinos.juegos },
-	{ texto: 'Herramientas', ...destinos.herramientas },
+	{ texto: 'ESSIA', nota: 'herramientas', ...destinos.herramientas },
 	{ texto: 'Comunidad', ...destinos.comunidad },
 	{ texto: 'Tu cuenta', ...destinos.cuenta }
 ];

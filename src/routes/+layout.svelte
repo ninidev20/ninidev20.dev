@@ -14,7 +14,7 @@
 	let menuAbierto = $state(false);
 	let resumenMenu: HTMLElement | undefined = $state();
 
-	/** La pestaña activa: Recreo en /recreo/; Herramientas la sirve otro Worker. */
+	/** La pestaña activa: Recreo en /recreo/ y ESSIA en /essia/. */
 	function actual(href: string): 'page' | undefined {
 		if (href.startsWith('/#')) return undefined;
 		return page.url.pathname === href || page.url.pathname === href.replace(/\/$/, '')
