@@ -68,6 +68,11 @@
 			return null;
 		}
 	}
+	$effect(() => {
+		document.documentElement.dataset.charla = elegido;
+		return () => delete document.documentElement.dataset.charla;
+	});
+
 	// Quien está abierto puede salir de la lista mientras se mira.
 	$effect(() => {
 		if (elegido && todo && !amigo) elegido = '';

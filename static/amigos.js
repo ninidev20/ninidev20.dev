@@ -164,7 +164,9 @@ export async function unirme(usuario, id) {
 const oir = (a) => {
 	dispatchEvent(new CustomEvent('nini:amigos', { detail: a }));
 	if (a.que === 'partida') void pendiente(a.partida);
-	if (panel || document.documentElement.dataset.amigos === 'a la vista') return;
+	const mira = document.documentElement.dataset;
+	// Con la lista delante basta su numerito, menos para una invitación: esa no espera.
+	if (panel || (mira.amigos === 'a la vista' && (a.que !== 'invita' || mira.charla === a.usuario))) return;
 	if (a.que === 'pide') avisar(`@${a.usuario} quiere ser tu amigo`, [['Aceptar', () => pedir('aceptar', { usuario: a.usuario }).then(() => avisar(`@${a.usuario} y tú ya son amigos`))], ['Ver', () => abrir()]]);
 	else if (a.que === 'acepta') avisar(`@${a.usuario} y tú ya son amigos`);
 	else if (a.que === 'invita') avisar(`@${a.usuario} te invita a jugar ${a.juego[0].toUpperCase()}${a.juego.slice(1)}`, [['Unirme', () => unirme(a.usuario, a.id)]], 20_000);
