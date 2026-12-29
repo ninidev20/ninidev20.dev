@@ -8,7 +8,7 @@ permissions:
 jobs:
   vivo:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix: { cual: [chromium, firefox, webkit] }
