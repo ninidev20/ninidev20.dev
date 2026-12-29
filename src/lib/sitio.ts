@@ -48,7 +48,7 @@ export function rutasDePaginas(archivos: string[]): string[] {
 }
 
 /** Páginas que no se anuncian a los buscadores. */
-export const sinAnunciar = ['/numeros', '/cuenta/pagar'];
+export const sinAnunciar = ['/numeros', '/reportes', '/amigos/panel', '/cuenta/pagar'];
 
 /** XML del sitemap para una lista de rutas. */
 export function sitemapXml(rutas: string[]): string {
