@@ -22,8 +22,8 @@ const bien = (x: unknown, status = 200) => json(x, { status, headers: sinGuardar
 const cuentas = () => (casa ??= new Cuentas(env.CUENTAS));
 const compras = () => (venta ??= new Ventas(env.CUENTAS));
 const ficha = async (cuenta: string) => {
-	const [f, pagados] = await Promise.all([cuentas().ficha(cuenta), compras().de(cuenta)]);
-	return { ...f, juegos: [...new Set([...f.juegos, ...pagados])] };
+	const [f, pagados, invitado] = await Promise.all([cuentas().ficha(cuenta), compras().de(cuenta), compras().invitado(cuenta)]);
+	return { ...f, juegos: [...new Set([...f.juegos, ...pagados, ...invitado])] };
 };
 function falla(e: unknown) {
 	if (e instanceof Malo) return bien({ error: e.message }, e.estado);

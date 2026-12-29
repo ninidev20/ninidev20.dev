@@ -52,9 +52,23 @@ UPDATE ordenes SET cuenta = (SELECT id FROM cuentas WHERE correo = 'su-correo') 
 
 Volver a Polar es poner `cobra: 'polar'`.
 
+## Invitados
+
+Para abrirle un juego completo a alguien sin que lo pague: familia, quien prueba, prensa. Se anota su correo en la tabla `invitados`, desde la consola de la base en Cloudflare. **Los correos no van en este repo.** Vale para cualquier juego que mire `cuenta.juegos` en `/cuenta/api/yo`, y sirve aunque la persona todavía no tenga cuenta: se le abre cuando entre con ese correo.
+
+```sql
+-- Invitar a alguien a un juego, y quitarlo
+INSERT OR IGNORE INTO invitados (correo, juego) VALUES ('su-correo', 'zadkira');
+DELETE FROM invitados WHERE correo = 'su-correo' AND juego = 'zadkira';
+-- Quién está invitado
+SELECT * FROM invitados;
+```
+
+Una invitación no cuenta como compra: no sale en `ordenes` y quitarla no borra lo que la persona avanzó.
+
 ## Echar para atrás
 
-Revertir el cambio que trajo esta capa deja todo como estaba: las tablas nuevas (`ordenes`, `probadores`, `retiradas`) no tocan las de antes y se pueden quedar. Si ya hubo ventas con Tebex, no se revierte: se vuelve a poner `cobra: 'polar'`, para no perder lo comprado.
+Revertir el cambio que trajo esta capa deja todo como estaba: las tablas nuevas (`ordenes`, `probadores`, `invitados`, `retiradas`) no tocan las de antes y se pueden quedar. Si ya hubo ventas con Tebex, no se revierte: se vuelve a poner `cobra: 'polar'`, para no perder lo comprado.
 
 ## Jubilar Polar
 
