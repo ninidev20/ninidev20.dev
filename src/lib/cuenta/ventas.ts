@@ -8,7 +8,10 @@ const TABLAS = [
 	`CREATE TABLE IF NOT EXISTS ordenes (ref TEXT PRIMARY KEY, juego TEXT NOT NULL, cuenta TEXT NOT NULL, centavos INTEGER NOT NULL, sobran INTEGER NOT NULL DEFAULT 0, ensayo INTEGER NOT NULL DEFAULT 0, creada INTEGER NOT NULL, devuelta INTEGER)`,
 	`CREATE INDEX IF NOT EXISTS ordenes_cuenta ON ordenes(cuenta)`,
 	// Quién puede pagar con alguien que todavía no se ofrece al público, y con su modo de prueba.
-	`CREATE TABLE IF NOT EXISTS probadores (cuenta TEXT PRIMARY KEY)`
+	`CREATE TABLE IF NOT EXISTS probadores (cuenta TEXT PRIMARY KEY)`,
+	// A quién se le abre un juego completo sin pagarlo. Va por correo para poder invitar a quien aún no tiene
+	// cuenta. Los correos se anotan en la base, nunca en este repo.
+	`CREATE TABLE IF NOT EXISTS invitados (correo TEXT NOT NULL COLLATE NOCASE, juego TEXT NOT NULL, PRIMARY KEY (correo, juego)) WITHOUT ROWID`
 ];
 
 /** Si la cuenta ?3 ya tiene el juego ?2, lo haya pagado con quien sea. */
@@ -58,6 +61,10 @@ export class Ventas {
 	async de(cuenta: string) {
 		return (await (await this.q('SELECT DISTINCT juego FROM ordenes WHERE cuenta = ? AND devuelta IS NULL', cuenta)).all<{ juego: string }>()).results.map((x) => x.juego);
 	}
+	/** Los juegos que se le abrieron a esta cuenta por invitación. No cuentan como comprados: los puede comprar igual. */
+	async invitado(cuenta: string) {
+		return (await (await this.q('SELECT i.juego FROM cuentas c JOIN invitados i ON i.correo = c.correo WHERE c.id = ?', cuenta)).all<{ juego: string }>()).results.map((x) => x.juego);
+	}
 	/** La página para pagar. `con` pide a alguien en particular: si no es quien cobra hoy, solo para probadores. */
 	async pagar(cuenta: string, id: unknown, llaves: object, con?: unknown) {
 		const j = this.juegos.find((x) => x.id === id), v = j?.venta;
@@ -89,6 +96,11 @@ export class Ventas {
 	}
 	/** El pago queda sin dueño: hace falta si después hay un reembolso o la persona escribe para recuperarlo. */
 	async borrar(cuenta: string) {
-		await this.db.batch([await this.q(`UPDATE ordenes SET cuenta = '' WHERE cuenta = ?`, cuenta), await this.q('DELETE FROM probadores WHERE cuenta = ?', cuenta)]);
+		await this.db.batch([
+			await this.q(`UPDATE ordenes SET cuenta = '' WHERE cuenta = ?`, cuenta),
+			await this.q('DELETE FROM probadores WHERE cuenta = ?', cuenta),
+			// Quien borra su cuenta borra también su correo de aquí.
+			await this.q('DELETE FROM invitados WHERE correo = (SELECT correo FROM cuentas WHERE id = ?)', cuenta)
+		]);
 	}
 }

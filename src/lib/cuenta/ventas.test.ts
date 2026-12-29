@@ -246,3 +246,33 @@ describe('la cesta', () => {
 		await expect(abrirCesta(await de(), sitio, 'tienda-1', (async () => { throw new Error('red'); }) as unknown as typeof fetch)).rejects.toThrow('No se cobró nada');
 	});
 });
+
+describe('invitados a un juego completo', () => {
+	const invitar = async (correo: string, juego: string) => { await v.de(ana); await db.prepare('INSERT OR IGNORE INTO invitados (correo, juego) VALUES (?, ?)').bind(correo, juego).run(); };
+	it('nadie está invitado hasta que se anota', async () => {
+		expect(await v.invitado(ana)).toEqual([]);
+	});
+	it('abre solo lo anotado y solo a esa cuenta, aunque el correo se anote con mayúsculas', async () => {
+		await invitar('Ana@Ejemplo.com', 'zadkira');
+		await invitar('ana@ejemplo.com', 'zadkira');
+		await invitar('ana@ejemplo.com', 'villamona');
+		expect((await v.invitado(ana)).sort()).toEqual(['villamona', 'zadkira']);
+		expect(await v.invitado(beto)).toEqual([]);
+	});
+	it('se puede invitar a quien todavía no tiene cuenta', async () => {
+		await invitar('caro@ejemplo.com', 'zadkira');
+		const caro = await new Cuentas(db, () => t).pasar({ puerta: 'google', sujeto: 'caro', correo: 'caro@ejemplo.com', nombre: 'caro' });
+		expect(await v.invitado(caro)).toEqual(['zadkira']);
+	});
+	it('una invitación no es una compra', async () => {
+		await invitar('ana@ejemplo.com', 'noctara');
+		expect(await v.de(ana)).toEqual([]);
+		await expect(v.pagar(ana, 'noctara', {})).rejects.toMatchObject({ estado: 503 });
+	});
+	it('al borrar la cuenta se va también su correo', async () => {
+		await invitar('ana@ejemplo.com', 'zadkira');
+		await invitar('beto@ejemplo.com', 'zadkira');
+		await v.borrar(ana);
+		expect((await db.prepare('SELECT correo FROM invitados').bind().all()).results).toEqual([{ correo: 'beto@ejemplo.com' }]);
+	});
+});
