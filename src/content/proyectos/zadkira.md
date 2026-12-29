@@ -7,4 +7,4 @@ demo: https://ninidev20.dev/zadkira/
 orden: 5
 ---
 
-Ya se juega completa y en pruebas: cuatro mapas, seis clases y tres modos, solo, con amigos o con gente al azar.
+La demo ya se juega en La Plaza con dos clases, solo, con amigos o con gente al azar. El juego completo trae cuatro mapas, seis clases y tres modos, y viene en camino.

@@ -85,7 +85,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		jugar: '/aevora/',
 		imagen: '/juegos/clips/aevora.webp',
 		pixel: true,
-		nota: 'Un mundo de fantasía donde eres lo que practicas. Es un prototipo: el pueblo de la foto viene en camino.'
+		nota: 'Un mundo de fantasía donde eres lo que practicas. El pueblo de la foto viene en camino.'
 	},
 	{
 		id: 'myria',
@@ -113,7 +113,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		nombre: 'Zadkira',
 		jugar: '/zadkira/',
 		imagen: '/juegos/clips/zadkira.webp',
-		nota: 'Zombis por oleadas. Defiende el farol del pueblo hasta que amanezca, solo o en grupo.'
+		nota: 'Zombis por oleadas. Defiende el farol hasta que amanezca. La demo trae La Plaza, solo, con amigos o con gente.'
 	},
 	{
 		id: 'villamona',

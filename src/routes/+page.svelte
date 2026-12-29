@@ -8,7 +8,7 @@
 	import Estante from '#lib/juegos/Estante.svelte';
 	import Ventana from '#lib/juegos/Ventana.svelte';
 	import { destinos, experiencias } from '#lib/destinos.ts';
-	import { destacado, juegos, myriaPorDentro } from '#lib/juegos.ts';
+	import { destacado, juegos, myriaPorDentro, nombresAbiertos, vienePronto } from '#lib/juegos.ts';
 
 	/**
 	 * Efectos con anime.js: se bajan cuando la página ya cargó y el navegador está libre, y no se
@@ -36,7 +36,7 @@
 
 <Seo
 	titulo="NiniDev20 · Juegos y herramientas de navegador"
-	descripcion="Juegos que se abren en el navegador y herramientas abiertas para crear: Heliara, Zadkira, Villamona, Pumzaka, Noctara, Aevora, Myria, Eidos y Kinetra. Hechos en Panamá, en abierto."
+	descripcion="Juegos que se abren en el navegador ({nombresAbiertos}) y herramientas abiertas para crear. Hechos en Panamá, en abierto."
 />
 
 <!--
@@ -57,25 +57,27 @@
 		</div>
 	</section>
 
-	<section class="capitulo myria" id="myria" aria-labelledby="myria-titulo">
-		<div class="escenario">
-			<div class="relato">
-				<h2 id="myria-titulo">Myria <em>por dentro.</em></h2>
-				<p>Empieza una aventura en tu propia isla o ve directo a una partida con tus amigos.</p>
-				<div class="acciones">
-					<a class="boton" href={destinos.myriaMundos.href} rel="external"
-						>Entrar a Myria <span aria-hidden="true">→</span></a
-					>
+	{#if !vienePronto('myria')}
+		<section class="capitulo myria" id="myria" aria-labelledby="myria-titulo">
+			<div class="escenario">
+				<div class="relato">
+					<h2 id="myria-titulo">Myria <em>por dentro.</em></h2>
+					<p>Empieza una aventura en tu propia isla o ve directo a una partida con tus amigos.</p>
+					<div class="acciones">
+						<a class="boton" href={destinos.myriaMundos.href} rel="external"
+							>Entrar a Myria <span aria-hidden="true">→</span></a
+						>
+					</div>
+					<ul class="partidas">
+						{#each experiencias as e (e.id)}
+							<li><a href={e.accion.href} rel="external">{e.nombre}</a></li>
+						{/each}
+					</ul>
 				</div>
-				<ul class="partidas">
-					{#each experiencias as e (e.id)}
-						<li><a href={e.accion.href} rel="external">{e.nombre}</a></li>
-					{/each}
-				</ul>
+				<div class="toma"><Ventana juego={myriaPorDentro} /></div>
 			</div>
-			<div class="toma"><Ventana juego={myriaPorDentro} /></div>
-		</div>
-	</section>
+		</section>
+	{/if}
 
 	<Herramientas />
 

@@ -20,9 +20,12 @@ import Juegos from "../../routes/recreo/+page.svelte";
 import portadaFuente from "../../routes/+page.svelte?raw";
 import movimientoFuente from "./movimiento.ts?raw";
 import { experiencias } from "#lib/destinos.ts";
+import { vienePronto } from "#lib/juegos.ts";
 
 const portada = render(Portada).body;
 const juegos = render(Juegos).body;
+/** «Myria por dentro» y «Dentro de Myria» salen solo cuando Myria se juega; en «Próximamente», nada de eso. */
+const conMyria = !vienePronto("myria");
 
 describe("movimiento: piezas puras", () => {
   it("escalona la cascada con el paso del guion", () => {
@@ -47,9 +50,9 @@ describe("movimiento: piezas puras", () => {
 
 describe("vitrinas: el primer render ya trae su póster", () => {
   it("Myria: juego real, con su imagen en diferido y el video después", () => {
-    expect(portada).toMatch(
-      /<img src="\/juegos\/clips\/myria-partidas\.webp"[^>]*loading="lazy"/,
-    );
+    expect(
+      /<img src="\/juegos\/clips\/myria-partidas\.webp"[^>]*loading="lazy"/.test(portada),
+    ).toBe(conMyria);
   });
 
   it("Eidos: la página «Bruma» ya armada, con el editor alrededor", () => {
@@ -131,11 +134,11 @@ describe("portada «Despertar» sin JavaScript", () => {
   });
 
   it("cada capítulo enlaza su destino real", () => {
-    for (const href of ["/myria/mundos", "/eidos/", "/essia/", "/aevora/"]) {
+    for (const href of ["/eidos/", "/essia/", "/noctara/"]) {
       expect(portada, href).toContain(`href="${href}"`);
     }
-    for (const e of experiencias)
-      expect(portada).toContain(`href="${e.accion.href}"`);
+    for (const href of ["/myria/mundos", ...experiencias.map((e) => e.accion.href)])
+      expect(portada.includes(`href="${href}"`), href).toBe(conMyria);
   });
 
   it("primero la bienvenida, después quién es Nini, los juegos, Myria, las herramientas y la comunidad", () => {
@@ -144,7 +147,7 @@ describe("portada «Despertar» sin JavaScript", () => {
       'id="quien-es"',
       'id="destacado"',
       'id="juegos"',
-      'id="myria"',
+      ...(conMyria ? ['id="myria"'] : []),
       'id="crear"',
       'id="comunidad"',
     ].map((id) => portada.indexOf(id));
@@ -161,18 +164,18 @@ describe("portada «Despertar» sin JavaScript", () => {
 });
 
 describe("/recreo/ sin JavaScript", () => {
-  it("muestra las tres fichas y el recuento, sin un filtro roto", () => {
+  it("con Myria abierta muestra las tres fichas y el recuento, sin un filtro roto", () => {
     expect(juegos).toMatch(/<h1[^>]*>Recreo<em[^>]*>, la magia de divertirse\.<\/em><\/h1>/);
-    expect(juegos).toMatch(/<div class="filtros[^"]*"[^>]*hidden/);
-    expect(juegos).toContain("3 experiencias");
+    expect(/<div class="filtros[^"]*"[^>]*hidden/.test(juegos)).toBe(conMyria);
+    expect(juegos.includes("3 experiencias")).toBe(conMyria);
     for (const e of experiencias)
-      expect(juegos).toContain(`href="${e.accion.href}"`);
+      expect(juegos.includes(`href="${e.accion.href}"`)).toBe(conMyria);
     expect(juegos).not.toMatch(/data-tarjeta[^>]*\shidden[=\s>]/);
   });
 
   it("el filtro dice Todos, Creatividad, Estrategia y Carreras", () => {
     for (const t of ["Todos", "Creatividad", "Estrategia", "Carreras"])
-      expect(juegos).toContain(t);
+      expect(juegos.includes(`>${t}</button>`), t).toBe(conMyria);
   });
 });
 
