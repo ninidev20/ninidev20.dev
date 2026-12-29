@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
 	import Comunidad from '#lib/portada/Comunidad.svelte';
+	import EmblemaRecreo from '#lib/juegos/EmblemaRecreo.svelte';
 	import Estante from '#lib/juegos/Estante.svelte';
 	import { juegos } from '#lib/juegos.ts';
 	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
@@ -56,6 +57,7 @@
 <Seo
 	titulo="Recreo · Los juegos de NiniDev20"
 	descripcion="Recreo, los juegos de navegador de NiniDev20: Pumzaka, Noctara, Aevora y Myria. En camino: Heliara, Zadkira y Villamona."
+	vista={{ ruta: '/recreo-og.jpg', tipo: 'image/jpeg', alt: 'Emblema de Recreo, una campana de mano con el botón de jugar, junto al lema «La magia de divertirse»' }}
 />
 
 <!-- Todos los juegos (juegos.ts) y, debajo, las partidas que viven dentro de Myria. -->
@@ -65,8 +67,13 @@
 			<a href={destinos.inicio.href}>Inicio</a> <span aria-hidden="true">/</span>
 			<span aria-current="page">Recreo</span>
 		</nav>
-		<h1 id="titulo">Recreo<em>, la magia de divertirse.</em></h1>
-		<p class="entrada">Los juegos de NiniDev20, para jugar en tu navegador. Cada uno dice cómo está: algunos ya se juegan y otros vienen en camino.</p>
+		<header class="cabeza">
+			<div>
+				<h1 id="titulo">Recreo<em>, la magia de divertirse.</em></h1>
+				<p class="entrada">Los juegos de NiniDev20, para jugar en tu navegador. Cada uno dice cómo está: algunos ya se juegan y otros vienen en camino.</p>
+			</div>
+			<div class="emblema"><EmblemaRecreo /></div>
+		</header>
 		<Estante lista={juegos} />
 
 		<h2 class="dentro-de">Dentro de Myria</h2>
@@ -114,6 +121,27 @@
 
 	.migas a:hover {
 		color: #fff;
+	}
+
+	.cabeza {
+		display: grid;
+		align-items: center;
+		gap: 0 3rem;
+	}
+
+	.emblema {
+		width: min(15rem, 58vw);
+		margin-inline: auto;
+	}
+
+	@media (min-width: 56rem) {
+		.cabeza {
+			grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+		}
+
+		.emblema {
+			width: min(22rem, 100%);
+		}
 	}
 
 	.dentro-de {
