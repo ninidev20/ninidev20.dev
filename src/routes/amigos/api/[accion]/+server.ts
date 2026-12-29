@@ -1,8 +1,9 @@
 import { env, waitUntil } from 'cloudflare:workers';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { amigos } from '#lib/amigos/amigos.ts';
-import type { Aviso, Todo } from '#lib/amigos/comun.ts';
+import type { Aviso, EstadoSala, Mensaje, Todo } from '#lib/amigos/comun.ts';
 import { avisar as sonar, timbre } from '#lib/amigos/llamar.ts';
+import { enlaceDe } from '#lib/amigos/salas.ts';
 import { Cuentas, Malo } from '#lib/cuenta/cuentas.ts';
 import { esDueno } from '#lib/numeros/numeros.ts';
 
@@ -27,16 +28,26 @@ async function quien(galleta: string | undefined) {
 async function todo(yo: string): Promise<Todo> {
 	const { todo, hay } = await casa().todo(yo);
 	// La base dice quién parece conectado; su timbre lo confirma.
-	await Promise.all(
-		todo.amigos.map(async (a) => {
+	const mia = todo.yo && timbre(env, yo).partida().then((p) => (todo.yo!.partida = p)).catch(() => null);
+	await Promise.all([
+		mia,
+		...todo.amigos.map(async (a) => {
 			const c = hay.get(a.usuario);
 			if (!c) return;
 			const ahora = await timbre(env, c).como().catch(() => null);
 			a.conectado = ahora !== null;
 			a.juego = ahora || null;
 		})
-	);
+	]);
 	return todo;
+}
+/** Quien invitó dice si su partida sigue. Si no contesta, se puede probar igual. */
+const sigue = async (f: { id: number; de: string; juego: string; sala: string }): Promise<EstadoSala> =>
+	casa().vencida(f.id) ? 'vencida' : timbre(env, f.de).sigue(f.juego, f.sala).catch(() => 'cerrada' as const);
+async function conversacion(yo: string, usuario: unknown): Promise<Mensaje[]> {
+	const { filas } = await casa().conversacion(yo, usuario);
+	const ultimas = new Map(filas.map((f) => [f.de, f.id]));
+	return Promise.all(filas.map(async (f) => ({ id: f.id, mio: f.de === yo, invita: { juego: f.juego, estado: casa().vencida(f.id) ? 'vencida' : ultimas.get(f.de) === f.id ? await sigue(f) : null } })));
 }
 
 export const GET: RequestHandler = async ({ params, url, cookies }) => {
@@ -44,6 +55,7 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 		const yo = await quien(cookies.get('nini_cuenta'));
 		switch (params.accion) {
 			case 'todo': return bien(await todo(yo));
+			case 'conversacion': return bien(await conversacion(yo, url.searchParams.get('con')));
 			case 'enlace': return bien({ usuario: await casa().deEnlace(url.searchParams.get('de')) });
 			case 'reportes': {
 				if (!(await esDueno(yo))) throw new Malo(403, 'Esta página es solo para quien lleva NiniDev20.');
@@ -100,6 +112,22 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 				await c.ocultarse(yo, p.si === true);
 				await timbre(env, yo).ocultar(p.si === true);
 				break;
+			}
+			case 'invitar': {
+				// La sala no la dice la página: se le pregunta al juego que esa persona tiene abierto.
+				const s = await timbre(env, yo).sala();
+				if (!s) throw new Malo(409, 'Abre primero una partida con amigos.');
+				const i = await c.invitar(yo, p.usuario, s.juego, s.sala);
+				avisar(i.a, i.suena ? { que: 'invita', usuario: (await c.yo(yo)).usuario, id: i.id, juego: s.juego } : { que: 'lista' });
+				break;
+			}
+			case 'unirme': {
+				const f = await c.invitacion(yo, p.usuario, p.id), estado = await sigue(f);
+				return bien({ estado, ...(estado !== 'vencida' && { ir: enlaceDe(f.juego, f.sala) }) });
+			}
+			case 'visto': {
+				if (await c.ver(yo, p.usuario, p.id)) avisar(yo, { que: 'lista' });
+				return bien({});
 			}
 			case 'otro-enlace': await c.otroEnlace(yo); break;
 			case 'atender': {

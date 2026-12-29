@@ -4,6 +4,7 @@
 	import Biblioteca from '#lib/cuenta/Biblioteca.svelte';
 	import { juegoDe, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
 	import * as puente from '#lib/cuenta/puente.ts';
+	import { leer as leerAmigos, olvidar as olvidarAmigos } from '#lib/amigos/casa.svelte.ts';
 	import * as mios from '#lib/gustos/mios.svelte.ts';
 	import { iconosRedes } from '#lib/iconosRedes.ts';
 	import { correo as contacto } from '#lib/sitio.ts';
@@ -96,6 +97,8 @@
 		// Los likes y favoritos de este navegador pasan a la cuenta. Si falla, será en la próxima visita.
 		void mios.entrar().catch(() => {});
 		if (volver) return location.replace('/amigos');
+		// Si tiene lista de amigos, este navegador empieza a recibir sus avisos.
+		void leerAmigos();
 		if (comprar && pronto(comprar) && !cuenta.juegos.includes(comprar.id)) espera = comprar;
 		else if (comprar && (con || estado?.ventas[comprar.id]) && !cuenta.juegos.includes(comprar.id)) {
 			location.href = await puente.pagar(comprar.id, con || undefined);
@@ -247,14 +250,14 @@
 		<p role="status">{aviso}</p>
 
 		<div class="fila final">
-			<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.salir(); mios.olvidar(); poner(null); })}>Cerrar sesión</button>
+			<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.salir(); mios.olvidar(); olvidarAmigos(); poner(null); })}>Cerrar sesión</button>
 			{#if !segura}<button class="boton" onclick={() => (segura = true)}>Borrar mi cuenta</button>{/if}
 		</div>
 		{#if segura}
 			<div class="caja">
 				<p>Se borran tu correo, tu apodo, tus partidas guardadas, tus logros de la biblioteca, tus likes, tus favoritos y tu lista de amigos. No se puede deshacer. Si compraste un juego, guarda el recibo: con él lo recuperas.</p>
 				<div class="fila">
-					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); mios.olvidar(); segura = false; poner(null); })}>Sí, borrarla</button>
+					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); mios.olvidar(); olvidarAmigos(); segura = false; poner(null); })}>Sí, borrarla</button>
 					<button class="boton principal" onclick={() => (segura = false)}>Mejor no</button>
 				</div>
 			</div>

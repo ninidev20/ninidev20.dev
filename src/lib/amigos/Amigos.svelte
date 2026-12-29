@@ -6,7 +6,8 @@
 	import { onMount } from 'svelte';
 	import { juegos } from '#lib/juegos.ts';
 	import Cara from './Cara.svelte';
-	import { casa, deEnlace, escuchar, hacer, leer } from './casa.svelte.ts';
+	import { casa, charla, deEnlace, escuchar, hacer, invitar, leer } from './casa.svelte.ts';
+	import Charla from './Charla.svelte';
 	import { DIAS_USUARIO, FORMA, inventar, limpio, type Amigo } from './comun.ts';
 	import Reporte from './Reporte.svelte';
 
@@ -21,6 +22,8 @@
 	let deQuien = $state<{ enlace: string; usuario: string; falla: string } | null>(null);
 	let reporta = $state<{ usuario: string } | null>(null);
 	let segura = $state<'' | 'quitar' | 'bloquear'>('');
+	/** En vez de la conversación se ven sus ajustes. */
+	let cosas = $state(false);
 	let hoja = $state<HTMLDialogElement>();
 
 	const todo = $derived(casa.todo);
@@ -89,17 +92,21 @@
 	}
 	function abrir(u: string) {
 		elegido = u;
+		cosas = false;
+		if (!u) charla.con = '';
 		segura = '';
 		casa.falla = casa.aviso = '';
 	}
 </script>
 
 {#snippet persona(a: Amigo)}
-	<li>
+	<li class="renglon">
 		<button class={['persona', { elegida: a.usuario === elegido }]} onclick={() => abrir(a.usuario)}>
 			<Cara usuario={a.usuario} conectado={a.conectado} />
 			<span class="quien"><b>@{a.usuario}</b><small class={{ juega: a.juego }}>{donde(a)}</small></span>
+			{#if a.nuevos}<span class="nuevos">{a.nuevos}<span class="solo-lectores"> {a.nuevos === 1 ? 'nuevo' : 'nuevos'}</span></span>{/if}
 		</button>
+		{#if yo?.partida}<button class="boton principal chico" disabled={casa.ocupado} onclick={() => invitar(a.usuario)}>Invitar</button>{/if}
 	</li>
 {/snippet}
 
@@ -172,7 +179,7 @@
 					<div class="caja llega">
 						{#if deQuien.falla}<p>{deQuien.falla}</p><button class="boton chico" onclick={() => (deQuien = null)}>Entendido</button>
 						{:else if deQuien.usuario === yo.usuario}<p>Ese enlace es el tuyo. Mándaselo a un amigo.</p><button class="boton chico" onclick={() => (deQuien = null)}>Entendido</button>
-						{:else}<p><b>@{deQuien.usuario}</b> te pasó su enlace. ¿Lo agregas?</p>
+						{:else}<p><b>@{deQuien.usuario}</b> te pasó su enlace. ¿Quieres agregar a esa persona?</p>
 							<div class="fila"><button class="boton principal chico" disabled={casa.ocupado} onclick={async () => { await hacer('pedir', { enlace: deQuien!.enlace }); deQuien = null; }}>Agregar</button><button class="boton chico" onclick={() => (deQuien = null)}>Ahora no</button></div>{/if}
 					</div>
 				{/if}
@@ -211,19 +218,22 @@
 					<button class="redondo volver" aria-label="Volver a la lista" onclick={() => abrir('')}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
 					<Cara usuario={amigo.usuario} conectado={amigo.conectado} />
 					<h2><span>@{amigo.usuario}</span><small class={{ juega: amigo.juego }}>{donde(amigo)}</small></h2>
+					<button class="redondo" aria-label="Silenciar, bloquear o reportar a @{amigo.usuario}" aria-pressed={cosas} onclick={() => { cosas = !cosas; segura = ''; casa.falla = ''; }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{#if cosas}<path d="M6 6l12 12M18 6L6 18" />{:else}<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4" />{/if}</svg></button>
 				</header>
+				{#if !cosas}{#key amigo.usuario}<Charla {amigo} />{/key}{:else}
 				<div class="cosas">
 					<label class="opcion"><input type="checkbox" checked={amigo.callado} disabled={casa.ocupado} onchange={(e) => hacer('callar', { usuario: amigo.usuario, si: e.currentTarget.checked })} /><span>Silenciar<small>Sigue en tu lista, pero sus avisos no te suenan.</small></span></label>
 					{#if segura}
 						<div class="caja">
 							<p>{segura === 'quitar' ? `¿Quitar a @${amigo.usuario}? Tú también sales de su lista. No le avisamos.` : `¿Bloquear a @${amigo.usuario}? Sale de tu lista y no puede volver a pedirte ser amigos. No le avisamos.`}</p>
-							<div class="fila"><button class="boton peligro" disabled={casa.ocupado} onclick={() => hacer(segura, { usuario: amigo.usuario }, segura === 'quitar' ? 'Listo, ya no está en tu lista.' : 'Listo, quedó bloqueado.')}>{segura === 'quitar' ? 'Sí, quitar' : 'Sí, bloquear'}</button><button class="boton" onclick={() => (segura = '')}>Mejor no</button></div>
+							<div class="fila"><button class="boton peligro" disabled={casa.ocupado} onclick={() => hacer(segura, { usuario: amigo.usuario }, segura === 'quitar' ? 'Listo, ya no está en tu lista.' : 'Listo. Ya no te puede encontrar.')}>{segura === 'quitar' ? 'Sí, quitar' : 'Sí, bloquear'}</button><button class="boton" onclick={() => (segura = '')}>Mejor no</button></div>
 						</div>
 					{:else}
 						<div class="fila"><button class="boton" onclick={() => (segura = 'quitar')}>Quitar de mi lista</button><button class="boton" onclick={() => (segura = 'bloquear')}>Bloquear</button><button class="boton" onclick={() => { casa.falla = ''; reporta = { usuario: amigo.usuario }; }}>Reportar</button></div>
 					{/if}
 					{#if !reporta}<p class="falla" role="alert">{casa.falla}</p>{/if}
 				</div>
+				{/if}
 			{:else}
 				<p class="vacia">Escoge a un amigo de tu lista.</p>
 			{/if}
@@ -242,19 +252,22 @@
 		margin: 1.25rem auto 2.5rem;
 		display: grid;
 		grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
-		min-height: min(42rem, calc(100dvh - 9rem));
+		grid-template-rows: minmax(0, 1fr);
+		height: max(30rem, min(48rem, calc(100dvh - 9rem)));
 		border: 1px solid #3a3056;
 		border-radius: 1.1rem;
 		background: #15102a;
 		overflow: clip;
 	}
 	.lado {
+		overflow-y: auto;
 		padding: 1.1rem;
 		border-right: 1px solid #2c2446;
 	}
 	.centro {
 		display: grid;
-		grid-template-rows: auto 1fr;
+		grid-template-rows: auto minmax(0, 1fr);
+		min-height: 0;
 		min-width: 0;
 		background: #100b20;
 		--fondo-cara: #100b20;
@@ -350,6 +363,28 @@
 	}
 	.fila-persona .nombre {
 		flex: 1 1 9rem;
+	}
+	.renglon {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.renglon .persona {
+		flex: 1;
+		min-width: 0;
+		width: auto;
+	}
+	.nuevos {
+		display: grid;
+		place-items: center;
+		min-width: 1.6rem;
+		height: 1.6rem;
+		padding: 0 0.45rem;
+		border-radius: 999px;
+		background: var(--menta);
+		color: #17382f;
+		font-size: 0.9rem;
+		font-weight: 700;
 	}
 	.quien,
 	.nombre {
@@ -542,7 +577,7 @@
 	/* En el teléfono y encima de un juego: o la lista, o la persona. */
 	.dentro {
 		width: 100%;
-		min-height: 100dvh;
+		height: 100dvh;
 		margin: 0;
 		border: 0;
 		border-radius: 0;
@@ -563,13 +598,13 @@
 		display: none;
 	}
 	@media (max-width: 47rem) {
-		.amigos {
+		.amigos:not(.dentro) {
 			width: 100%;
 			margin: 0;
 			border: 0;
 			border-radius: 0;
 			grid-template-columns: minmax(0, 1fr);
-			min-height: calc(100dvh - 4rem);
+			height: calc(100dvh - 3.9rem);
 		}
 		.lado {
 			border: 0;

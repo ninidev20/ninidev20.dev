@@ -4,6 +4,8 @@ import type { Base, Orden } from '#lib/cuenta/cuentas.ts';
 import { Amigos } from './amigos';
 import { FORMA, inventar, TOPES } from './comun';
 import { fea } from './filtro';
+import { enlaceDe, SALAS, sirve } from './salas';
+import { juegos } from '#lib/juegos.ts';
 
 const DIA = 86_400_000;
 let db: DatabaseSync, a: Amigos, t: number;
@@ -155,6 +157,61 @@ describe('quitar, silenciar y bloquear', () => {
 	});
 });
 
+describe('invitar a jugar', () => {
+	beforeEach(() => juntar('luna', 'tito'));
+	const invitar = (de: string, a_: string, sala = 'ABCDE') => a.invitar(de, a_, 'heliara', sala);
+	it('le llega al amigo, cuenta como nueva y se puede abrir', async () => {
+		const i = await invitar('luna', 'tito');
+		expect(i).toEqual({ a: 'tito', id: t, suena: true });
+		expect((await lista('tito')).amigos[0].nuevos).toBe(1);
+		expect((await lista('luna')).amigos[0].nuevos).toBe(0);
+		const { filas } = await a.conversacion('tito', 'luna');
+		expect(filas).toEqual([{ id: t, de: 'luna', juego: 'heliara', sala: 'ABCDE' }]);
+		expect(await a.invitacion('tito', 'luna', i.id)).toMatchObject({ sala: 'ABCDE', vencida: false });
+		expect(await a.ver('tito', 'luna', i.id)).toBe(true);
+		expect(await a.ver('tito', 'luna', i.id)).toBe(false);
+		expect((await lista('tito')).amigos[0].nuevos).toBe(0);
+	});
+	it('solo entre amigos: ni desconocidos, ni bloqueados, ni la de otra conversación', async () => {
+		await expect(invitar('rosa', 'tito')).rejects.toThrow('ya no está en tu lista');
+		const { id } = await invitar('luna', 'tito');
+		await expect(a.invitacion('rosa', 'luna', id)).rejects.toThrow();
+		await juntar('rosa', 'luna');
+		await expect(a.invitacion('rosa', 'luna', id)).rejects.toThrow('ya no está');
+		await a.bloquear('tito', 'luna');
+		await expect(invitar('luna', 'tito', 'FGHJK')).rejects.toThrow('ya no está en tu lista');
+		await expect(a.conversacion('luna', 'tito')).rejects.toThrow('ya no está en tu lista');
+	});
+	it('a quien me silenció no le suena, pero le queda', async () => {
+		await a.callar('tito', 'luna', true);
+		expect((await invitar('luna', 'tito')).suena).toBe(false);
+		expect((await lista('tito')).amigos[0].nuevos).toBe(1);
+	});
+	it('no repite la misma en un minuto, y dos a la vez no se pisan', async () => {
+		await invitar('luna', 'tito');
+		await expect(invitar('luna', 'tito')).rejects.toThrow('Ya invitaste');
+		expect((await invitar('tito', 'luna')).id).toBe(t + 1);
+		t += 61_000;
+		await invitar('luna', 'tito');
+	});
+	it('vence a las dos horas y se borra a los 14 días', async () => {
+		const { id } = await invitar('luna', 'tito');
+		t += 2 * 3600_000 + 1;
+		expect((await a.invitacion('tito', 'luna', id)).vencida).toBe(true);
+		t += 14 * DIA;
+		expect((await lista('tito')).amigos[0].nuevos).toBe(0);
+		expect((await a.conversacion('tito', 'luna')).filas).toEqual([]);
+		await a.barrer();
+		expect(db.prepare('SELECT COUNT(*) AS n FROM mensajes').get()).toEqual({ n: 0 });
+	});
+	it('solo acepta códigos con su forma: nunca una dirección', async () => {
+		for (const x of ['abcde', 'ABCDE/', '//malo.com', 'ABCDEF', '']) await expect(a.invitar('luna', 'tito', 'heliara', x)).rejects.toThrow('no se puede compartir');
+		expect(sirve('constructor', 'x')).toBe(false);
+		expect(enlaceDe('pumzaka', 'ABC12')).toBe('/pumzaka/#sala=ABC12');
+		for (const id of Object.keys(SALAS)) expect(juegos.some((j) => j.id === id), id).toBe(true);
+	});
+});
+
 describe('reportes', () => {
 	it('valen para quien ya no está en la lista, y se borran solos', async () => {
 		await a.reportar('luna', { usuario: 'tito', motivo: 'insulta', nota: 'x'.repeat(900) });
@@ -208,8 +265,10 @@ it('al borrar la cuenta no queda nada suyo', async () => {
 	await juntar('luna', 'tito');
 	await a.pedir('luna', { usuario: 'rosa' });
 	await a.bloquear('rosa', 'luna');
+	await a.invitar('tito', 'luna', 'heliara', 'ABCDE');
 	await a.anotar('luna', '');
 	await a.borrar('luna');
+	expect(db.prepare('SELECT * FROM mensajes').all()).toEqual([]);
 	for (const x of ['usuarios', 'presencia']) expect(db.prepare(`SELECT * FROM ${x} WHERE cuenta = 'luna'`).all()).toEqual([]);
 	for (const x of ['amistades', 'solicitudes', 'bloqueos']) expect(db.prepare(`SELECT * FROM ${x} WHERE de = 'luna' OR para = 'luna'`).all()).toEqual([]);
 });

@@ -3,8 +3,9 @@
  * cuando un amigo te escribe algo y les dice en qué juego andas. La lista completa está en /amigos.
  *
  * Un juego lo carga con una etiqueta <script type="module">, ya terminada su propia carga, y usa:
- *   amigos.jugando('heliara');   // este es el juego que está abierto
- *   amigos.abrir();              // la lista, encima del juego
+ *   amigos.jugando('heliara');                              // este es el juego que está abierto
+ *   amigos.sala({ codigo: 'ABCDE', gente: 1, caben: 6 });   // su partida con amigos; null al salir
+ *   amigos.abrir();                                         // la lista, encima del juego, para invitar
  *
  * Quien no tiene lista de amigos no se conecta a nada. El servidor está en src/lib/amigos/.
  */
@@ -31,13 +32,15 @@ export function marcar(si) {
 // ── La conexión ──
 let ws;
 let juego = '';
+/** La partida con amigos que está abierta en esta pestaña. */
+let mia = null;
 let fallas = 0;
 let turno = 0;
 let pulso = 0;
 let vivo = false;
 let quieto = true;
 
-const decir = () => ws?.readyState === 1 && ws.send(JSON.stringify({ juego }));
+const decir = () => ws?.readyState === 1 && ws.send(JSON.stringify({ juego, ...(mia && { sala: mia.codigo, gente: mia.gente, caben: mia.caben }) }));
 function conectar() {
 	clearTimeout(turno);
 	if (quieto || (ws && ws.readyState < 2)) return;
@@ -103,13 +106,68 @@ export function jugando(id) {
 	decir();
 }
 
+/** Hay una partida abierta para amigos, o cambió cuánta gente tiene. `null`: se cerró. */
+export function sala(s) {
+	if (s?.codigo === mia?.codigo && s?.gente === mia?.gente && s?.caben === mia?.caben) return;
+	mia = s ? { codigo: s.codigo, gente: s.gente, caben: s.caben } : null;
+	decir();
+}
+
+// ── Invitar ──
+/** A quién iba a invitar cuando salió a abrir la partida. */
+const PENDIENTE = 'nini.invita';
+/** Abre un juego con una sala nueva, y al estar lista le manda la invitación. */
+export function invitarA(usuario, id, ruta) {
+	try {
+		localStorage.setItem(PENDIENTE, JSON.stringify({ usuario, juego: id, hasta: Date.now() + 15 * 60_000 }));
+	} catch {
+		// Sin almacenamiento, invita desde el juego.
+	}
+	ir(ruta);
+}
+async function pendiente(partida) {
+	let p;
+	try {
+		p = JSON.parse(localStorage.getItem(PENDIENTE) ?? 'null');
+		if (!p || !mia || partida?.juego !== p.juego) return;
+		localStorage.removeItem(PENDIENTE);
+	} catch {
+		return;
+	}
+	if (p.hasta < Date.now()) return;
+	try {
+		await pedir('invitar', { usuario: p.usuario });
+		avisar(`Le mandamos la invitación a @${p.usuario}`);
+	} catch (e) {
+		avisar(e.message);
+	}
+}
+/** Va a una partida. Si es del mismo juego que está abierto, hay que volver a cargarlo. */
+export function ir(ruta) {
+	if (!/^\/[a-z]+\/#[\w=-]+$/.test(ruta)) return;
+	// Dentro del panel, la que se mueve es la página del juego.
+	const l = parent.location, aqui = l.pathname === ruta.split('#')[0];
+	l.href = ruta;
+	if (aqui) l.reload();
+}
+/** Entra a la partida de una invitación. Si se llenó o ya cerró, lo dice. */
+export async function unirme(usuario, id) {
+	const r = await pedir('unirme', { usuario, id });
+	if (r.estado === 'abierta') return ir(r.ir);
+	if (r.estado === 'llena') return avisar('Esa partida ya se llenó.', [['Probar igual', () => ir(r.ir)]]);
+	if (r.estado === 'vencida') return avisar(`Esa invitación ya venció. Pídele otra a @${usuario}.`);
+	avisar(`Parece que @${usuario} ya cerró esa partida.`, [['Probar igual', () => ir(r.ir)]]);
+}
+
 // ── Lo que llega ──
 /** Quien mira la lista escucha esto en `window`. */
 const oir = (a) => {
 	dispatchEvent(new CustomEvent('nini:amigos', { detail: a }));
+	if (a.que === 'partida') void pendiente(a.partida);
 	if (panel || document.documentElement.dataset.amigos === 'a la vista') return;
 	if (a.que === 'pide') avisar(`@${a.usuario} quiere ser tu amigo`, [['Aceptar', () => pedir('aceptar', { usuario: a.usuario }).then(() => avisar(`@${a.usuario} y tú ya son amigos`))], ['Ver', () => abrir()]]);
 	else if (a.que === 'acepta') avisar(`@${a.usuario} y tú ya son amigos`);
+	else if (a.que === 'invita') avisar(`@${a.usuario} te invita a jugar ${a.juego[0].toUpperCase()}${a.juego.slice(1)}`, [['Unirme', () => unirme(a.usuario, a.id)]], 20_000);
 };
 export async function pedir(accion, cuerpo) {
 	const r = await fetch(`/amigos/api/${accion}`, cuerpo === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) }).catch(() => null);
@@ -167,7 +225,7 @@ function boton(texto, al) {
 	return b;
 }
 /** Un aviso corto arriba. Con botones espera un poco más. */
-export function avisar(texto, botones = []) {
+export function avisar(texto, botones = [], dura = botones.length ? 12_000 : 5000) {
 	nota?.remove();
 	const p = document.createElement('p');
 	p.textContent = texto;
@@ -189,7 +247,7 @@ export function avisar(texto, botones = []) {
 		)
 	);
 	if (botones.length) fila.append(boton('Ahora no', quitar));
-	setTimeout(quitar, botones.length ? 12_000 : 5000);
+	setTimeout(quitar, dura);
 }
 
 /** La lista encima del juego, sin salirse de él. */
@@ -218,5 +276,5 @@ export function abrir(que = '') {
 export const cerrar = () => panel?.cerrar();
 
 // Para los juegos, que viajan como un guion suelto y no pueden usar import().
-globalThis.amigos = { jugando, abrir, tiene };
+globalThis.amigos = { jugando, sala, abrir, cerrar, tiene, ir, invitarA, unirme };
 empezar();
