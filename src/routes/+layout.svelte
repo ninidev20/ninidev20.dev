@@ -120,6 +120,13 @@
 </footer>
 
 <style>
+	/* La aclaración sale solo donde cabe: en el menú del teléfono y en pantallas anchas. */
+	@media (min-width: 47.01rem) and (max-width: 66rem) {
+		.escritorio .nota {
+			display: none;
+		}
+	}
+
 	.nota {
 		margin-left: 0.4em;
 		font-size: 0.8em;
