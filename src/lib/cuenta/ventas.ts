@@ -69,9 +69,11 @@ export class Ventas {
 	async pagar(cuenta: string, id: unknown, llaves: object, con?: unknown) {
 		const j = this.juegos.find((x) => x.id === id), v = j?.venta;
 		const cobra = typeof con === 'string' && con ? con : v?.cobra;
-		// En pausa nadie le paga a quien cobra hoy, ni un probador; con otro, solo los probadores.
-		const cerrada = !v?.abierta || cobra !== v.cobra;
-		if (!j || !v || !cobra || (v.pronto && cobra === v.cobra) || (cerrada && !(await this.prueba(cuenta)))) throw new Malo(404, 'Ese juego no está a la venta.');
+		// En pausa no paga nadie. La excepción es un probador que pide por su nombre a quien tiene modo de prueba, que
+		// es quien manda avisos firmados: así se ensaya un juego antes de venderlo. Con Polar no hay ensayo.
+		const ensaya = !!con && !!cobra && Object.hasOwn(this.cobros, cobra) && !!this.cobros[cobra].secreto;
+		const cerrada = !v?.abierta || v.pronto || cobra !== v.cobra;
+		if (!j || !v || !cobra || (v.pronto && !ensaya) || (cerrada && !(await this.prueba(cuenta)))) throw new Malo(404, 'Ese juego no está a la venta.');
 		if (await this.hay(`SELECT 1 WHERE ?1 = ?1 AND ${TIENE}`, 0, j.id, cuenta)) throw new Malo(409, 'Ese juego ya es tuyo.');
 		const l = listo(this.cobros, cobra, llaves), c = Object.hasOwn(v.cobro, cobra) ? v.cobro[cobra] : undefined;
 		if (!l || !c?.pago || !c.producto) throw new Malo(503, 'Ahora mismo no se puede pagar. Prueba en un momento.');

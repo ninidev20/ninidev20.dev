@@ -206,6 +206,24 @@ describe('quién cobra', () => {
 		expect(await mixta.pagar(beto, 'noctara', llaves)).toContain('buy.polar.sh');
 		await expect(mixta.pagar(beto, 'noctara', llaves, 'tebex')).rejects.toThrow('no está a la venta');
 	});
+	it('un juego que solo cobra Tebex se ensaya en pausa, y solo lo hace un probador', async () => {
+		const tres = ['heliara', 'zadkira', 'villamona'];
+		const listos = catalogo.map((j) => { const i = tres.indexOf(j.id); return i < 0 ? j : { ...j, venta: { ...j.venta!, cobro: { tebex: { pago: `${90 + i}`, producto: `${90 + i}` } } } }; });
+		v = new Ventas(db, () => t, listos);
+		await probador(ana);
+		for (const [i, id] of tres.entries()) {
+			for (const [quien, con] of [[ana, undefined], [ana, 'polar'], [ana, 'constructor'], [beto, undefined], [beto, 'tebex']] as const) await expect(v.pagar(quien, id, llaves, con), `${id} ${con}`).rejects.toThrow('no está a la venta');
+			expect(await v.pagar(ana, id, llaves, 'tebex')).toContain('/cuenta/pagar#');
+			await llega(pago('payment.completed', { transaction_id: `tbx-${id}`, products: [{ id: 90 + i, quantity: 1 }] }));
+			expect(await v.de(ana)).toEqual([id]);
+			await llega(pago('payment.refunded', { transaction_id: `tbx-${id}`, status: { id: 2 }, products: [{ id: 90 + i, quantity: 1 }] }));
+			expect(await v.de(ana)).toEqual([]);
+		}
+	});
+	it('sin la pausa, lo que cobra Tebex lo compra cualquiera', async () => {
+		const abierto = catalogo.map((j) => (j.id === 'heliara' ? { ...j, venta: { ...j.venta!, pronto: false, cobro: { tebex: { pago: '90', producto: '90' } } } } : j));
+		expect(await new Ventas(db, () => t, abierto).pagar(beto, 'heliara', llaves)).toContain('/cuenta/pagar#');
+	});
 	it('nadie puede fingir un aviso de Polar', async () => {
 		expect(await COBROS.polar.leer(new Headers({ 'x-signature': firmar('{}', '') }), '{}', '')).toBeNull();
 	});
