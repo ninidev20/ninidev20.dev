@@ -1,6 +1,6 @@
 <!--
-	El juego destacado, grande y con su botón. Es el primero de src/lib/juegos.ts: para cambiarlo se
-	mueve otro al primer lugar.
+	El juego destacado, grande y con su botón. Es siempre el más nuevo de
+	src/lib/juegos.ts.
 -->
 <script lang="ts">
 	import { destinos } from '#lib/destinos.ts';

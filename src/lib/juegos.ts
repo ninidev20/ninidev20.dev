@@ -2,7 +2,8 @@
  * Los juegos de NiniDev20: una sola lista para la portada y /games/.
  *
  * Para sumar un juego se agrega aquí su ficha con un clip de juego real (static/juegos/clips/) y
- * aparece solo en las dos páginas. El primero de la lista es el destacado de la portada.
+ * aparece solo en las dos páginas. Van del más nuevo al más viejo según `desde`, y el más nuevo es el
+ * destacado de la portada. No importa en qué lugar de la lista se escriba la ficha.
  * Regla de la spec: solo entran juegos con repo público, y cada uno dice cómo está de verdad.
  */
 import { destinos, type Destino } from './destinos';
@@ -22,6 +23,8 @@ export interface Juego {
 	frase: string;
 	resumen: string;
 	estado: EstadoJuego;
+	/** Día en que nació su repo (AAAA-MM-DD). Con la misma fecha manda el orden de la lista. */
+	desde: string;
 	repo: string;
 	/** Dónde se juega. Sin esto, la ficha lleva al código. */
 	jugar?: Destino;
@@ -45,7 +48,7 @@ export type Toma = Pick<Juego, 'clip' | 'poster' | 'portada' | 'pixel' | 'descri
 const clip = (id: string) => ({ clip: `/juegos/clips/${id}.mp4`, poster: `/juegos/clips/${id}.webp` });
 const repo = (id: string) => `https://github.com/ninidev20/${id}`;
 
-export const juegos: readonly Juego[] = [
+const fichas: readonly Juego[] = [
 	{
 		id: 'noctara',
 		nombre: 'Noctara',
@@ -53,6 +56,7 @@ export const juegos: readonly Juego[] = [
 		frase: 'Te vuelves lo que practicas.',
 		resumen: 'Inventa tus hechizos, renace en otra raza y mira hasta qué ola de la noche llegas.',
 		estado: 'juega',
+		desde: '2026-12-25',
 		repo: repo('noctara'),
 		jugar: destinos.noctara,
 		...clip('noctara'),
@@ -69,6 +73,7 @@ export const juegos: readonly Juego[] = [
 		frase: 'Un pueblo con un misterio en el molino.',
 		resumen: 'Camina, habla con la gente y hornea pan. Hoy se prueba el prototipo; este pueblo nuevo se está armando.',
 		estado: 'pruebas',
+		desde: '2026-12-18',
 		repo: repo('aevora'),
 		jugar: destinos.aevora,
 		...clip('aevora'),
@@ -85,6 +90,7 @@ export const juegos: readonly Juego[] = [
 		frase: 'Un mundo por bloques.',
 		resumen: 'Levanta tu casa, vence al guardián del claro y juega con tus amigos por enlace.',
 		estado: 'juega',
+		desde: '2026-12-11',
 		repo: repo('myria'),
 		jugar: destinos.myriaMundos,
 		...clip('myria'),
@@ -100,6 +106,7 @@ export const juegos: readonly Juego[] = [
 		frase: 'Abres el enlace y ya estás disparando.',
 		resumen: 'Diez modos contra bots: por equipos, zombis, carros, helicópteros y un battle royale con aguacero.',
 		estado: 'juega',
+		desde: '2026-12-26',
 		repo: repo('pumzaka'),
 		jugar: destinos.pumzaka,
 		...clip('pumzaka'),
@@ -115,6 +122,7 @@ export const juegos: readonly Juego[] = [
 		frase: 'Rompe la piñata y que el de atrás se cuide.',
 		resumen: 'Carreras de costa con derrape, turbo y objetos que salen de piñatas. Ya hay una pista; vienen más.',
 		estado: 'camino',
+		desde: '2026-12-28',
 		repo: repo('heliara'),
 		...clip('heliara'),
 		descripcion: 'Heliara: una rana dorada en un carrito raspa una curva, rompe una piñata y esquiva una bola de raspao',
@@ -128,6 +136,7 @@ export const juegos: readonly Juego[] = [
 		frase: 'Si amanece prendido, descansan.',
 		resumen: 'Los muertos vienen a apagar el farol del pueblo. Escoge tu clase, mejora tus armas y aguanta la noche.',
 		estado: 'camino',
+		desde: '2026-12-28',
 		repo: repo('zadkira'),
 		...clip('zadkira'),
 		descripcion: 'Zadkira: una herrera con un mazo enorme pelea contra muertos en la plaza de un pueblo de noche, junto a un bus de colores',
@@ -141,6 +150,7 @@ export const juegos: readonly Juego[] = [
 		frase: 'Tu ropa, tu casa y el mar enfrente.',
 		resumen: 'Viste a tu personaje, decora tu casa, ayuda a los vecinos y trabaja en cinco oficios con minijuego.',
 		estado: 'camino',
+		desde: '2026-12-28',
 		repo: repo('villamona'),
 		...clip('villamona'),
 		descripcion: 'Villamona: una niña pasea junto a una fuente, se prueba peinados y ropa de colores, y pone muebles en su casa',
@@ -148,6 +158,9 @@ export const juegos: readonly Juego[] = [
 		fondo: '#0f3f46'
 	}
 ];
+
+/** Lo nuevo primero: siempre. */
+export const juegos: readonly Juego[] = [...fichas].sort((a, b) => b.desde.localeCompare(a.desde));
 
 /** Lo que se ve en «Myria por dentro»: el camino al puente, una carrera y el Buscaminas. */
 export const myriaPorDentro: Toma = {

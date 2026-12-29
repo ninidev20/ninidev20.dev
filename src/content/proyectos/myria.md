@@ -4,7 +4,7 @@ resumen: Una plataforma abierta para crear, compartir y jugar mundos infinitos e
 estado: Activo
 repo: https://github.com/ninidev20/myria
 demo: https://ninidev20.dev/myria/
-orden: 4
+orden: 10
 ---
 
 Mundos de bloques en el navegador, sin registro, con amigos de navegador a navegador (P2P) y mods abiertos. Está en vista previa: ya puedes jugar Isla Umbral, Construye en 3 minutos, Buscaminas cooperativo y Vuelta al Faro.

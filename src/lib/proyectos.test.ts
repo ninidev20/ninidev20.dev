@@ -34,20 +34,20 @@ describe('proyectos del sitio', () => {
 			['ninidev20-dev', 'En obra'],
 			['essia', 'En obra'],
 			['essia-eidos', 'En obra'],
-			['myria', 'Activo'],
-			['noctara', 'En obra'],
-			['aevora', 'En obra'],
-			['pumzaka', 'En obra'],
 			['heliara', 'En obra'],
 			['zadkira', 'En obra'],
-			['villamona', 'En obra']
+			['villamona', 'En obra'],
+			['pumzaka', 'En obra'],
+			['noctara', 'En obra'],
+			['aevora', 'En obra'],
+			['myria', 'Activo']
 		]);
 		expect(proyectos[0].repo).toBe('https://github.com/ninidev20/ninidev20.dev');
 		expect(proyectos[1].repo).toBe('https://github.com/ninidev20/essia-site');
 		expect(proyectos[1].demo).toBe('https://ninidev20.dev/essia/');
 		expect(proyectos[2].repo).toBe('https://github.com/ninidev20/essia-eidos');
 		expect(proyectos[2].demo).toBe('https://ninidev20.dev/eidos/');
-		expect(proyectos[3].repo).toBe('https://github.com/ninidev20/myria');
-		expect(proyectos[3].demo).toBe('https://ninidev20.dev/myria/');
+		expect(proyectos[9].repo).toBe('https://github.com/ninidev20/myria');
+		expect(proyectos[9].demo).toBe('https://ninidev20.dev/myria/');
 	});
 });

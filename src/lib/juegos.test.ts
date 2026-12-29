@@ -18,6 +18,12 @@ describe('juegos', () => {
 		}
 	});
 
+	it('van del más nuevo al más viejo', () => {
+		const fechas = juegos.map((j) => j.desde);
+		for (const f of fechas) expect(f).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect(fechas).toEqual([...fechas].sort().reverse());
+	});
+
 	it('todos se ven con juego real: ninguno se queda sin clip', () => {
 		for (const t of [...juegos, myriaPorDentro]) {
 			expect(t.clip, t.descripcion).toMatch(/^\/juegos\/clips\/.+\.mp4$/);

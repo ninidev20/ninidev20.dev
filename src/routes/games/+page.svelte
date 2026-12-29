@@ -55,7 +55,7 @@
 
 <Seo
 	titulo="Juegos · NiniDev20"
-	descripcion="Los juegos de navegador de NiniDev20: Noctara, Aevora, Myria y Pumzaka. En camino: Heliara, Zadkira y Villamona."
+	descripcion="Los juegos de navegador de NiniDev20: Pumzaka, Noctara, Aevora y Myria. En camino: Heliara, Zadkira y Villamona."
 />
 
 <!-- Todos los juegos (juegos.ts) y, debajo, las partidas que viven dentro de Myria. -->
