@@ -37,6 +37,65 @@ export interface Venta {
  * de Tebex. Vacío, el juego sigue igual que antes: ni se ofrece ni dice «muy pronto».
  */
 const conTebex = (paquete: string): Venta => ({ precio: '4.99 USD', cobra: 'tebex', cobro: { tebex: { pago: paquete, producto: paquete } }, abierta: true, pronto: true });
+/** Monedas que se compran con dinero. Sin `cobro` de quien cobra hoy, no se puede pagar. */
+export interface Paquete {
+	id: string;
+	monedas: number;
+	centavos: number;
+	/** Por cada quien que cobra: el enlace de pago y el producto que nombra en su aviso. */
+	cobro: ConQueCobrar;
+}
+/** La moneda de la cuenta: una sola para todos los juegos. Los pasos para encenderla están en docs/ninarios.md. */
+export interface Moneda {
+	/** Cómo se llama una y cómo se llaman varias. */
+	nombre: [string, string];
+	/** Quién cobra, por su nombre en `cobros.ts`. Cambiarlo no toca saldos ni compras. */
+	cobra: Cobrador;
+	/** Si se vende. Apagada, quien ya tiene la suya la sigue usando. */
+	abierta: boolean;
+	paquetes: readonly Paquete[];
+}
+const ninarios = (monedas: number, centavos: number, paquete: string): Paquete => ({ id: `${monedas}`, monedas, centavos, cobro: paquete ? { tebex: { pago: paquete, producto: paquete } } : {} });
+/**
+ * Precios confirmados por Ricardo el 29 dic 2026. Todo lo que se compra con ellos cuesta múltiplos de 250, el
+ * paquete más chico: no sobran picos. El tercer dato es el número del paquete en Tebex; vacío, no se puede pagar.
+ */
+export const NINARIOS: Moneda = {
+	nombre: ['ninario', 'ninarios'],
+	cobra: 'tebex',
+	abierta: false,
+	paquetes: [ninarios(250, 299, ''), ninarios(500, 499, ''), ninarios(1000, 899, ''), ninarios(2500, 1999, ''), ninarios(5500, 3999, '')]
+};
+/** Se vende la moneda y todos los paquetes tienen con qué cobrarse. */
+export const daMonedas = (m: Moneda) => m.abierta && m.paquetes.every((p) => p.cobro[m.cobra]?.pago && p.cobro[m.cobra]?.producto);
+
+/** Lo que se compra con ninarios. El `id` no se cambia nunca: con él queda guardado de quién es. */
+export interface Cosa {
+	id: string;
+	nombre: string;
+	precio: number;
+}
+/** Un premio fijo: el id de una cosa o una cantidad de ninarios. */
+export type Premio = string | number;
+/** Un pase de temporada: un premio por día, todos a la vista antes de pagar. Nada se sortea. */
+export interface Pase {
+	/** No se cambia nunca: con él se guarda la compra. Empieza por `pase-`. */
+	id: string;
+	nombre: string;
+	precio: number;
+	/** Primer día, `2027-02-05`, a medianoche de Panamá. Vacío: apagado. */
+	desde: string;
+	/** Lo de cada día: primero el premio de quien tiene el pase y después, si hay, el de todo el mundo. */
+	dias: readonly (readonly [Premio, Premio?])[];
+}
+/** Lo que un juego vende por ninarios. */
+export interface Tienda {
+	/** Lo que se compra, en plural. */
+	que: string;
+	cosas: readonly Cosa[];
+	/** Las temporadas del pase, de la más vieja a la más nueva. Las que ya pasaron se quedan: su dueño puede tener premios por recoger. */
+	pases?: readonly Pase[];
+}
 export interface JuegoDeCuenta {
 	id: string;
 	nombre: string;
@@ -45,6 +104,7 @@ export interface JuegoDeCuenta {
 	pixel?: boolean;
 	nota: string;
 	venta?: Venta;
+	tienda?: Tienda;
 	/** Los mismos que lleva el juego. Con todos se gana el platino. */
 	logros?: readonly { id: string; nombre: string; nota: string }[];
 }
@@ -104,7 +164,39 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		nombre: 'Pumzaka',
 		jugar: '/pumzaka/',
 		imagen: '/juegos/clips/pumzaka.webp',
-		nota: 'Disparos contra bots en diez modos, de equipos a battle royale. Abres el enlace y ya estás jugando.'
+		nota: 'Disparos contra bots en diez modos, de equipos a battle royale. Abres el enlace y ya estás jugando.',
+		tienda: {
+			que: 'pinturas',
+			cosas: [
+				{ id: 'tucan', nombre: 'Tucán', precio: 250 },
+				{ id: 'casete', nombre: 'Casete', precio: 250 },
+				{ id: 'volcan', nombre: 'Volcán', precio: 250 },
+				{ id: 'arrecife', nombre: 'Arrecife', precio: 250 },
+				{ id: 'arcade', nombre: 'Arcade', precio: 500 },
+				{ id: 'boquete', nombre: 'Neblina de Boquete', precio: 250 },
+				{ id: 'neon', nombre: 'Neón', precio: 500 },
+				{ id: 'mango', nombre: 'Mango con sal', precio: 250 },
+				{ id: 'dragon', nombre: 'Dragón de papel', precio: 500 },
+				{ id: 'aurora', nombre: 'Aurora', precio: 500 }
+			],
+			// Cada id dice qué es dentro del juego: la clase de cosa y su número, que tampoco cambia nunca.
+			pases: [
+				{
+					id: 'pase-1',
+					nombre: 'Carnaval',
+					precio: 500,
+					desde: '',
+					dias: [
+						['pinta-21', 'espray-8'], ['espray-10'], ['gente-18'], ['bocina-6', 'gente-16'], ['efecto-6'],
+						[50], ['pinta-22', 50], ['espray-11'], ['gente-19'], ['baile-6', 'bocina-5'],
+						['espray-12'], ['pinta-23'], ['bocina-7', 'pinta-20'], ['gente-20'], [50],
+						['efecto-7', 'espray-9'], ['espray-13'], ['pinta-24'], ['gente-21', 'efecto-5'], ['baile-7'],
+						['espray-14'], ['bocina-8', 50], ['gente-22'], [50], ['pinta-25', 'gente-17'],
+						['efecto-8'], ['espray-15'], ['gente-23', 'baile-5'], ['baile-8'], ['pinta-26']
+					]
+				}
+			]
+		}
 	},
 	{
 		id: 'heliara',

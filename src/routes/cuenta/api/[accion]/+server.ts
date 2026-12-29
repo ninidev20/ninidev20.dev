@@ -1,7 +1,8 @@
 import { env, waitUntil } from 'cloudflare:workers';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { Cuentas, Malo, PESO_PARTIDA, SESION } from '#lib/cuenta/cuentas.ts';
-import { catalogo, seVende } from '#lib/cuenta/catalogo.ts';
+import { Caja } from '#lib/cuenta/caja.ts';
+import { catalogo, NINARIOS, seVende } from '#lib/cuenta/catalogo.ts';
 import { COBROS, listo, type Cobrador } from '#lib/cuenta/cobros.ts';
 import { repartir, Ventas } from '#lib/cuenta/ventas.ts';
 import { likes } from '#lib/gustos/gustos.ts';
@@ -11,6 +12,7 @@ import { abiertas, mandarPin, porGitHub, porGoogle, type Llaves } from '#lib/cue
 export const prerender = false;
 const GALLETA = 'nini_cuenta';
 let casa: Cuentas | undefined;
+let caja: Caja | undefined;
 let venta: Ventas | undefined;
 let numeros: Numeros | undefined;
 
@@ -20,10 +22,11 @@ const sinGuardar = { 'cache-control': 'no-store' };
 const bien = (x: unknown, status = 200) => json(x, { status, headers: sinGuardar });
 
 const cuentas = () => (casa ??= new Cuentas(env.CUENTAS));
+const monedas = () => (caja ??= new Caja(env.CUENTAS));
 const compras = () => (venta ??= new Ventas(env.CUENTAS));
 const ficha = async (cuenta: string) => {
-	const [f, pagados, invitado] = await Promise.all([cuentas().ficha(cuenta), compras().de(cuenta), compras().invitado(cuenta)]);
-	return { ...f, juegos: [...new Set([...f.juegos, ...pagados, ...invitado])] };
+	const [f, pagados, invitado, bolsa] = await Promise.all([cuentas().ficha(cuenta), compras().de(cuenta), compras().invitado(cuenta), monedas().resumen(cuenta)]);
+	return { ...f, juegos: [...new Set([...f.juegos, ...pagados, ...invitado])], bolsa };
 };
 function falla(e: unknown) {
 	if (e instanceof Malo) return bien({ error: e.message }, e.estado);
@@ -40,9 +43,9 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 		const c = galleta ? cuentas() : null;
 		const yo = c ? await c.deQuien(galleta) : null;
 		if (params.accion === 'yo') {
-			if (!c || !yo) return bien({ cuenta: null, ventas: ventas(), puertas: abiertas(llaves) });
+			if (!c || !yo) return bien({ cuenta: null, ventas: ventas(), moneda: monedas().mirarMoneda(llaves), puertas: abiertas(llaves) });
 			waitUntil(c.revisar(yo).catch((e) => console.error('revisar', e)));
-			return bien({ cuenta: await ficha(yo), ventas: ventas(), puertas: abiertas(llaves), ...((await esDueno(yo)) && { dueno: true }) });
+			return bien({ cuenta: await ficha(yo), ventas: ventas(), moneda: monedas().mirarMoneda(llaves), puertas: abiertas(llaves), ...((await esDueno(yo)) && { dueno: true }) });
 		}
 		if (params.accion === 'partida') {
 			if (!c || !yo) throw new Malo(401, 'Vuelve a entrar a tu cuenta.');
@@ -57,6 +60,11 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 			if (!(await esDueno(yo))) throw new Malo(403, 'Esta página es solo para quien lleva NiniDev20.');
 			return bien(await (numeros ??= new Numeros(env.NUMEROS)).resumen());
 		}
+		const juego = url.searchParams.get('juego');
+		if (params.accion === 'monedero') return bien(await monedas().vista(yo, juego, llaves));
+		// Lo que ve todo el mundo se guarda un rato en el navegador; lo comprado, solo en el de su dueño.
+		if (params.accion === 'arte') return json(await monedas().arte(null, juego), { headers: { 'cache-control': 'public, max-age=3600' } });
+		if (params.accion === 'arte-mio') return bien(yo ? await monedas().arte(yo, juego) : {});
 		throw new Malo(404, 'No existe.');
 	} catch (e) {
 		return falla(e);
@@ -74,7 +82,7 @@ async function aviso(cobra: Cobrador, request: Request) {
 	const a = await l.cobro.leer(request.headers, cuerpo, l.secreto);
 	if (!a) throw new Malo(403, 'Firma no válida.');
 	// Si algo falla aquí sale un 500 y quien cobra vuelve a avisar: repetir no entrega dos veces.
-	return bien({ que: await repartir(cobra, a, compras()) });
+	return bien({ que: await repartir(cobra, a, compras(), monedas()) });
 }
 
 export const POST: RequestHandler = async ({ params, url, cookies, request }) => {
@@ -127,10 +135,14 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 			}
 			case 'favorito': await likes(env.CUENTAS).favorito(yo, p.juego, p.si); return bien({});
 			case 'juntar': return bien(await likes(env.CUENTAS).juntar(yo, p));
-			case 'pagar': return bien({ url: await compras().pagar(yo, p.juego, llaves, p.con) });
+			case 'pagar': return bien({ url: await (p.paquete ? monedas().pagar(yo, p.juego, p.paquete, llaves, p.con === NINARIOS.cobra && (await compras().prueba(yo))) : compras().pagar(yo, p.juego, llaves, p.con)) });
+			case 'canjear': await monedas().canjear(yo, p.juego, p.cosa, p.precio); return bien(await monedas().vista(yo, p.juego, llaves));
+			case 'recoger': await monedas().recoger(yo, p.juego); return bien(await monedas().vista(yo, p.juego, llaves));
+			case 'devolver': await monedas().devolver(yo, p.juego, p.cosa); return bien(await monedas().vista(yo, p.juego, llaves));
 			case 'salir':
 			case 'borrar': {
 				if (params.accion === 'borrar') {
+					await monedas().borrar(yo);
 					await compras().borrar(yo);
 					await likes(env.CUENTAS).borrar(yo);
 					await c.borrar(yo);
