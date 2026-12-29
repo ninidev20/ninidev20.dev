@@ -107,6 +107,45 @@ export const juegos: readonly Juego[] = [
 		descripcion: 'Pumzaka: un obrero baila frente a un bus diablo rojo y luego se ve la partida en primera persona',
 		acento: '#ffcc2e',
 		fondo: '#3b1220'
+	},
+	{
+		id: 'heliara',
+		nombre: 'Heliara',
+		genero: 'Carreras · Con objetos',
+		frase: 'Rompe la piñata y que el de atrás se cuide.',
+		resumen: 'Carreras de costa con derrape, turbo y objetos que salen de piñatas. Ya hay una pista; vienen más.',
+		estado: 'camino',
+		repo: repo('heliara'),
+		...clip('heliara'),
+		descripcion: 'Heliara: una rana dorada en un carrito raspa una curva, rompe una piñata y esquiva una bola de raspao',
+		acento: '#ffd23f',
+		fondo: '#2c2240'
+	},
+	{
+		id: 'zadkira',
+		nombre: 'Zadkira',
+		genero: 'Zombis · Por oleadas',
+		frase: 'Si amanece prendido, descansan.',
+		resumen: 'Los muertos vienen a apagar el farol del pueblo. Escoge tu clase, mejora tus armas y aguanta la noche.',
+		estado: 'camino',
+		repo: repo('zadkira'),
+		...clip('zadkira'),
+		descripcion: 'Zadkira: una herrera con un mazo enorme pelea contra muertos en la plaza de un pueblo de noche, junto a un bus de colores',
+		acento: '#c9a2ff',
+		fondo: '#1d1238'
+	},
+	{
+		id: 'villamona',
+		nombre: 'Villamona',
+		genero: 'Casas y ropa · Vida junto al mar',
+		frase: 'Tu ropa, tu casa y el mar enfrente.',
+		resumen: 'Viste a tu personaje, decora tu casa, ayuda a los vecinos y trabaja en cinco oficios con minijuego.',
+		estado: 'camino',
+		repo: repo('villamona'),
+		...clip('villamona'),
+		descripcion: 'Villamona: una niña pasea junto a una fuente, se prueba peinados y ropa de colores, y pone muebles en su casa',
+		acento: '#7fe6df',
+		fondo: '#0f3f46'
 	}
 ];
 

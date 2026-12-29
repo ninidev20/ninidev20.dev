@@ -49,11 +49,13 @@ describe('juegos', () => {
 		expect(body).not.toContain('<video');
 	});
 
-	it('cada juego muestra su portada ilustrada antes del video, y el clip sigue ahí', () => {
+	it('cada juego que se abre muestra su portada ilustrada antes del video, y el clip sigue ahí', () => {
 		const { body } = render(Estante, { props: { lista: juegos } });
 		for (const j of juegos) {
-			expect(j.portada, j.id).toBe(j.id);
 			expect(j.clip, j.id).toBeTruthy();
+			// Los que vienen en camino pueden esperar su ilustración.
+			if (j.estado === 'camino' && !j.portada) continue;
+			expect(j.portada, j.id).toBe(j.id);
 			for (const f of ['avif', 'webp']) {
 				expect(body).toContain(`/anime/${j.portada}.${f}`);
 				expect(statSync(`static/anime/${j.portada}.${f}`).size).toBeLessThan(120_000);
