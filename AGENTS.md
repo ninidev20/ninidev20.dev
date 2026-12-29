@@ -47,6 +47,15 @@ El corazón y la estrella de cada ficha (`src/lib/gustos/`). Viven en la D1 de l
 - El total lo llevan los disparadores de `gustos_total`: nunca se escribe a mano ni se infla. Con cero sale solo el corazón.
 - `/recreo/` pone los favoritos primero al entrar, y no mueve nada mientras se tocan las estrellas.
 
+## Los amigos (`/amigos`)
+
+`src/lib/amigos/` guarda la lista en la misma base de las cuentas. Hacia afuera una persona es solo su **usuario**: ni el correo, ni el apodo de la cuenta, ni su número interno salen nunca de aquí (hay una prueba que lo cuida).
+
+- **El timbre** (`timbre.ts`) es un Durable Object por cuenta que avisa al momento. Duerme entre avisos: estar conectado no gasta. `llamar.ts` es cómo se le habla desde la web. SvelteKit no deja sumar uno por su cuenta, así que `adaptador.ts` pone delante la entrada `entrada.ts`. Con `vite dev` no hay timbre; se prueba con `bun run build` y `bun run preview`.
+- **`static/amigos.js`** es para cualquier página o juego: la conexión, los avisos flotantes y la lista encima del juego (`/amigos/panel` en un marco). Quien no tiene lista no se conecta a nada.
+- **Reportes** en `/reportes`, solo para quien lleva NiniDev20. Vencen a los 90 días; los borra el cron de `cloudflare.config.ts`.
+- Lo que se guarda está dicho en `/privacidad` y en `/cuenta`. Si cambia, cambia allá.
+
 ## Agent skills
 
 ### Issue tracker

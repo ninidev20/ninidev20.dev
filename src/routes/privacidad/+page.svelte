@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
+	import { DIAS_REPORTE } from '#lib/amigos/comun.ts';
 	import { MINIMO, SALIDA } from '#lib/numeros/comun.ts';
 	import { correo } from '#lib/sitio.ts';
 
@@ -66,6 +67,10 @@
 	<h2>Likes y favoritos</h2>
 	<p>Sin cuenta, tus favoritos se quedan en tu navegador y no nos llegan. Un like sí llega: para que cuente una sola vez y lo puedas quitar, tu navegador escoge una marca al azar y nosotros guardamos una huella de esa marca, distinta para cada juego. Con ella no se sabe quién eres ni que dos likes son del mismo aparato. Al quitar el like, la huella se borra.</p>
 	<p>Con cuenta, tus likes y favoritos se guardan en ella para que los veas en cualquier aparato, y se borran con ella. Los demás solo ven el total de likes de cada juego. «No contarme» no toca los likes: esos los das tú.</p>
+
+	<h2>Tus amigos</h2>
+	<p>La lista de <a href="/amigos">amigos</a> es opcional. Guarda tu usuario, quiénes son tus amigos, las solicitudes, a quién silenciaste o bloqueaste, y si estás conectado y en qué juego mientras lo estás. Tus amigos ven tu usuario y, si no escoges aparecer desconectado, si estás y a qué juegas. Nadie ve tu correo ni el apodo de tu cuenta, y no hay dónde buscar gente: hay que saber el usuario o tener el enlace.</p>
+	<p>Si reportas a alguien, guardamos lo que nos cuentas hasta {DIAS_REPORTE} días para poder revisarlo, aunque se borre alguna de las dos cuentas. Lo lee solo quien lleva NiniDev20.</p>
 
 	<h2>Si tienes una cuenta</h2>
 	<p>Lo que guarda está en <a href="/cuenta">tu cuenta</a>, en «Qué guardamos», y desde ahí la puedes borrar. Noctara tiene además <a href="/noctara/privacidad" rel="external">su propia página</a>, porque cuenta hasta qué ola llega la gente.</p>

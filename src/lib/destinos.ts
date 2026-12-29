@@ -18,6 +18,7 @@ export interface Destino {
 const tabla = {
 	inicio: { href: '/' },
 	cuenta: { href: '/cuenta' },
+	amigos: { href: '/amigos' },
 	herramientas: { href: '/essia/' },
 	// La tienda de juegos se llama Recreo.
 	juegos: { href: '/recreo/' },
@@ -53,6 +54,7 @@ export const barra: ({ texto: string; /** Aclaración pequeña junto al nombre. 
 	{ texto: 'Recreo', nota: 'juegos', ...destinos.juegos },
 	{ texto: 'ESSIA', nota: 'herramientas', ...destinos.herramientas },
 	{ texto: 'Comunidad', ...destinos.comunidad },
+	{ texto: 'Amigos', ...destinos.amigos },
 	{ texto: 'Tu cuenta', ...destinos.cuenta }
 ];
 
