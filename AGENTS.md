@@ -36,6 +36,15 @@ Totales anónimos de todos los juegos. `static/latido.js` corre en el navegador 
 - **No cuentan** los robots, las pruebas con `navigator.webdriver`, quien escogió «No contarme» ni quien pide que no lo sigan.
 - Si cambia lo que se manda o se guarda, cambia `/privacidad` en el mismo PR.
 
+## Likes y favoritos
+
+El corazón y la estrella de cada ficha (`src/lib/gustos/`). Viven en la D1 de las cuentas para borrarse con ellas, y los totales salen en el mismo `GET /latido` del conteo.
+
+- **Sin cuenta:** los favoritos se quedan en el navegador. Un like se guarda con la huella de una marca al azar, distinta por juego. `FRENO_GUSTOS` frena a quien mande muchos desde una misma red; la IP no se guarda.
+- **Con cuenta:** al entrar, lo del aparato pasa a la cuenta sin contarse dos veces. Al salir, el navegador olvida lo de la cuenta.
+- El total lo llevan los disparadores de `gustos_total`: nunca se escribe a mano ni se infla. Con cero sale solo el corazón.
+- `/recreo/` pone los favoritos primero al entrar, y no mueve nada mientras se tocan las estrellas.
+
 ## Agent skills
 
 ### Issue tracker

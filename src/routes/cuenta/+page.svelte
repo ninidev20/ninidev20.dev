@@ -4,6 +4,7 @@
 	import Biblioteca from '#lib/cuenta/Biblioteca.svelte';
 	import { juegoDe, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
 	import * as puente from '#lib/cuenta/puente.ts';
+	import * as mios from '#lib/gustos/mios.svelte.ts';
 	import { iconosRedes } from '#lib/iconosRedes.ts';
 	import { correo as contacto } from '#lib/sitio.ts';
 
@@ -87,7 +88,9 @@
 
 	/** Ya con cuenta: se sigue con lo que vino a hacer. */
 	async function seguir() {
-		if (!cuenta) return;
+		if (!cuenta) return mios.olvidar();
+		// Los likes y favoritos de este navegador pasan a la cuenta. Si falla, será en la próxima visita.
+		void mios.entrar().catch(() => {});
 		if (comprar && pronto(comprar) && !cuenta.juegos.includes(comprar.id)) espera = comprar;
 		else if (comprar && (con || estado?.ventas[comprar.id]) && !cuenta.juegos.includes(comprar.id)) {
 			location.href = await puente.pagar(comprar.id, con || undefined);
@@ -239,14 +242,14 @@
 		<p role="status">{aviso}</p>
 
 		<div class="fila final">
-			<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.salir(); poner(null); })}>Cerrar sesión</button>
+			<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.salir(); mios.olvidar(); poner(null); })}>Cerrar sesión</button>
 			{#if !segura}<button class="boton" onclick={() => (segura = true)}>Borrar mi cuenta</button>{/if}
 		</div>
 		{#if segura}
 			<div class="caja">
-				<p>Se borran tu correo, tu apodo, tus partidas guardadas y tus logros de la biblioteca. No se puede deshacer. Si compraste un juego, guarda el recibo: con él lo recuperas.</p>
+				<p>Se borran tu correo, tu apodo, tus partidas guardadas, tus logros de la biblioteca, tus likes y tus favoritos. No se puede deshacer. Si compraste un juego, guarda el recibo: con él lo recuperas.</p>
 				<div class="fila">
-					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); segura = false; poner(null); })}>Sí, borrarla</button>
+					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); mios.olvidar(); segura = false; poner(null); })}>Sí, borrarla</button>
 					<button class="boton principal" onclick={() => (segura = false)}>Mejor no</button>
 				</div>
 			</div>
@@ -257,7 +260,7 @@
 	</p>
 	<details class="privado">
 		<summary>Qué guardamos</summary>
-		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, y tus partidas. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste. Aparte contamos cuánta gente juega, sin tu cuenta de por medio: está en <a href="/privacidad">privacidad</a>.</p>
+		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, tus partidas, y los juegos a los que les diste like o agregaste a favoritos. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste. Aparte contamos cuánta gente juega, sin tu cuenta de por medio: está en <a href="/privacidad">privacidad</a>.</p>
 	</details>
 </main>
 

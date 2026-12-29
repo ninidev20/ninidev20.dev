@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { json, type RequestHandler } from '@sveltejs/kit';
+import { likes } from '#lib/gustos/gustos.ts';
 import { leerAviso, Numeros } from '#lib/numeros/numeros.ts';
+import type { Publico } from '#lib/numeros/comun.ts';
 
 export const prerender = false;
 let numeros: Numeros | undefined;
@@ -9,8 +11,17 @@ const casa = () => (numeros ??= new Numeros(env.NUMEROS));
 /** Lo que se muestra en público. El navegador lo guarda un minuto; en un día lleno, una hora, para no gastar pedidos. */
 export const GET: RequestHandler = async () => {
 	try {
-		const { publico, lleno } = await casa().publico();
-		return json(publico, { headers: { 'cache-control': `public, max-age=${lleno ? 3600 : 60}` } });
+		// Los likes viajan aquí para que las fichas hagan un solo pedido. Si fallan, el conteo sale igual.
+		const [{ publico, lleno }, gustos] = await Promise.all([
+			casa().publico(),
+			likes(env.CUENTAS).cuantos().catch((e): Record<string, number> => {
+				console.error('gustos', e);
+				return {};
+			})
+		]);
+		const todo: Publico = { ...publico };
+		for (const [id, n] of Object.entries(gustos)) todo[id] = { ...todo[id], gustos: n };
+		return json(todo, { headers: { 'cache-control': `public, max-age=${lleno ? 3600 : 60}` } });
 	} catch (e) {
 		console.error('latido', e);
 		return json({}, { headers: { 'cache-control': 'public, max-age=300' } });

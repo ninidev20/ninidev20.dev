@@ -5,6 +5,7 @@
 	import Comunidad from '#lib/portada/Comunidad.svelte';
 	import EmblemaRecreo from '#lib/juegos/EmblemaRecreo.svelte';
 	import Estante from '#lib/juegos/Estante.svelte';
+	import { favoritosPrimero, recordar } from '#lib/gustos/mios.svelte.ts';
 	import { juegos } from '#lib/juegos.ts';
 	import Tarjetas from '#lib/despertar/Tarjetas.svelte';
 	import { animar, desplazamiento, movimientoReducido } from '#lib/despertar/movimiento.ts';
@@ -56,6 +57,13 @@
 	let conFiltro = $state(false);
 	onMount(() => (conFiltro = true));
 
+	/* Los favoritos salen primero al entrar. Al tocar una estrella nada se mueve: sería perder de vista el juego. */
+	let estante = $state.raw(juegos);
+	onMount(() => {
+		const { favoritos } = recordar();
+		if (favoritos.length) estante = favoritosPrimero(juegos, favoritos);
+	});
+
 	let mazo: HTMLUListElement | undefined = $state();
 
 	/**
@@ -97,7 +105,7 @@
 
 	<section class="catalogo" id="juegos" aria-labelledby="titulo">
 		<h2 class="dentro-de primero" id="titulo">¿Qué jugamos <em>hoy?</em></h2>
-		<Estante lista={juegos} />
+		<Estante lista={estante} />
 
 		<h2 class="dentro-de">Dentro de Myria</h2>
 

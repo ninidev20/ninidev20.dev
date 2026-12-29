@@ -4,6 +4,7 @@ import { Cuentas, Malo, PESO_PARTIDA, SESION } from '#lib/cuenta/cuentas.ts';
 import { catalogo, seVende } from '#lib/cuenta/catalogo.ts';
 import { COBROS, listo, type Cobrador } from '#lib/cuenta/cobros.ts';
 import { repartir, Ventas } from '#lib/cuenta/ventas.ts';
+import { likes } from '#lib/gustos/gustos.ts';
 import { esDueno, Numeros } from '#lib/numeros/numeros.ts';
 import { abiertas, mandarPin, porGitHub, porGoogle, type Llaves } from '#lib/cuenta/puertas.ts';
 
@@ -46,6 +47,10 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 		if (params.accion === 'partida') {
 			if (!c || !yo) throw new Malo(401, 'Vuelve a entrar a tu cuenta.');
 			return bien(await c.leerPartida(yo, url.searchParams.get('juego')));
+		}
+		if (params.accion === 'mios') {
+			if (!c || !yo) throw new Malo(401, 'Vuelve a entrar a tu cuenta.');
+			return bien(await likes(env.CUENTAS).mios(yo));
 		}
 		if (params.accion === 'numeros') {
 			if (!c || !yo) throw new Malo(401, 'Entra a tu cuenta para ver esta página.');
@@ -103,6 +108,12 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 			case 'pin-listo': return await pasar(await c.usarPin(p.correo, p.pin));
 		}
 		const yo = await c.deQuien(galleta);
+		if (params.accion === 'gusto') {
+			// Un like no pide cuenta. La IP solo pasa por el freno de Cloudflare, que la olvida al minuto.
+			const { success } = await env.FRENO_GUSTOS.limit({ key: request.headers.get('cf-connecting-ip') ?? 'nadie' });
+			if (!success) throw new Malo(429, 'Vas muy rápido. Prueba en un minuto.');
+			return bien({ n: await likes(env.CUENTAS).gusto(yo, p.juego, p.si, p.marca), cuenta: !!yo });
+		}
 		if (!yo) throw new Malo(401, 'Vuelve a entrar a tu cuenta.');
 		switch (params.accion) {
 			case 'nombre': await c.renombrar(yo, p.nombre); return bien({ cuenta: await ficha(yo) });
@@ -114,11 +125,14 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 				const version = await c.guardarPartida(yo, p.juego, p.datos, p.version);
 				return version ? bien({ version }) : bien({ error: 'Hay una partida más nueva en otro aparato.' }, 409);
 			}
+			case 'favorito': await likes(env.CUENTAS).favorito(yo, p.juego, p.si); return bien({});
+			case 'juntar': return bien(await likes(env.CUENTAS).juntar(yo, p));
 			case 'pagar': return bien({ url: await compras().pagar(yo, p.juego, llaves, p.con) });
 			case 'salir':
 			case 'borrar': {
 				if (params.accion === 'borrar') {
 					await compras().borrar(yo);
+					await likes(env.CUENTAS).borrar(yo);
 					await c.borrar(yo);
 				}
 				else await c.cerrar(galleta);
