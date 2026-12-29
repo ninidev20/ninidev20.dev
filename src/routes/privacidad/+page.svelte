@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
-	import { DIAS_REPORTE } from '#lib/amigos/comun.ts';
+	import { DIAS_MENSAJES, DIAS_REPORTE } from '#lib/amigos/comun.ts';
 	import { MINIMO, SALIDA } from '#lib/numeros/comun.ts';
 	import { correo } from '#lib/sitio.ts';
 
@@ -69,7 +69,7 @@
 	<p>Con cuenta, tus likes y favoritos se guardan en ella para que los veas en cualquier aparato, y se borran con ella. Los demás solo ven el total de likes de cada juego. «No contarme» no toca los likes: esos los das tú.</p>
 
 	<h2>Tus amigos</h2>
-	<p>La lista de <a href="/amigos">amigos</a> es opcional. Guarda tu usuario, quiénes son tus amigos, las solicitudes, a quién silenciaste o bloqueaste, y si estás conectado y en qué juego mientras lo estás. Tus amigos ven tu usuario y, si no escoges aparecer desconectado, si estás y a qué juegas. Nadie ve tu correo ni el apodo de tu cuenta, y no hay dónde buscar gente: hay que saber el usuario o tener el enlace.</p>
+	<p>La lista de <a href="/amigos">amigos</a> es opcional. Guarda tu usuario, quiénes son tus amigos, las solicitudes, a quién silenciaste o bloqueaste, las invitaciones a jugar que se mandan (se borran a los {DIAS_MENSAJES} días), y si estás conectado y en qué juego mientras lo estás. Tus amigos ven tu usuario y, si no escoges aparecer desconectado, si estás y a qué juegas. Nadie ve tu correo ni el apodo de tu cuenta, y no hay dónde buscar gente: hay que saber el usuario o tener el enlace.</p>
 	<p>Si reportas a alguien, guardamos lo que nos cuentas hasta {DIAS_REPORTE} días para poder revisarlo, aunque se borre alguna de las dos cuentas. Lo lee solo quien lleva NiniDev20.</p>
 
 	<h2>Si tienes una cuenta</h2>

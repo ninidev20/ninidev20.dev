@@ -5,8 +5,9 @@ import { DurableObject } from 'cloudflare:workers';
 import { Cuentas } from '#lib/cuenta/cuentas.ts';
 import { juegos } from '#lib/juegos.ts';
 import { amigos } from './amigos.ts';
-import type { Aviso } from './comun.ts';
+import type { Aviso, EstadoSala, Partida } from './comun.ts';
 import { avisar, timbre } from './llamar.ts';
+import { sirve } from './salas.ts';
 
 /** Lo que espera antes de decir que se fue: pasar de una página a otra corta y vuelve a conectar. */
 const RESPIRO = 20_000;
@@ -20,8 +21,11 @@ interface Puesto {
 	/** La huella de su sesión, para cortarla si esa sesión se cierra. */
 	sesion: string;
 	juego: string;
+	/** La partida con amigos que tiene abierta, si tiene. */
+	sala: { codigo: string; gente: number; caben: number } | null;
 	cuando: number;
 }
+const cuantos = (x: unknown) => (Number.isInteger(x) && (x as number) > 0 && (x as number) < 100 ? (x as number) : 0);
 
 export class Timbre extends DurableObject<Cloudflare.Env> {
 	private mandados = new WeakMap<WebSocket, { desde: number; n: number }>();
@@ -37,26 +41,30 @@ export class Timbre extends DurableObject<Cloudflare.Env> {
 		const viejas = this.ctx.getWebSockets();
 		if (viejas.length >= PESTANAS) viejas[0].close(4001, 'Hay muchas pestañas abiertas');
 		this.ctx.acceptWebSocket(mio);
-		const puesto: Puesto = { cuenta: r.headers.get('x-cuenta')!, sesion: r.headers.get('x-sesion')!, juego: '', cuando: Date.now() };
+		const puesto: Puesto = { cuenta: r.headers.get('x-cuenta')!, sesion: r.headers.get('x-sesion')!, juego: '', sala: null, cuando: Date.now() };
 		mio.serializeAttachment(puesto);
 		this.ctx.storage.kv.put('cuenta', puesto.cuenta);
 		this.ctx.waitUntil(this.contar());
 		return new Response(null, { status: 101, webSocket: suyo });
 	}
-	/** Una pestaña dice qué juego tiene abierto. Es lo único que se le escucha. */
+	/** Una pestaña dice qué juego tiene abierto y, si es con amigos, en qué sala. Es lo único que se le escucha. */
 	override async webSocketMessage(ws: WebSocket, m: string | ArrayBuffer) {
 		const t = Date.now(), v = this.mandados.get(ws);
 		if (!v || t - v.desde > 60_000) this.mandados.set(ws, { desde: t, n: 1 });
 		else if (++v.n > POR_MINUTO) return ws.close(4002, 'Muy rápido');
 		if (typeof m !== 'string' || m.length > 200) return;
-		let x: { juego?: unknown };
+		let x: { juego?: unknown; sala?: unknown; gente?: unknown; caben?: unknown };
 		try {
 			x = (JSON.parse(m) ?? {}) as typeof x;
 		} catch {
 			return;
 		}
 		const juego = juegos.some((j) => j.id === x.juego) ? (x.juego as string) : '';
-		ws.serializeAttachment({ ...(ws.deserializeAttachment() as Puesto), juego, cuando: t });
+		const antes = JSON.stringify(this.partida());
+		const sala = sirve(x.juego, x.sala) ? { codigo: x.sala as string, gente: cuantos(x.gente), caben: cuantos(x.caben) } : null;
+		ws.serializeAttachment({ ...(ws.deserializeAttachment() as Puesto), juego, sala, cuando: t } satisfies Puesto);
+		const partida = this.partida();
+		if (JSON.stringify(partida) !== antes) this.suena({ que: 'partida', partida });
 		await this.contar();
 	}
 	override async webSocketClose(ws: WebSocket) {
@@ -66,7 +74,10 @@ export class Timbre extends DurableObject<Cloudflare.Env> {
 		await this.seFue(ws);
 	}
 	private async seFue(ws: WebSocket) {
-		if (this.puestos(ws).length) await this.contar(ws);
+		if (this.puestos(ws).length) {
+			if ((ws.deserializeAttachment() as Puesto).sala) this.suena({ que: 'partida', partida: this.partida(ws) });
+			await this.contar(ws);
+		}
 		else await this.ctx.storage.setAlarm(Date.now() + RESPIRO);
 	}
 	override async alarm() {
@@ -86,11 +97,13 @@ export class Timbre extends DurableObject<Cloudflare.Env> {
 	private async contar(menos?: WebSocket) {
 		const kv = this.ctx.storage.kv, cuenta = kv.get<string>('cuenta'), ahora = this.ahora(menos);
 		if (!cuenta || ahora === (kv.get<string>('dicho') ?? null)) return;
-		if (ahora === null) kv.delete('dicho');
-		else kv.put('dicho', ahora);
 		const casa = amigos(this.env.CUENTAS), yo = await casa.persona(cuenta);
 		if (!yo) return;
-		await avisar(this.env, await casa.anotar(cuenta, ahora), { que: 'estado', usuario: yo.usuario, conectado: ahora !== null, juego: ahora || null });
+		const conectados = await casa.anotar(cuenta, ahora);
+		// Se recuerda después de anotarlo: si la base falla, la próxima vez se vuelve a intentar.
+		if (ahora === null) kv.delete('dicho');
+		else kv.put('dicho', ahora);
+		await avisar(this.env, conectados, { que: 'estado', usuario: yo.usuario, conectado: ahora !== null, juego: ahora || null });
 	}
 
 	// ── Lo que le piden la página y los demás timbres ──
@@ -115,6 +128,22 @@ export class Timbre extends DurableObject<Cloudflare.Env> {
 			if (cuenta) await amigos(this.env.CUENTAS).anotar(cuenta, null);
 		}
 		return ahora;
+	}
+	/** La partida con amigos que abrió de último, sin el código. */
+	partida(menos?: WebSocket): Partida | null {
+		const p = this.enSala(menos);
+		return p && { juego: p.juego, gente: p.sala!.gente, caben: p.sala!.caben };
+	}
+	/** Lo mismo con el código: solo lo pide el servidor, para mandar una invitación. */
+	sala() {
+		const p = this.enSala();
+		return p && { juego: p.juego, sala: p.sala!.codigo };
+	}
+	private enSala = (menos?: WebSocket) => this.puestos(menos).filter((p) => p.sala).sort((a, b) => b.cuando - a.cuando)[0] ?? null;
+	/** Si todavía se puede entrar a esa partida, según quien invitó. */
+	sigue(juego: string, codigo: string): Exclude<EstadoSala, 'vencida'> {
+		const s = this.puestos().find((p) => p.juego === juego && p.sala?.codigo === codigo)?.sala;
+		return !s ? 'cerrada' : s.caben && s.gente >= s.caben ? 'llena' : 'abierta';
 	}
 	async ocultar(si: boolean) {
 		if (si) this.ctx.storage.kv.put('oculto', true);

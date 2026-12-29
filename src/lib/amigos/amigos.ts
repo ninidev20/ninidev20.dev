@@ -2,8 +2,9 @@
 // la base de las cuentas para borrarse con ellas. Hacia afuera una persona es solo su usuario. Lo que se
 // guarda está dicho en /privacidad: si cambia aquí, cambia allá.
 import { Malo, type Base } from '#lib/cuenta/cuentas.ts';
-import { DIAS_REPORTE, DIAS_USUARIO, FORMA, limpio, MOTIVOS, TOPES, type Todo, type Yo } from './comun.ts';
+import { DIAS_MENSAJES, DIAS_REPORTE, DIAS_USUARIO, FORMA, limpio, MOTIVOS, TOPES, VENCE_INVITACION, type Todo, type Yo } from './comun.ts';
 import { deLaCasa, fea } from './filtro.ts';
+import { sirve } from './salas.ts';
 
 const DIA = 86_400_000;
 
@@ -19,6 +20,9 @@ const TABLAS = [
 	`CREATE INDEX IF NOT EXISTS bloqueos_para ON bloqueos(para)`,
 	// Quién está conectado. Lo escribe el timbre de cada cuenta; una fila que sobró la corrige él mismo.
 	`CREATE TABLE IF NOT EXISTS presencia (cuenta TEXT PRIMARY KEY, juego TEXT NOT NULL) WITHOUT ROWID`,
+	// `par` son las dos cuentas en orden; `id`, la hora en milisegundos, sin repetirse en esa pareja. `texto` es
+	// para el chat escrito.
+	`CREATE TABLE IF NOT EXISTS mensajes (par TEXT NOT NULL, id INTEGER NOT NULL, de TEXT NOT NULL, juego TEXT, sala TEXT, texto TEXT, PRIMARY KEY (par, id)) WITHOUT ROWID`,
 	`CREATE TABLE IF NOT EXISTS reportes (id INTEGER PRIMARY KEY, de TEXT NOT NULL, para TEXT NOT NULL, usuario TEXT NOT NULL, motivo TEXT NOT NULL, nota TEXT NOT NULL, mensajes TEXT NOT NULL, cuando INTEGER NOT NULL, atendido INTEGER NOT NULL DEFAULT 0)`
 ];
 
@@ -41,6 +45,16 @@ interface Persona {
 	oculto: number;
 	vetado: number;
 }
+
+interface Fila {
+	id: number;
+	de: string;
+	juego: string;
+	sala: string;
+}
+const parDe = (a: string, b: string) => (a < b ? `${a}:${b}` : `${b}:${a}`);
+/** Igual, para usarlo dentro de una consulta. */
+const PAR = "CASE WHEN a.de < a.para THEN a.de || ':' || a.para ELSE a.para || ':' || a.de END";
 
 const azar = (n: number) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 /** Lo mismo si no existe que si te bloqueó: no se dice a quién le caes mal. */
@@ -126,19 +140,22 @@ export class Amigos {
 		if (!p) return { todo: { yo: null, amigos: [], llegan: [], mandadas: [], bloqueados: [] }, hay: new Map() };
 		const usuarios = (l: { usuario: string }[]) => l.map((x) => x.usuario);
 		const [amigos, llegan, mandadas, bloqueados] = await Promise.all([
-			this.lista<{ usuario: string; para: string; callado: number; juego: string | null }>(
-				'SELECT u.usuario, a.para, a.callado, p.juego FROM amistades a JOIN usuarios u ON u.cuenta = a.para LEFT JOIN presencia p ON p.cuenta = a.para WHERE a.de = ? ORDER BY u.usuario',
-				cuenta
+			this.lista<{ usuario: string; para: string; callado: number; juego: string | null; nuevos: number }>(
+				`SELECT u.usuario, a.para, a.callado, p.juego,
+					(SELECT COUNT(*) FROM mensajes m WHERE m.par = ${PAR} AND m.id > MAX(a.visto, ?2) AND m.de = a.para) AS nuevos
+				FROM amistades a JOIN usuarios u ON u.cuenta = a.para LEFT JOIN presencia p ON p.cuenta = a.para WHERE a.de = ?1 ORDER BY u.usuario`,
+				cuenta,
+				this.ahora() - DIAS_MENSAJES * DIA
 			),
 			this.lista<{ usuario: string }>("SELECT u.usuario FROM solicitudes s JOIN usuarios u ON u.cuenta = s.de WHERE s.para = ?1 AND s.estado = 'p' AND u.vetado = 0 AND s.de NOT IN (SELECT para FROM bloqueos WHERE de = ?1) ORDER BY s.cuando DESC LIMIT ?2", cuenta, TOPES.llegan),
 			this.lista<{ usuario: string }>("SELECT u.usuario FROM solicitudes s JOIN usuarios u ON u.cuenta = s.para WHERE s.de = ? AND s.estado IN ('p', 'r') ORDER BY s.cuando DESC", cuenta),
 			this.lista<{ usuario: string }>('SELECT u.usuario FROM bloqueos b JOIN usuarios u ON u.cuenta = b.para WHERE b.de = ? ORDER BY u.usuario', cuenta)
 		]);
-		const yo: Yo = { usuario: p.usuario, enlace: p.enlace, oculto: !!p.oculto };
+		const yo: Yo = { usuario: p.usuario, enlace: p.enlace, oculto: !!p.oculto, partida: null };
 		return {
 			todo: {
 				yo,
-				amigos: amigos.map((a) => ({ usuario: a.usuario, conectado: a.juego !== null, juego: a.juego || null, callado: !!a.callado })),
+				amigos: amigos.map((a) => ({ usuario: a.usuario, conectado: a.juego !== null, juego: a.juego || null, callado: !!a.callado, nuevos: a.nuevos })),
 				llegan: usuarios(llegan),
 				mandadas: usuarios(mandadas),
 				bloqueados: usuarios(bloqueados)
@@ -239,6 +256,46 @@ export class Amigos {
 		await this.correr('DELETE FROM bloqueos WHERE de = ? AND para = ?', cuenta, (await this.buscar(usuario)).cuenta);
 	}
 
+	// ── Invitar a jugar ──
+	/**
+	 * Le manda a un amigo la entrada a una partida. `suena`: si hay que avisarle; quien lo silenció la ve
+	 * cuando abre la lista.
+	 */
+	async invitar(cuenta: string, usuario: unknown, juego: string, sala: string) {
+		await this.yo(cuenta);
+		if (!sirve(juego, sala)) throw new Malo(400, 'Esa partida no se puede compartir.');
+		const otro = await this.amigo(cuenta, usuario), par = parDe(cuenta, otro.cuenta), t = this.ahora();
+		const e = (await this.uno<{ ultimo: number | null; misma: number | null; callado: number }>(
+			`SELECT (SELECT MAX(id) FROM mensajes WHERE par = ?1) AS ultimo,
+				(SELECT MAX(id) FROM mensajes WHERE par = ?1 AND id > ?2 AND de = ?3 AND sala = ?4) AS misma,
+				(SELECT callado FROM amistades WHERE de = ?5 AND para = ?3) AS callado`,
+			par, t - 60_000, cuenta, sala, otro.cuenta
+		))!;
+		if (e.misma) throw new Malo(429, `Ya invitaste a @${otro.usuario}. Dale un minuto.`);
+		const id = Math.max(t, (e.ultimo ?? 0) + 1);
+		await this.correr('INSERT INTO mensajes (par, id, de, juego, sala) VALUES (?, ?, ?, ?, ?)', par, id, cuenta, juego, sala);
+		return { a: otro.cuenta, id, suena: !e.callado };
+	}
+	/** Lo último que se mandaron, del más viejo al más nuevo. */
+	async conversacion(cuenta: string, usuario: unknown) {
+		const otro = await this.amigo(cuenta, usuario);
+		const l = await this.lista<Fila>('SELECT id, de, juego, sala FROM mensajes WHERE par = ? AND id > ? ORDER BY id DESC LIMIT 50', parDe(cuenta, otro.cuenta), this.ahora() - DIAS_MENSAJES * DIA);
+		return { otro: otro.cuenta, filas: l.reverse() };
+	}
+	/** Ya vio hasta aquí. Devuelve si hacía falta anotarlo. */
+	async ver(cuenta: string, usuario: unknown, id: unknown) {
+		if (!Number.isSafeInteger(id)) throw new Malo(400, 'No se entiende.');
+		return !!(await this.correr('UPDATE amistades SET visto = ?1 WHERE de = ?2 AND para = (SELECT cuenta FROM usuarios WHERE usuario = ?3) AND visto < ?1', id, cuenta, limpio(usuario)));
+	}
+	/** Una invitación que está en su conversación con ese amigo, para entrar por ella. */
+	async invitacion(cuenta: string, usuario: unknown, id: unknown) {
+		const otro = await this.amigo(cuenta, usuario);
+		const f = await this.uno<Fila>('SELECT id, de, juego, sala FROM mensajes WHERE par = ? AND id = ?', parDe(cuenta, otro.cuenta), Number(id));
+		if (!f || !sirve(f.juego, f.sala)) throw new Malo(404, 'Esa invitación ya no está.');
+		return { ...f, vencida: this.vencida(f.id) };
+	}
+	vencida = (id: number) => id < this.ahora() - VENCE_INVITACION;
+
 	// ── Reportes ──
 	/** Vale para cualquiera, esté o no en la lista: quien molesta se puede salir antes de que lo reporten. */
 	async reportar(cuenta: string, p: { usuario?: unknown; motivo?: unknown; nota?: unknown }) {
@@ -278,6 +335,7 @@ export class Amigos {
 			await this.q('DELETE FROM amistades WHERE de = ?1 OR para = ?1', cuenta),
 			await this.q('DELETE FROM solicitudes WHERE de = ?1 OR para = ?1', cuenta),
 			await this.q('DELETE FROM bloqueos WHERE de = ?1 OR para = ?1', cuenta),
+			await this.q('DELETE FROM mensajes WHERE de = ?1 OR instr(par, ?1)', cuenta),
 			await this.q('DELETE FROM presencia WHERE cuenta = ?', cuenta),
 			await this.q('DELETE FROM usuarios WHERE cuenta = ?', cuenta)
 		]);
@@ -286,6 +344,7 @@ export class Amigos {
 	async barrer() {
 		const t = this.ahora();
 		await this.db.batch([
+			await this.q('DELETE FROM mensajes WHERE id < ?', t - DIAS_MENSAJES * DIA),
 			await this.q('DELETE FROM reportes WHERE cuando < ?', t - DIAS_REPORTE * DIA),
 			await this.q("DELETE FROM solicitudes WHERE estado = 'c' AND cuando < ?", t - 2 * DIA)
 		]);
