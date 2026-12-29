@@ -150,13 +150,13 @@ const fichas: readonly Juego[] = [
 		nombre: 'Villamona',
 		genero: 'Casas y ropa · Vida junto al mar',
 		frase: 'Tu ropa, tu casa y el mar enfrente.',
-		resumen: 'Viste a tu personaje, decora tu casa, trabaja con los vecinos y recibe visitas de tus amigos.',
+		resumen: 'Viste a tu personaje, decora tu casa, adopta una mascota y ayuda a doce vecinos. Juega a tu ritmo, con amigos de visita o con gente en la plaza.',
 		estado: 'pruebas',
 		desde: '2026-12-28',
 		repo: repo('villamona'),
 		jugar: destinos.villamona,
 		...clip('villamona'),
-		descripcion: 'Villamona: una niña pasea junto a una fuente, se prueba peinados y ropa de colores, y pone muebles en su casa',
+		descripcion: 'Villamona: una pelirroja con boina pasea a su perrito por el cerro, navega por la bahía, baila en su sala y maneja un carrito rosado',
 		acento: '#7fe6df',
 		fondo: '#0f3f46'
 	}
