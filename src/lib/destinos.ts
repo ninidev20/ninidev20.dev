@@ -35,6 +35,7 @@ const tabla = {
 	aevora: { href: '/aevora/', externo: true },
 	noctara: { href: '/noctara/', externo: true },
 	pumzaka: { href: '/pumzaka/', externo: true },
+	zadkira: { href: '/zadkira/', externo: true },
 	myriaCatalogo: { href: '/myria/explorar', externo: true },
 	myriaMundos: { href: '/myria/mundos', externo: true },
 	myriaPartida: { href: '/myria/partida', externo: true }

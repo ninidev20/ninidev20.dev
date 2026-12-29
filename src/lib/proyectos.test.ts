@@ -37,7 +37,8 @@ describe('proyectos del sitio', () => {
 			['myria', 'Activo'],
 			['noctara', 'En obra'],
 			['aevora', 'En obra'],
-			['pumzaka', 'En obra']
+			['pumzaka', 'En obra'],
+			['zadkira', 'En obra']
 		]);
 		expect(proyectos[0].repo).toBe('https://github.com/ninidev20/ninidev20.dev');
 		expect(proyectos[1].repo).toBe('https://github.com/ninidev20/essia-site');

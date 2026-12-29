@@ -107,6 +107,20 @@ export const juegos: readonly Juego[] = [
 		descripcion: 'Pumzaka: un obrero baila frente a un bus diablo rojo y luego se ve la partida en primera persona',
 		acento: '#ffcc2e',
 		fondo: '#3b1220'
+	},
+	{
+		id: 'zadkira',
+		nombre: 'Zadkira',
+		genero: 'Zombis · Por oleadas',
+		frase: 'Si amanece prendido, descansan.',
+		resumen: 'Los muertos vienen a apagar el farol del pueblo. Escoge tu clase, mejora tus armas y aguanta la noche solo, con amigos o con gente al azar.',
+		estado: 'pruebas',
+		repo: repo('zadkira'),
+		jugar: destinos.zadkira,
+		...clip('zadkira'),
+		descripcion: 'Zadkira: una herrera con un mazo enorme pelea contra muertos en la plaza de un pueblo de noche, junto a un bus de colores',
+		acento: '#c9a2ff',
+		fondo: '#1d1238'
 	}
 ];
 
