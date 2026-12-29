@@ -36,7 +36,7 @@
 
 <Seo
 	titulo="NiniDev20 · Juegos y herramientas de navegador"
-	descripcion="Juegos que se abren en el navegador y herramientas abiertas para crear: Pumzaka, Noctara, Aevora, Myria, Eidos y Kinetra. En camino: Heliara, Zadkira y Villamona. Hechos en Panamá, en abierto."
+	descripcion="Juegos que se abren en el navegador y herramientas abiertas para crear: Heliara, Zadkira, Villamona, Pumzaka, Noctara, Aevora, Myria, Eidos y Kinetra. Hechos en Panamá, en abierto."
 />
 
 <!--

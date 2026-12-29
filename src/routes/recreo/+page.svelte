@@ -56,7 +56,7 @@
 
 <Seo
 	titulo="Recreo · Los juegos de NiniDev20"
-	descripcion="Recreo, los juegos de navegador de NiniDev20: Pumzaka, Noctara, Aevora y Myria. En camino: Heliara, Zadkira y Villamona."
+	descripcion="Recreo, los juegos de navegador de NiniDev20: Heliara, Zadkira, Villamona, Pumzaka, Noctara, Aevora y Myria."
 	vista={{ ruta: '/recreo-og.jpg', tipo: 'image/jpeg', alt: 'Emblema de Recreo, una campana de mano con el botón de jugar, junto al lema «La magia de divertirse»' }}
 />
 
@@ -70,7 +70,7 @@
 		<header class="cabeza">
 			<div>
 				<h1 id="titulo">Recreo<em>, la magia de divertirse.</em></h1>
-				<p class="entrada">Los juegos de NiniDev20, para jugar en tu navegador. Cada uno dice cómo está: algunos ya se juegan y otros vienen en camino.</p>
+				<p class="entrada">Los juegos de NiniDev20, para jugar en tu navegador. Entras y ya estás jugando: sin instalar nada y sin cuenta.</p>
 			</div>
 			<div class="emblema"><EmblemaRecreo /></div>
 		</header>

@@ -36,7 +36,7 @@ describe('juegos', () => {
 		for (const j of juegos) {
 			const a = accionDe(j);
 			expect(!!j.jugar, j.id).toBe(j.estado !== 'camino');
-			expect(a.texto).toBe({ juega: 'Jugar', pruebas: 'Probar', camino: 'Ver el código' }[j.estado]);
+			expect(a.texto).toBe({ juega: 'Jugar', pruebas: 'Jugar', camino: 'Ver el código' }[j.estado]);
 			if (j.estado === 'camino') expect(a.href).toBe(j.repo);
 		}
 	});
@@ -55,12 +55,12 @@ describe('juegos', () => {
 		expect(body).not.toContain('<video');
 	});
 
-	it('cada juego que se abre muestra su portada ilustrada antes del video, y el clip sigue ahí', () => {
+	it('cada juego terminado muestra su portada ilustrada antes del video, y el clip sigue ahí', () => {
 		const { body } = render(Estante, { props: { lista: juegos } });
 		for (const j of juegos) {
 			expect(j.clip, j.id).toBeTruthy();
-			// Los que vienen en camino pueden esperar su ilustración.
-			if (j.estado === 'camino' && !j.portada) continue;
+			// Los que están en pruebas o en camino pueden esperar su ilustración.
+			if (j.estado !== 'juega' && !j.portada) continue;
 			expect(j.portada, j.id).toBe(j.id);
 			for (const f of ['avif', 'webp']) {
 				expect(body).toContain(`/anime/${j.portada}.${f}`);

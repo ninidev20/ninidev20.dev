@@ -120,10 +120,11 @@ const fichas: readonly Juego[] = [
 		nombre: 'Heliara',
 		genero: 'Carreras · Con objetos',
 		frase: 'Rompe la piñata y que el de atrás se cuide.',
-		resumen: 'Carreras de costa con derrape, turbo y objetos que salen de piñatas. Ya hay una pista; vienen más.',
-		estado: 'camino',
+		resumen: 'Derrapa, rompe piñatas y suelta objetos, solo, con amigos por enlace o con gente al azar. La demo trae la pista de Costa Mangle.',
+		estado: 'pruebas',
 		desde: '2026-12-28',
 		repo: repo('heliara'),
+		jugar: destinos.heliara,
 		...clip('heliara'),
 		descripcion: 'Heliara: una rana dorada en un carrito raspa una curva, rompe una piñata y esquiva una bola de raspao',
 		acento: '#ffd23f',
@@ -134,10 +135,11 @@ const fichas: readonly Juego[] = [
 		nombre: 'Zadkira',
 		genero: 'Zombis · Por oleadas',
 		frase: 'Si amanece prendido, descansan.',
-		resumen: 'Los muertos vienen a apagar el farol del pueblo. Escoge tu clase, mejora tus armas y aguanta la noche.',
-		estado: 'camino',
+		resumen: 'Los muertos vienen a apagar el farol. Escoge tu clase, mejora tus armas y aguanta la noche, solo, con amigos o con gente al azar.',
+		estado: 'pruebas',
 		desde: '2026-12-28',
 		repo: repo('zadkira'),
+		jugar: destinos.zadkira,
 		...clip('zadkira'),
 		descripcion: 'Zadkira: una herrera con un mazo enorme pelea contra muertos en la plaza de un pueblo de noche, junto a un bus de colores',
 		acento: '#c9a2ff',
@@ -148,10 +150,11 @@ const fichas: readonly Juego[] = [
 		nombre: 'Villamona',
 		genero: 'Casas y ropa · Vida junto al mar',
 		frase: 'Tu ropa, tu casa y el mar enfrente.',
-		resumen: 'Viste a tu personaje, decora tu casa, ayuda a los vecinos y trabaja en cinco oficios con minijuego.',
-		estado: 'camino',
+		resumen: 'Viste a tu personaje, decora tu casa, trabaja con los vecinos y recibe visitas de tus amigos.',
+		estado: 'pruebas',
 		desde: '2026-12-28',
 		repo: repo('villamona'),
+		jugar: destinos.villamona,
 		...clip('villamona'),
 		descripcion: 'Villamona: una niña pasea junto a una fuente, se prueba peinados y ropa de colores, y pone muebles en su casa',
 		acento: '#7fe6df',
@@ -170,8 +173,8 @@ export const myriaPorDentro: Toma = {
 
 export const destacado = juegos[0];
 
-/** El botón de cada juego según cómo está: jugar, probar o mirar el código. */
+/** El botón de cada juego según cómo está. Lo que se abre se juega; la etiqueta ya dice si está en pruebas. */
 export function accionDe(j: Juego): { texto: string } & Destino {
-	if (j.jugar) return { texto: j.estado === 'juega' ? 'Jugar' : 'Probar', ...j.jugar };
+	if (j.jugar) return { texto: 'Jugar', ...j.jugar };
 	return { texto: 'Ver el código', href: j.repo, externo: true };
 }
