@@ -69,8 +69,9 @@
 	<p>Con cuenta, tus likes y favoritos se guardan en ella para que los veas en cualquier aparato, y se borran con ella. Los demás solo ven el total de likes de cada juego. «No contarme» no toca los likes: esos los das tú.</p>
 
 	<h2>Tus amigos</h2>
-	<p>La lista de <a href="/amigos">amigos</a> es opcional. Guarda tu usuario, quiénes son tus amigos, las solicitudes, a quién silenciaste o bloqueaste, las invitaciones a jugar que se mandan (se borran a los {DIAS_MENSAJES} días), y si estás conectado y en qué juego mientras lo estás. Tus amigos ven tu usuario y, si no escoges aparecer desconectado, si estás y a qué juegas. Nadie ve tu correo ni el apodo de tu cuenta, y no hay dónde buscar gente: hay que saber el usuario o tener el enlace.</p>
-	<p>Si reportas a alguien, guardamos lo que nos cuentas hasta {DIAS_REPORTE} días para poder revisarlo, aunque se borre alguna de las dos cuentas. Lo lee solo quien lleva NiniDev20.</p>
+	<p>La lista de <a href="/amigos">amigos</a> es opcional. Guarda tu usuario, quiénes son tus amigos, las solicitudes, a quién silenciaste o bloqueaste, lo que se mandan (invitaciones y mensajes, que se borran solos a los {DIAS_MENSAJES} días), y si estás conectado y en qué juego mientras lo estás. Tus amigos ven tu usuario y, si no escoges aparecer desconectado, si estás y a qué juegas. Nadie ve tu correo ni el apodo de tu cuenta, y no hay dónde buscar gente: hay que saber el usuario o tener el enlace.</p>
+	<p>El chat escrito viene apagado y es solo entre amigos que lo encendieron los dos. Para encenderlo preguntamos el mes y el año en que naciste; la cuenta se saca en tu navegador, y la fecha ni nos llega ni se guarda. No leemos los mensajes, y los guardamos sin cifrar de punta a punta: solo se ven si alguien los reporta.</p>
+	<p>Si reportas a alguien, guardamos lo que nos cuentas y lo último que se escribieron hasta {DIAS_REPORTE} días para poder revisarlo, aunque se borre alguna de las dos cuentas. Lo lee solo quien lleva NiniDev20.</p>
 
 	<h2>Si tienes una cuenta</h2>
 	<p>Lo que guarda está en <a href="/cuenta">tu cuenta</a>, en «Qué guardamos», y desde ahí la puedes borrar. Noctara tiene además <a href="/noctara/privacidad" rel="external">su propia página</a>, porque cuenta hasta qué ola llega la gente.</p>

@@ -166,7 +166,7 @@ describe('invitar a jugar', () => {
 		expect((await lista('tito')).amigos[0].nuevos).toBe(1);
 		expect((await lista('luna')).amigos[0].nuevos).toBe(0);
 		const { filas } = await a.conversacion('tito', 'luna');
-		expect(filas).toEqual([{ id: t, de: 'luna', juego: 'heliara', sala: 'ABCDE' }]);
+		expect(filas).toEqual([{ id: t, de: 'luna', juego: 'heliara', sala: 'ABCDE', texto: null }]);
 		expect(await a.invitacion('tito', 'luna', i.id)).toMatchObject({ sala: 'ABCDE', vencida: false });
 		expect(await a.ver('tito', 'luna', i.id)).toBe(true);
 		expect(await a.ver('tito', 'luna', i.id)).toBe(false);
@@ -209,6 +209,50 @@ describe('invitar a jugar', () => {
 		expect(sirve('constructor', 'x')).toBe(false);
 		expect(enlaceDe('pumzaka', 'ABC12')).toBe('/pumzaka/#sala=ABC12');
 		for (const id of Object.keys(SALAS)) expect(juegos.some((j) => j.id === id), id).toBe(true);
+	});
+});
+
+describe('chat escrito', () => {
+	beforeEach(async () => {
+		await juntar('luna', 'tito');
+		await a.encender('luna', true);
+		await a.encender('tito', true);
+	});
+	it('va y viene entre amigos, en orden', async () => {
+		expect(await a.escribir('luna', 'tito', ' hola  ')).toEqual({ a: 'tito', yo: 'luna', otro: 'tito', id: t, texto: 'hola', callado: false });
+		await a.escribir('tito', 'luna', '¿jugamos?');
+		const { filas, chat } = await a.conversacion('luna', 'tito');
+		expect(chat).toBe(true);
+		expect(filas.map((f) => [f.de, f.texto])).toEqual([['luna', 'hola'], ['tito', '¿jugamos?']]);
+		expect((await lista('luna')).amigos[0].nuevos).toBe(1);
+	});
+	it('hace falta que los dos lo tengan encendido', async () => {
+		await a.encender('tito', false);
+		await expect(a.escribir('luna', 'tito', 'hola')).rejects.toThrow('apagado');
+		await expect(a.escribir('tito', 'luna', 'hola')).rejects.toThrow('Enciende primero');
+		expect((await a.conversacion('luna', 'tito')).chat).toBe(false);
+	});
+	it('nadie más le puede escribir ni leer', async () => {
+		await a.encender('rosa', true);
+		await expect(a.escribir('rosa', 'luna', 'hola')).rejects.toThrow('ya no está en tu lista');
+		await expect(a.conversacion('rosa', 'luna')).rejects.toThrow();
+		await a.bloquear('tito', 'luna');
+		await expect(a.escribir('luna', 'tito', 'hola')).rejects.toThrow('ya no está en tu lista');
+	});
+	it('no deja pasar lo vacío, lo larguísimo ni los datos para salirse de aquí', async () => {
+		for (const x of ['', '   ', '\u200b', 'x'.repeat(301), 'escríbeme al 6123-4567', 'https://malo.com', 7]) await expect(a.escribir('luna', 'tito', x)).rejects.toThrow();
+	});
+	it('frena a quien escribe sin parar', async () => {
+		for (let i = 0; i < 20; i++) await a.escribir('luna', 'tito', `${i}`);
+		await expect(a.escribir('luna', 'tito', 'otro')).rejects.toThrow('muy rápido');
+		t += 61_000;
+		await a.escribir('luna', 'tito', 'ya');
+	});
+	it('el reporte lleva lo que se escribieron, aunque quien molestó ya se haya ido', async () => {
+		await a.escribir('tito', 'luna', 'algo feo');
+		await a.quitar('tito', 'luna');
+		await a.reportar('luna', { usuario: 'tito', motivo: 'insulta' });
+		expect((await a.reportes())[0].mensajes).toEqual([{ mio: false, texto: 'algo feo', cuando: t }]);
 	});
 });
 

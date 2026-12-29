@@ -54,6 +54,7 @@ El corazón y la estrella de cada ficha (`src/lib/gustos/`). Viven en la D1 de l
 - **El timbre** (`timbre.ts`) es un Durable Object por cuenta que avisa al momento. Duerme entre avisos: estar conectado no gasta. `llamar.ts` es cómo se le habla desde la web. SvelteKit no deja sumar uno por su cuenta, así que `adaptador.ts` pone delante la entrada `entrada.ts`. Con `vite dev` no hay timbre; se prueba con `bun run build` y `bun run preview`.
 - **`static/amigos.js`** es para cualquier página o juego: la conexión, los avisos flotantes y la lista encima del juego (`/amigos/panel` en un marco). Quien no tiene lista no se conecta a nada.
 - **Invitar a jugar:** cada juego con salas tiene su fila en `salas.ts`, con la forma exacta de su código. El juego avisa con `amigos.sala({ codigo, gente, caben })` y con `#con-amigos` abre una sala de una vez. El enlace se arma en el servidor; el código de una sala solo sale por una invitación.
+- **Chat escrito:** solo entre amigos y si los dos lo encendieron. `texto.ts` dice qué no se manda (enlaces, correos, teléfonos) y desde qué edad; la fecha de nacimiento no llega al servidor. Los mensajes duran 14 días y siempre se pintan como texto.
 - **Reportes** en `/reportes`, solo para quien lleva NiniDev20. Vencen a los 90 días; los borra el cron de `cloudflare.config.ts`.
 - Lo que se guarda está dicho en `/privacidad` y en `/cuenta`. Si cambia, cambia allá.
 
