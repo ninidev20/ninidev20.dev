@@ -145,6 +145,10 @@
 		.escritorio .nota {
 			display: none;
 		}
+
+		.escritorio ul {
+			gap: clamp(0.9rem, 2.2vw, 2.25rem);
+		}
 	}
 
 	.nota {
@@ -228,6 +232,7 @@
 		color: var(--texto-suave);
 		text-decoration: none;
 		font-weight: 500;
+		white-space: nowrap;
 	}
 
 	.escritorio a:hover,
