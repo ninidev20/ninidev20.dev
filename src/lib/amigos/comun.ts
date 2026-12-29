@@ -23,6 +23,8 @@ export interface Yo {
 	/** Aparece desconectado para todos. */
 	oculto: boolean;
 	partida: Partida | null;
+	/** Encendió el chat escrito. */
+	chat: boolean;
 }
 export interface Todo {
 	/** `null`: tiene cuenta y todavía no escoge su usuario. */
@@ -41,7 +43,13 @@ export interface Mensaje {
 	/** Sirve también de hora, en milisegundos. */
 	id: number;
 	mio: boolean;
-	invita: { juego: string; /** Solo se averigua para la última de cada quien. */ estado: EstadoSala | null };
+	texto?: string;
+	invita?: { juego: string; /** Solo se averigua para la última de cada quien. */ estado: EstadoSala | null };
+}
+export interface Conversacion {
+	mensajes: Mensaje[];
+	/** Los dos tienen encendido el chat escrito. */
+	chat: boolean;
 }
 /** Lo que el timbre le dice a un navegador conectado. */
 export type Aviso =
@@ -49,6 +57,10 @@ export type Aviso =
 	| { que: 'pide'; usuario: string }
 	| { que: 'acepta'; usuario: string }
 	| { que: 'invita'; usuario: string; id: number; juego: string }
+	/** Le escribió un amigo. `callado`: lo tiene silenciado. */
+	| { que: 'mensaje'; usuario: string; id: number; texto: string; callado: boolean }
+	/** Lo que escribió él mismo en otra pestaña. */
+	| { que: 'mio'; usuario: string; id: number; texto: string }
 	/** Su propia partida, para sus otras pestañas. */
 	| { que: 'partida'; partida: Partida | null }
 	/** Algo cambió en otra pestaña o del otro lado: toca volver a leer la lista. */

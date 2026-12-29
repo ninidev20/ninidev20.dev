@@ -1,7 +1,7 @@
 import { env, waitUntil } from 'cloudflare:workers';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { amigos } from '#lib/amigos/amigos.ts';
-import type { Aviso, EstadoSala, Mensaje, Todo } from '#lib/amigos/comun.ts';
+import type { Aviso, Conversacion, EstadoSala, Todo } from '#lib/amigos/comun.ts';
 import { avisar as sonar, timbre } from '#lib/amigos/llamar.ts';
 import { enlaceDe } from '#lib/amigos/salas.ts';
 import { Cuentas, Malo } from '#lib/cuenta/cuentas.ts';
@@ -44,10 +44,14 @@ async function todo(yo: string): Promise<Todo> {
 /** Quien invitó dice si su partida sigue. Si no contesta, se puede probar igual. */
 const sigue = async (f: { id: number; de: string; juego: string; sala: string }): Promise<EstadoSala> =>
 	casa().vencida(f.id) ? 'vencida' : timbre(env, f.de).sigue(f.juego, f.sala).catch(() => 'cerrada' as const);
-async function conversacion(yo: string, usuario: unknown): Promise<Mensaje[]> {
-	const { filas } = await casa().conversacion(yo, usuario);
-	const ultimas = new Map(filas.map((f) => [f.de, f.id]));
-	return Promise.all(filas.map(async (f) => ({ id: f.id, mio: f.de === yo, invita: { juego: f.juego, estado: casa().vencida(f.id) ? 'vencida' : ultimas.get(f.de) === f.id ? await sigue(f) : null } })));
+async function conversacion(yo: string, usuario: unknown): Promise<Conversacion> {
+	const { filas, chat } = await casa().conversacion(yo, usuario);
+	const ultimas = new Map(filas.filter((f) => f.juego).map((f) => [f.de, f.id]));
+	const mensajes = filas.map(async ({ id, de, juego, sala, texto }) => {
+		if (!juego || !sala) return { id, mio: de === yo, texto: texto ?? '' };
+		return { id, mio: de === yo, invita: { juego, estado: casa().vencida(id) ? ('vencida' as const) : ultimas.get(de) === id ? await sigue({ id, de, juego, sala }) : null } };
+	});
+	return { mensajes: await Promise.all(mensajes), chat };
 }
 
 export const GET: RequestHandler = async ({ params, url, cookies }) => {
@@ -80,7 +84,9 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 			throw new Malo(400, 'No se entiende.');
 		}
 		const yo = await quien(cookies.get('nini_cuenta')), c = casa();
-		if (!(await env.FRENO_AMIGOS.limit({ key: yo })).success) throw new Malo(429, 'Vas muy rápido. Prueba en un minuto.');
+		// Escribir y leer van por su propio freno, más suelto.
+		const charla = params.accion === 'escribir' || params.accion === 'visto';
+		if (!(await (charla ? env.FRENO_CHARLA : env.FRENO_AMIGOS).limit({ key: yo })).success) throw new Malo(429, 'Vas muy rápido. Prueba en un minuto.');
 		switch (params.accion) {
 			case 'usuario': {
 				await c.llamarse(yo, p.usuario, (await cuentas!.ficha(yo)).correo);
@@ -121,12 +127,24 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 				avisar(i.a, i.suena ? { que: 'invita', usuario: (await c.yo(yo)).usuario, id: i.id, juego: s.juego } : { que: 'lista' });
 				break;
 			}
+			case 'chat': {
+				await c.encender(yo, p.si === true);
+				// A quien tenga su conversación abierta le sale o se le va la caja de escribir.
+				waitUntil(c.conectados(yo).then((l) => sonar(env, l, { que: 'lista' })));
+				break;
+			}
+			case 'escribir': {
+				const m = await c.escribir(yo, p.usuario, p.texto);
+				avisar(m.a, { que: 'mensaje', usuario: m.yo, id: m.id, texto: m.texto, callado: m.callado });
+				avisar(yo, { que: 'mio', usuario: m.otro, id: m.id, texto: m.texto });
+				return bien({ id: m.id, texto: m.texto });
+			}
 			case 'unirme': {
 				const f = await c.invitacion(yo, p.usuario, p.id), estado = await sigue(f);
 				return bien({ estado, ...(estado !== 'vencida' && { ir: enlaceDe(f.juego, f.sala) }) });
 			}
 			case 'visto': {
-				if (await c.ver(yo, p.usuario, p.id)) avisar(yo, { que: 'lista' });
+				await c.ver(yo, p.usuario, p.id);
 				return bien({});
 			}
 			case 'otro-enlace': await c.otroEnlace(yo); break;

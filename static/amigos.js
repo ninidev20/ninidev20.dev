@@ -168,9 +168,10 @@ const oir = (a) => {
 	if (a.que === 'pide') avisar(`@${a.usuario} quiere ser tu amigo`, [['Aceptar', () => pedir('aceptar', { usuario: a.usuario }).then(() => avisar(`@${a.usuario} y tú ya son amigos`))], ['Ver', () => abrir()]]);
 	else if (a.que === 'acepta') avisar(`@${a.usuario} y tú ya son amigos`);
 	else if (a.que === 'invita') avisar(`@${a.usuario} te invita a jugar ${a.juego[0].toUpperCase()}${a.juego.slice(1)}`, [['Unirme', () => unirme(a.usuario, a.id)]], 20_000);
+	else if (a.que === 'mensaje' && !a.callado) avisar(`@${a.usuario}: ${a.texto.length > 90 ? `${a.texto.slice(0, 88)}…` : a.texto}`, [['Responder', () => abrir(`#con-${a.usuario}`)]], 7000);
 };
 export async function pedir(accion, cuerpo) {
-	const r = await fetch(`/amigos/api/${accion}`, cuerpo === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) }).catch(() => null);
+	const r = await fetch(`/amigos/api/${accion}`, cuerpo === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo), keepalive: true }).catch(() => null);
 	const j = await r?.json().catch(() => null);
 	if (r?.status === 401) marcar(false);
 	if (!r?.ok || !j) throw new Error(j?.error ?? 'No hay conexión. Prueba en un momento.');

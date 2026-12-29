@@ -22,6 +22,8 @@ export default defineConfig({
 			FRENO_GUSTOS: bindings.rateLimit({ namespace: '7203', simple: { limit: 15, period: 60 } }),
 			// Lo que una cuenta puede tocar de su lista de amigos en un minuto.
 			FRENO_AMIGOS: bindings.rateLimit({ namespace: '7204', simple: { limit: 40, period: 60 } }),
+			// Escribirle a un amigo y marcar lo leído. Mensajes son 20 por minuto a cada quien (amigos.ts).
+			FRENO_CHARLA: bindings.rateLimit({ namespace: '7205', simple: { limit: 90, period: 60 } }),
 			GITHUB_SECRETO: bindings.secret(),
 			RESEND_LLAVE: bindings.secret(),
 			TEBEX_AVISOS: bindings.secret()

@@ -38,6 +38,7 @@
 	onMount(() => {
 		usuario = inventar();
 		const de = location.hash.match(/^#de-([\w-]{16})$/)?.[1] ?? recordado();
+		elegido = location.hash.match(/^#con-([a-z0-9_]{3,16})$/)?.[1] ?? '';
 		if (location.hash) history.replaceState(history.state, '', location.pathname);
 		void leer().then(async () => {
 			if (!de) return;
@@ -152,6 +153,7 @@
 			{#if vista === 'ajustes'}
 				<div class="ajustes">
 					<label class="opcion"><input type="checkbox" checked={yo.oculto} disabled={casa.ocupado} onchange={(e) => hacer('ocultarse', { si: e.currentTarget.checked })} /><span>Aparecer desconectado<small>Nadie ve si estás ni a qué juegas. Tú sí los ves.</small></span></label>
+					{#if yo.chat}<label class="opcion"><input type="checkbox" checked disabled={casa.ocupado} onchange={() => hacer('chat', { si: false })} /><span>Chat escrito<small>Tus amigos te pueden escribir. Apagado, solo se mandan invitaciones.</small></span></label>{/if}
 					<form onsubmit={(e) => mandar(e, async () => { if (await hacer('usuario', { usuario: nuevo }, 'Listo, ya cambió.')) nuevo = ''; })}>
 						<label for="nuevo">Cambiar tu usuario</label>
 						<div class="campo"><input id="nuevo" bind:value={nuevo} placeholder={yo.usuario} maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" required /><button class="boton" disabled={casa.ocupado || !FORMA.test(limpio(nuevo))}>Cambiar</button></div>

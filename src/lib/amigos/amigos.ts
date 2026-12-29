@@ -5,6 +5,7 @@ import { Malo, type Base } from '#lib/cuenta/cuentas.ts';
 import { DIAS_MENSAJES, DIAS_REPORTE, DIAS_USUARIO, FORMA, limpio, MOTIVOS, TOPES, VENCE_INVITACION, type Todo, type Yo } from './comun.ts';
 import { deLaCasa, fea } from './filtro.ts';
 import { sirve } from './salas.ts';
+import { LARGO, limpiar, prohibido } from './texto.ts';
 
 const DIA = 86_400_000;
 
@@ -23,6 +24,8 @@ const TABLAS = [
 	// `par` son las dos cuentas en orden; `id`, la hora en milisegundos, sin repetirse en esa pareja. `texto` es
 	// para el chat escrito.
 	`CREATE TABLE IF NOT EXISTS mensajes (par TEXT NOT NULL, id INTEGER NOT NULL, de TEXT NOT NULL, juego TEXT, sala TEXT, texto TEXT, PRIMARY KEY (par, id)) WITHOUT ROWID`,
+	// Quién encendió el chat escrito. De su edad no se guarda nada.
+	`CREATE TABLE IF NOT EXISTS chats (cuenta TEXT PRIMARY KEY, desde INTEGER NOT NULL) WITHOUT ROWID`,
 	`CREATE TABLE IF NOT EXISTS reportes (id INTEGER PRIMARY KEY, de TEXT NOT NULL, para TEXT NOT NULL, usuario TEXT NOT NULL, motivo TEXT NOT NULL, nota TEXT NOT NULL, mensajes TEXT NOT NULL, cuando INTEGER NOT NULL, atendido INTEGER NOT NULL DEFAULT 0)`
 ];
 
@@ -49,9 +52,12 @@ interface Persona {
 interface Fila {
 	id: number;
 	de: string;
-	juego: string;
-	sala: string;
+	juego: string | null;
+	sala: string | null;
+	texto: string | null;
 }
+/** Mensajes que alguien le puede mandar a una misma persona en un minuto. */
+const POR_MINUTO = 20;
 const parDe = (a: string, b: string) => (a < b ? `${a}:${b}` : `${b}:${a}`);
 /** Igual, para usarlo dentro de una consulta. */
 const PAR = "CASE WHEN a.de < a.para THEN a.de || ':' || a.para ELSE a.para || ':' || a.de END";
@@ -139,7 +145,7 @@ export class Amigos {
 		const p = await this.persona(cuenta);
 		if (!p) return { todo: { yo: null, amigos: [], llegan: [], mandadas: [], bloqueados: [] }, hay: new Map() };
 		const usuarios = (l: { usuario: string }[]) => l.map((x) => x.usuario);
-		const [amigos, llegan, mandadas, bloqueados] = await Promise.all([
+		const [amigos, llegan, mandadas, bloqueados, chat] = await Promise.all([
 			this.lista<{ usuario: string; para: string; callado: number; juego: string | null; nuevos: number }>(
 				`SELECT u.usuario, a.para, a.callado, p.juego,
 					(SELECT COUNT(*) FROM mensajes m WHERE m.par = ${PAR} AND m.id > MAX(a.visto, ?2) AND m.de = a.para) AS nuevos
@@ -149,9 +155,10 @@ export class Amigos {
 			),
 			this.lista<{ usuario: string }>("SELECT u.usuario FROM solicitudes s JOIN usuarios u ON u.cuenta = s.de WHERE s.para = ?1 AND s.estado = 'p' AND u.vetado = 0 AND s.de NOT IN (SELECT para FROM bloqueos WHERE de = ?1) ORDER BY s.cuando DESC LIMIT ?2", cuenta, TOPES.llegan),
 			this.lista<{ usuario: string }>("SELECT u.usuario FROM solicitudes s JOIN usuarios u ON u.cuenta = s.para WHERE s.de = ? AND s.estado IN ('p', 'r') ORDER BY s.cuando DESC", cuenta),
-			this.lista<{ usuario: string }>('SELECT u.usuario FROM bloqueos b JOIN usuarios u ON u.cuenta = b.para WHERE b.de = ? ORDER BY u.usuario', cuenta)
+			this.lista<{ usuario: string }>('SELECT u.usuario FROM bloqueos b JOIN usuarios u ON u.cuenta = b.para WHERE b.de = ? ORDER BY u.usuario', cuenta),
+			this.uno('SELECT 1 FROM chats WHERE cuenta = ?', cuenta)
 		]);
-		const yo: Yo = { usuario: p.usuario, enlace: p.enlace, oculto: !!p.oculto, partida: null };
+		const yo: Yo = { usuario: p.usuario, enlace: p.enlace, oculto: !!p.oculto, partida: null, chat: !!chat };
 		return {
 			todo: {
 				yo,
@@ -276,11 +283,44 @@ export class Amigos {
 		await this.correr('INSERT INTO mensajes (par, id, de, juego, sala) VALUES (?, ?, ?, ?, ?)', par, id, cuenta, juego, sala);
 		return { a: otro.cuenta, id, suena: !e.callado };
 	}
+	// ── Chat escrito ──
+	async encender(cuenta: string, si: boolean) {
+		await this.yo(cuenta);
+		if (si) await this.correr('INSERT OR IGNORE INTO chats (cuenta, desde) VALUES (?, ?)', cuenta, this.ahora());
+		else await this.correr('DELETE FROM chats WHERE cuenta = ?', cuenta);
+	}
+	/** Le escribe a un amigo. Los dos tienen que haber encendido el chat. */
+	async escribir(cuenta: string, usuario: unknown, x: unknown) {
+		const yo = await this.yo(cuenta), texto = limpiar(x);
+		if (!texto) throw new Malo(400, 'Escribe algo primero.');
+		if (texto.length > LARGO) throw new Malo(400, `Es muy largo: caben ${LARGO} letras.`);
+		const no = prohibido(texto);
+		if (no) throw new Malo(400, no);
+		const otro = await this.amigo(cuenta, usuario), par = parDe(cuenta, otro.cuenta), t = this.ahora();
+		const e = (await this.uno<{ ultimo: number | null; seguidos: number; callado: number; mio: number; suyo: number }>(
+			`SELECT (SELECT MAX(id) FROM mensajes WHERE par = ?1) AS ultimo,
+				(SELECT COUNT(*) FROM mensajes WHERE par = ?1 AND id > ?2 AND de = ?3) AS seguidos,
+				(SELECT callado FROM amistades WHERE de = ?4 AND para = ?3) AS callado,
+				EXISTS (SELECT 1 FROM chats WHERE cuenta = ?3) AS mio,
+				EXISTS (SELECT 1 FROM chats WHERE cuenta = ?4) AS suyo`,
+			par, t - 60_000, cuenta, otro.cuenta
+		))!;
+		if (!e.mio) throw new Malo(403, 'Enciende primero el chat escrito.');
+		if (!e.suyo) throw new Malo(403, `@${otro.usuario} tiene apagado el chat escrito. Puedes invitar a jugar.`);
+		if (e.seguidos >= POR_MINUTO) throw new Malo(429, 'Vas muy rápido. Espera un momento.');
+		const id = Math.max(t, (e.ultimo ?? 0) + 1);
+		await this.correr('INSERT INTO mensajes (par, id, de, texto) VALUES (?, ?, ?, ?)', par, id, cuenta, texto);
+		return { a: otro.cuenta, yo: yo.usuario, otro: otro.usuario, id, texto, callado: !!e.callado };
+	}
+
 	/** Lo último que se mandaron, del más viejo al más nuevo. */
 	async conversacion(cuenta: string, usuario: unknown) {
 		const otro = await this.amigo(cuenta, usuario);
-		const l = await this.lista<Fila>('SELECT id, de, juego, sala FROM mensajes WHERE par = ? AND id > ? ORDER BY id DESC LIMIT 50', parDe(cuenta, otro.cuenta), this.ahora() - DIAS_MENSAJES * DIA);
-		return { otro: otro.cuenta, filas: l.reverse() };
+		const [l, c] = await Promise.all([
+			this.lista<Fila>('SELECT id, de, juego, sala, texto FROM mensajes WHERE par = ? AND id > ? ORDER BY id DESC LIMIT 60', parDe(cuenta, otro.cuenta), this.ahora() - DIAS_MENSAJES * DIA),
+			this.uno<{ n: number }>('SELECT COUNT(*) AS n FROM chats WHERE cuenta IN (?, ?)', cuenta, otro.cuenta)
+		]);
+		return { filas: l.reverse(), chat: c?.n === 2 };
 	}
 	/** Ya vio hasta aquí. Devuelve si hacía falta anotarlo. */
 	async ver(cuenta: string, usuario: unknown, id: unknown) {
@@ -290,9 +330,9 @@ export class Amigos {
 	/** Una invitación que está en su conversación con ese amigo, para entrar por ella. */
 	async invitacion(cuenta: string, usuario: unknown, id: unknown) {
 		const otro = await this.amigo(cuenta, usuario);
-		const f = await this.uno<Fila>('SELECT id, de, juego, sala FROM mensajes WHERE par = ? AND id = ?', parDe(cuenta, otro.cuenta), Number(id));
+		const f = await this.uno<Fila>('SELECT id, de, juego, sala, texto FROM mensajes WHERE par = ? AND id = ?', parDe(cuenta, otro.cuenta), Number(id));
 		if (!f || !sirve(f.juego, f.sala)) throw new Malo(404, 'Esa invitación ya no está.');
-		return { ...f, vencida: this.vencida(f.id) };
+		return { ...f, juego: f.juego!, sala: f.sala!, vencida: this.vencida(f.id) };
 	}
 	vencida = (id: number) => id < this.ahora() - VENCE_INVITACION;
 
@@ -303,8 +343,11 @@ export class Amigos {
 		if (otro.cuenta === cuenta) throw new Malo(400, 'Ese eres tú.');
 		if (typeof p.motivo !== 'string' || !(p.motivo in MOTIVOS)) throw new Malo(400, 'Escoge qué pasó.');
 		if (((await this.uno<{ n: number }>('SELECT COUNT(*) AS n FROM reportes WHERE de = ? AND cuando > ?', cuenta, t - DIA))?.n ?? 0) >= 10) throw new Malo(429, 'Hoy ya mandaste muchos reportes. Los vamos a leer. Mientras tanto, puedes bloquear.');
+		// Con el reporte va lo último que se escribieron: sin eso no hay cómo saber qué pasó.
+		const l = await this.lista<Fila>('SELECT id, de, juego, sala, texto FROM mensajes WHERE par = ? ORDER BY id DESC LIMIT 40', parDe(cuenta, otro.cuenta));
+		const mensajes = l.reverse().map((m) => ({ mio: m.de === cuenta, texto: m.texto ?? `(Invitación a jugar ${m.juego})`, cuando: m.id }));
 		const nota = typeof p.nota === 'string' ? p.nota.trim().slice(0, 500) : '';
-		await this.correr('INSERT INTO reportes (de, para, usuario, motivo, nota, mensajes, cuando) VALUES (?, ?, ?, ?, ?, ?, ?)', cuenta, otro.cuenta, otro.usuario, p.motivo, nota, '[]', t);
+		await this.correr('INSERT INTO reportes (de, para, usuario, motivo, nota, mensajes, cuando) VALUES (?, ?, ?, ?, ?, ?, ?)', cuenta, otro.cuenta, otro.usuario, p.motivo, nota, JSON.stringify(mensajes), t);
 	}
 	/** Los que faltan por atender, para quien lleva NiniDev20. */
 	async reportes(): Promise<Reporte[]> {
@@ -326,6 +369,10 @@ export class Amigos {
 	async anotar(cuenta: string, juego: string | null) {
 		if (juego === null) await this.correr('DELETE FROM presencia WHERE cuenta = ?', cuenta);
 		else await this.correr('INSERT INTO presencia (cuenta, juego) VALUES (?1, ?2) ON CONFLICT (cuenta) DO UPDATE SET juego = ?2', cuenta, juego);
+		return this.conectados(cuenta);
+	}
+	/** Sus amigos que están conectados. */
+	async conectados(cuenta: string) {
 		return (await this.lista<{ para: string }>('SELECT a.para FROM amistades a JOIN presencia p ON p.cuenta = a.para WHERE a.de = ?', cuenta)).map((x) => x.para);
 	}
 
@@ -336,6 +383,7 @@ export class Amigos {
 			await this.q('DELETE FROM solicitudes WHERE de = ?1 OR para = ?1', cuenta),
 			await this.q('DELETE FROM bloqueos WHERE de = ?1 OR para = ?1', cuenta),
 			await this.q('DELETE FROM mensajes WHERE de = ?1 OR instr(par, ?1)', cuenta),
+			await this.q('DELETE FROM chats WHERE cuenta = ?', cuenta),
 			await this.q('DELETE FROM presencia WHERE cuenta = ?', cuenta),
 			await this.q('DELETE FROM usuarios WHERE cuenta = ?', cuenta)
 		]);
