@@ -1,9 +1,9 @@
 /**
  * Cuántas personas juegan, sin saber quién es nadie. Lo usan todos los juegos de ninidev20.dev.
  *
- * Un juego lo carga cuando ya se está jugando, no antes:
- *   import('/latido.js').then((m) => m.partida('heliara'));      // empezó una partida
- *   import('/latido.js').then((m) => m.gente('heliara'));        // «12 jugando ahora», o vacío
+ * Un juego lo carga con una etiqueta <script type="module">, ya terminada su propia carga, y usa:
+ *   latido.partida('heliara');    // empezó una partida
+ *   latido.gente('heliara');      // promesa: «12 jugando ahora», «340 partidas jugadas» o vacío
  *
  * Mientras se juega sale un aviso cada cinco minutos: el nombre del juego, si es el primero del día en
  * este navegador y cuántas partidas empezaron. Nada más: ni número de usuario, ni cuenta, ni galletas.
@@ -112,3 +112,6 @@ export function decir(g, idioma = 'es') {
 	return idioma === 'en' ? `${n} ${una ? 'match' : 'matches'} played` : `${n} ${una ? 'partida jugada' : 'partidas jugadas'}`;
 }
 export const gente = async (id, idioma) => decir((await todos())[id], idioma);
+
+// Para los juegos, que viajan como un guion suelto y no pueden usar import().
+globalThis.latido = { partida, gente };

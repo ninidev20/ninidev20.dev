@@ -30,7 +30,7 @@ Una sola cuenta para todos los juegos: `src/lib/cuenta/`. Guarda en la D1 `ninid
 
 Totales anónimos de todos los juegos. `static/latido.js` corre en el navegador y manda un aviso cada cinco minutos de juego; `src/lib/numeros/` los suma en la D1 `ninidev20-numeros`, aparte de las cuentas. Las fichas muestran lo público y `/numeros`, lo de cada día, solo a la cuenta de Ricardo (`DUENO`).
 
-- **Sumar un juego:** ya está al agregar su ficha en `juegos.ts`. El juego carga `/latido.js` cuando empieza una partida y llama `partida('<id>')`; para su menú, `gente('<id>')`. Solo en `ninidev20.dev`.
+- **Sumar un juego:** ya está al agregar su ficha en `juegos.ts`. El juego carga `/latido.js` con una etiqueta `<script type="module">`, después de su propia carga, y llama `latido.partida('<id>')` al empezar cada partida; para su menú, `latido.gente('<id>')`. Solo en `ninidev20.dev`. El ejemplo está en `src/juego/latido.ts` de cualquier juego.
 - **Desde cuánta gente sale «jugando ahora»:** `MINIMO`, en `comun.ts`. El número es siempre el de verdad: nunca se infla ni se redondea hacia arriba.
 - **Cupo:** un aviso gasta un pedido y hasta tres filas de D1 (medido). `TOPE` frena a los 15.000 avisos al día, unas 1.250 horas jugadas, para no dejar sin cupo a las salas ni a las cuentas. Mostrar el número gasta un pedido por visitante y minuto.
 - **No cuentan** los robots, las pruebas con `navigator.webdriver`, quien escogió «No contarme» ni quien pide que no lo sigan.
