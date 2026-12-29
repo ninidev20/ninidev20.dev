@@ -1,0 +1,19 @@
+name: Ver
+on: { push: { branches: [ver-proximamente] } }
+permissions: { contents: write }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile && bun run build
+      - run: mkdir /tmp/v && cp ver/* /tmp/v && cd /tmp/v && npm init -y >/dev/null && npm i playwright && npx playwright install --with-deps chromium firefox webkit
+      - run: |
+          (bunx vite preview --port 4173 > /tmp/web.log 2>&1 &); sleep 6; cd /tmp/v && node ver.mjs
+      - if: always()
+        run: |
+          mkdir /tmp/r && cd /tmp/r && git init -q -b ver-proximamente-fotos && cp -r /tmp/v/fotos . && cp /tmp/web.log fotos/ && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "Fotos [skip ci]"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ver-proximamente-fotos
