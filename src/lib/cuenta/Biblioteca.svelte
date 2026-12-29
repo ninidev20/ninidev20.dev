@@ -25,7 +25,7 @@
 				<div class="fila">
 					{#if vienePronto(j.id)}<span class="pronto">Próximamente</span>
 					{:else}<a class="boton principal" href={j.jugar} rel="external">Jugar<span class="solo-lectores"> {j.nombre}</span></a>{/if}
-					{#if j.falta && ventas[j.id].pronto}<span class="pronto">Juego completo: muy pronto</span>
+					{#if j.falta && ventas[j.id].pronto}<span class="pronto">Juego completo a {ventas[j.id].precio}: muy pronto</span>
 					{:else if j.falta}<a class="boton" href="?comprar={j.id}" data-sveltekit-reload>Comprar por {ventas[j.id].precio}</a>{/if}
 				</div>
 			</div>

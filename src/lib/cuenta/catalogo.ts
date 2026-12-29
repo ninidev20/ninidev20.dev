@@ -32,6 +32,11 @@ export interface Venta {
 	/** En pausa: queda la demo y no se puede comprar. Lo ya comprado y los reembolsos siguen igual. */
 	pronto?: boolean;
 }
+/**
+ * La venta de un juego que solo se cobra con Tebex, en pausa. El número del paquete no es secreto y sale en el panel
+ * de Tebex. Vacío, el juego sigue igual que antes: ni se ofrece ni dice «muy pronto».
+ */
+const conTebex = (paquete: string): Venta => ({ precio: '4.99 USD', cobra: 'tebex', cobro: { tebex: { pago: paquete, producto: paquete } }, abierta: true, pronto: true });
 export interface JuegoDeCuenta {
 	id: string;
 	nombre: string;
@@ -106,21 +111,24 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		nombre: 'Heliara',
 		jugar: '/heliara/',
 		imagen: '/juegos/clips/heliara.webp',
-		nota: 'Carreras en 3D con derrape y objetos. La demo trae Costa Mangle, solo, con amigos o con gente.'
+		nota: 'Carreras en 3D con derrape y objetos. La demo trae Costa Mangle, solo, con amigos o con gente.',
+		venta: conTebex('7924688')
 	},
 	{
 		id: 'zadkira',
 		nombre: 'Zadkira',
 		jugar: '/zadkira/',
 		imagen: '/juegos/clips/zadkira.webp',
-		nota: 'Zombis por oleadas. Defiende el farol hasta que amanezca. La demo trae La Plaza, solo, con amigos o con gente.'
+		nota: 'Zombis por oleadas. Defiende el farol hasta que amanezca. La demo trae La Plaza, solo, con amigos o con gente.',
+		venta: conTebex('7924689')
 	},
 	{
 		id: 'villamona',
 		nombre: 'Villamona',
 		jugar: '/villamona/',
 		imagen: '/juegos/clips/villamona.webp',
-		nota: 'Viste a tu personaje, decora tu casa junto al mar e invita a tus amigos. La demo trae la calle del mar.'
+		nota: 'Viste a tu personaje, decora tu casa junto al mar e invita a tus amigos. La demo trae la calle del mar.',
+		venta: conTebex('7924690')
 	}
 ];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogo, volverA } from './catalogo';
+import { beneficioDe, catalogo, seVende, volverA } from './catalogo';
 
 const va = (q: string) => volverA(new URLSearchParams(q))?.jugar;
 
@@ -18,5 +18,26 @@ describe('volver al juego después de entrar', () => {
 	it('si vino a comprar o vuelve de pagar, eso va primero', () => {
 		expect(va('volver=noctara&comprar=noctara')).toBeUndefined();
 		expect(va('volver=noctara&gracias=noctara')).toBeUndefined();
+	});
+});
+
+describe('lo que se vende', () => {
+	const con = catalogo.filter((j) => j.venta);
+	it('los cuatro juegos completos cuestan lo mismo y ninguno se cobra todavía', () => {
+		expect(con.map((j) => j.id)).toEqual(['noctara', 'heliara', 'zadkira', 'villamona']);
+		for (const j of con) expect([j.venta!.precio, j.venta!.pronto], j.id).toEqual(['4.99 USD', true]);
+	});
+	it('un juego sin número de paquete no se ofrece, y con él sí', () => {
+		for (const j of con) {
+			const { cobra, cobro } = j.venta!, poner = (n: string) => ({ ...j, venta: { ...j.venta!, cobro: { ...cobro, [cobra]: { pago: n, producto: n } } } });
+			expect([seVende(poner('')), seVende(poner('77'))], j.id).toEqual([false, true]);
+		}
+	});
+	it('ningún paquete se repite entre juegos', () => {
+		const numeros = con.map((j) => j.venta!.cobro.tebex.producto).filter(Boolean);
+		expect(new Set(numeros).size).toBe(numeros.length);
+	});
+	it('solo Noctara tiene claves de Polar', () => {
+		expect(con.filter((j) => beneficioDe(j)).map((j) => j.id)).toEqual(['noctara']);
 	});
 });

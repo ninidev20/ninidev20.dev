@@ -25,6 +25,7 @@ const tabla = {
 	colaborar: { href: '/crea-con-nosotros' },
 	acerca: { href: '/acerca' },
 	proyectos: { href: '/proyectos' },
+	terminos: { href: '/terminos' },
 	privacidad: { href: '/privacidad' },
 	discord: { href: discord, externo: true },
 	github: { href: 'https://github.com/ninidev20', externo: true },
@@ -130,5 +131,6 @@ export const pie: ({ texto: string } & Destino)[] = [
 	{ texto: 'Proyectos', ...destinos.proyectos },
 	{ texto: 'Crea con nosotros', ...destinos.colaborar },
 	{ texto: 'Acerca de', ...destinos.acerca },
+	{ texto: 'Términos', ...destinos.terminos },
 	{ texto: 'Privacidad', ...destinos.privacidad }
 ];

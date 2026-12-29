@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
 	import Biblioteca from '#lib/cuenta/Biblioteca.svelte';
-	import { juegoDe, volverA, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
+	import { beneficioDe, juegoDe, volverA, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
 	import * as puente from '#lib/cuenta/puente.ts';
 	import * as mios from '#lib/gustos/mios.svelte.ts';
 	import { iconosRedes } from '#lib/iconosRedes.ts';
@@ -36,7 +36,8 @@
 	const puertas = $derived(estado?.puertas);
 	const cobra = $derived([...new Set(Object.values(estado?.ventas ?? {}).map((v) => v.cobra))].join(' o ') || 'la empresa de pagos');
 	const pronto = (j: JuegoDeCuenta | undefined) => !!j && !con && !!estado?.ventas[j.id]?.pronto;
-	const enVenta = $derived(Object.keys(estado?.ventas ?? {}).map(juegoDe).find((j) => j && !cuenta?.juegos.includes(j.id)));
+	/** Un juego que se vendió con Polar: solo esos traen una clave que se puede mudar de cuenta. */
+	const conClave = $derived(Object.keys(estado?.ventas ?? {}).map(juegoDe).find((j) => j && beneficioDe(j) && !cuenta?.juegos.includes(j.id)));
 
 	onMount(() => {
 		const v = puente.vuelta();
@@ -239,10 +240,10 @@
 		<h2 class="saludo">La biblioteca de {cuenta.nombre}</h2>
 		<Biblioteca {cuenta} ventas={estado.ventas} />
 
-		{#if enVenta && compra !== 'falta'}
-			<h2>¿Compraste {enVenta.nombre} con otra cuenta?</h2>
+		{#if conClave && compra !== 'falta'}
+			<h2>¿Compraste {conClave.nombre} con otra cuenta?</h2>
 			<p>Abre el correo de tu compra, toca «Access purchase» y copia la clave. Al pegarla aquí, la compra pasa a esta cuenta. La otra cuenta se queda sin ella.</p>
-			{@render pedirClave(enVenta.id)}
+			{@render pedirClave(conClave.id)}
 		{/if}
 
 		<h2>Tus datos</h2>
@@ -272,7 +273,7 @@
 		{/if}
 	{/if}
 	<p class="nota">
-		Noctara: <a href="/noctara/precio" rel="external">precio</a>, <a href="/noctara/terminos" rel="external">términos</a> y <a href="/noctara/privacidad" rel="external">privacidad</a>. Quien paga debe tener al menos 16 años. Ayuda con tu compra: <a href="mailto:{contacto}">{contacto}</a>.
+		<a href="/terminos">Precios y términos</a> de los juegos. Noctara tiene además su <a href="/noctara/precio" rel="external">precio</a>, sus <a href="/noctara/terminos" rel="external">términos</a> y su <a href="/noctara/privacidad" rel="external">privacidad</a>. Quien paga debe tener al menos 16 años. Ayuda con tu compra: <a href="mailto:{contacto}">{contacto}</a>.
 	</p>
 	<details class="privado">
 		<summary>Qué guardamos</summary>
