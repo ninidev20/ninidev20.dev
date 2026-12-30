@@ -1,6 +1,7 @@
 // La cuenta NiniDev20: una sola para todos los juegos. Se entra con Google, con GitHub o con un PIN
 // que llega al correo; si el correo es el mismo, es la misma cuenta. De cada quien se sabe el correo,
-// el apodo que puso, sus compras, sus partidas guardadas y sus likes y favoritos (gustos/). Nada más.
+// el apodo que puso, sus compras, sus partidas guardadas, sus likes y favoritos
+// (gustos/) y su lista de amigos (amigos/). Nada más.
 import { beneficioDe, catalogo, juegoDe, ORGANIZACION, REVISAR_POLAR } from './catalogo.ts';
 import type { Persona } from './puertas.ts';
 
@@ -160,9 +161,10 @@ export class Cuentas {
 		await this.correr('INSERT INTO sesiones (huella, cuenta, vence) VALUES (?, ?, ?)', await huella(ficha), cuenta, this.ahora() + SESION);
 		return ficha;
 	}
+	/** La sesión de una galleta: de qué cuenta es y su huella, que por sí sola no abre nada. */
+	sesion = async (ficha: string) => this.uno<{ cuenta: string; huella: string }>('SELECT cuenta, huella FROM sesiones WHERE huella = ? AND vence > ?', await huella(ficha), this.ahora());
 	async deQuien(ficha: string | undefined) {
-		if (!ficha) return null;
-		return (await this.uno<{ cuenta: string }>('SELECT cuenta FROM sesiones WHERE huella = ? AND vence > ?', await huella(ficha), this.ahora()))?.cuenta ?? null;
+		return (ficha && (await this.sesion(ficha))?.cuenta) || null;
 	}
 	async cerrar(ficha: string | undefined) {
 		if (ficha) await this.correr('DELETE FROM sesiones WHERE huella = ?', await huella(ficha));
