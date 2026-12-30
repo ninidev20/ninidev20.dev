@@ -23,9 +23,9 @@ describe('volver al juego después de entrar', () => {
 
 describe('lo que se vende', () => {
 	const con = catalogo.filter((j) => j.venta);
-	it('los cuatro juegos completos cuestan lo mismo y ninguno se cobra todavía', () => {
+	it('los cuatro juegos completos cuestan lo mismo y se venden con Tebex', () => {
 		expect(con.map((j) => j.id)).toEqual(['noctara', 'heliara', 'zadkira', 'villamona']);
-		for (const j of con) expect([j.venta!.precio, j.venta!.pronto], j.id).toEqual(['4.99 USD', true]);
+		for (const j of con) expect([j.venta!.precio, !!j.venta!.pronto, j.venta!.cobra], j.id).toEqual(['4.99 USD', false, 'tebex']);
 	});
 	it('un juego sin número de paquete no se ofrece, y con él sí', () => {
 		for (const j of con) {
