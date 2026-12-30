@@ -73,7 +73,7 @@ export class Ventas {
 		// es quien manda avisos firmados: así se ensaya un juego antes de venderlo. Con Polar no hay ensayo.
 		const ensaya = !!con && !!cobra && Object.hasOwn(this.cobros, cobra) && !!this.cobros[cobra].secreto;
 		const cerrada = !v?.abierta || v.pronto || cobra !== v.cobra;
-		if (!j || !v || !cobra || (v.pronto && !ensaya) || (cerrada && !(await this.prueba(cuenta)))) throw new Malo(404, 'Ese juego no está a la venta.');
+		if (!j || !v || !cobra || (cerrada && !ensaya) || (cerrada && !(await this.prueba(cuenta)))) throw new Malo(404, 'Ese juego no está a la venta.');
 		if (await this.hay(`SELECT 1 WHERE ?1 = ?1 AND ${TIENE}`, 0, j.id, cuenta)) throw new Malo(409, 'Ese juego ya es tuyo.');
 		const l = listo(this.cobros, cobra, llaves), c = Object.hasOwn(v.cobro, cobra) ? v.cobro[cobra] : undefined;
 		if (!l || !c?.pago || !c.producto) throw new Malo(503, 'Ahora mismo no se puede pagar. Prueba en un momento.');

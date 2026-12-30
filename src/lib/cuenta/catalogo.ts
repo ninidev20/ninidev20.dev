@@ -33,10 +33,10 @@ export interface Venta {
 	pronto?: boolean;
 }
 /**
- * La venta de un juego que solo se cobra con Tebex, en pausa. El número del paquete no es secreto y sale en el panel
+ * La venta de un juego que solo se cobra con Tebex. El número del paquete no es secreto y sale en el panel
  * de Tebex. Vacío, el juego sigue igual que antes: ni se ofrece ni dice «muy pronto».
  */
-const conTebex = (paquete: string): Venta => ({ precio: '4.99 USD', cobra: 'tebex', cobro: { tebex: { pago: paquete, producto: paquete } }, abierta: true, pronto: true });
+const conTebex = (paquete: string): Venta => ({ precio: '4.99 USD', cobra: 'tebex', cobro: { tebex: { pago: paquete, producto: paquete } }, abierta: true });
 export interface JuegoDeCuenta {
 	id: string;
 	nombre: string;
@@ -59,14 +59,12 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 		nota: 'ARPG de hordas sin fin en el mundo de Aevora. Arma tus propios hechizos y vuélvete lo que practicas.',
 		venta: {
 			precio: '4.99 USD',
-			cobra: 'polar',
+			cobra: 'tebex',
 			cobro: {
 				polar: { pago: 'https://buy.polar.sh/polar_cl_S6pCpuPnf1gGDDlgAUHXdesqh6dxHLlaHNHg74XozBt', producto: '9304ffc0-6214-457b-8fc1-2ac38a8763ff' },
 				tebex: { pago: '7916805', producto: '7916805' }
 			},
-			abierta: true,
-			// Ricardo, 27 dic 2026: no vender más con Polar mientras Tebex verifica la cuenta. Para volver a vender, se quita.
-			pronto: true
+			abierta: true
 		},
 		logros: [
 			{ id: 'regalada', nombre: 'A caballo regalado', nota: 'Llegar a la ola 10 con el arma del principio.' },

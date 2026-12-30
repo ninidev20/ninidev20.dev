@@ -174,8 +174,16 @@ describe('comprar un juego con Tebex', () => {
 });
 
 describe('quién cobra', () => {
-	it('con la venta en pausa nadie le paga a Polar, ni pidiéndolo por su nombre', async () => {
+	it('las compras públicas abren Tebex y ni los probadores pueden forzar Polar', async () => {
 		const hoy = new Ventas(db, () => t);
+		await probador(ana);
+		for (const id of ['noctara', 'heliara', 'zadkira', 'villamona']) {
+			expect(await hoy.pagar(beto, id, llaves)).toContain('/cuenta/pagar#');
+			await expect(hoy.pagar(ana, id, llaves, 'polar')).rejects.toThrow('no está a la venta');
+		}
+	});
+	it('con la venta en pausa nadie le paga a Polar, ni pidiéndolo por su nombre', async () => {
+		const hoy = new Ventas(db, () => t, catalogo.map((j) => j.venta ? { ...j, venta: { ...j.venta, pronto: true } } : j));
 		await expect(hoy.pagar(ana, 'noctara', {})).rejects.toThrow('no está a la venta');
 		await probador(ana);
 		await expect(hoy.pagar(ana, 'noctara', {})).rejects.toThrow('no está a la venta');
@@ -183,8 +191,8 @@ describe('quién cobra', () => {
 		// La compra de prueba con Tebex sigue.
 		expect(await hoy.pagar(ana, 'noctara', llaves, 'tebex')).toContain('/cuenta/pagar#');
 	});
-	it('sin la pausa vuelve a cobrar Polar, con su mismo enlace de siempre', async () => {
-		const hoy = new Ventas(db, () => t, catalogo.map((j) => (j.venta ? { ...j, venta: { ...j.venta, pronto: false } } : j)));
+	it('si se configura Polar se cobra por ahí, con su mismo enlace de siempre', async () => {
+		const hoy = new Ventas(db, () => t, catalogo.map((j) => (j.venta ? { ...j, venta: { ...j.venta, cobra: 'polar', pronto: false } } : j)));
 		expect(await hoy.pagar(ana, 'noctara', {})).toBe(catalogo[0].venta!.cobro.polar.pago);
 		await expect(hoy.pagar(ana, 'myria', {})).rejects.toThrow('no está a la venta');
 		await expect(hoy.pagar(ana, 'noctara', llaves, 'tebex')).rejects.toThrow('no está a la venta');
@@ -208,7 +216,7 @@ describe('quién cobra', () => {
 	});
 	it('un juego que solo cobra Tebex se ensaya en pausa, y solo lo hace un probador', async () => {
 		const tres = ['heliara', 'zadkira', 'villamona'];
-		const listos = catalogo.map((j) => { const i = tres.indexOf(j.id); return i < 0 ? j : { ...j, venta: { ...j.venta!, cobro: { tebex: { pago: `${90 + i}`, producto: `${90 + i}` } } } }; });
+		const listos = catalogo.map((j) => { const i = tres.indexOf(j.id); return i < 0 ? j : { ...j, venta: { ...j.venta!, pronto: true, cobro: { tebex: { pago: `${90 + i}`, producto: `${90 + i}` } } } }; });
 		v = new Ventas(db, () => t, listos);
 		await probador(ana);
 		for (const [i, id] of tres.entries()) {
