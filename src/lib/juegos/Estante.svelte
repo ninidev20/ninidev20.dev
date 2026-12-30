@@ -26,7 +26,7 @@
 					<h3>{j.nombre}</h3>
 					<p>{j.resumen}</p>
 					<div class="pie">
-						<a href={accion.href} rel={accion.externo ? 'external noopener' : undefined}
+						<a class:jugable={seJuega(j)} href={accion.href} rel={accion.externo ? 'external noopener' : undefined}
 							>{accion.texto}<span class="solo-lectores"> de {j.nombre}</span> <span aria-hidden="true">→</span></a
 						>
 						<Gustos id={j.id} nombre={j.nombre} />
@@ -48,6 +48,8 @@
 	}
 
 	.juego {
+		position: relative;
+		isolation: isolate;
 		height: 100%;
 		display: flex;
 		flex-direction: column;
@@ -114,6 +116,18 @@
 		color: var(--acento);
 		font-weight: 700;
 		text-decoration: none;
+	}
+
+	/* Un solo enlace por juego, con los controles de la tarjeta por encima. */
+	a.jugable::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+	}
+
+	.juego :global(button) {
+		z-index: 2;
 	}
 
 	a:hover {
