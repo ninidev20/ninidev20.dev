@@ -2,6 +2,7 @@
 	import '@fontsource/space-grotesk/700.css';
 	import '@fontsource/jetbrains-mono/500.css';
 	import '../app.css';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
 	import { correo, redes, repo } from '#lib/sitio.ts';
@@ -10,6 +11,21 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	/** Encima de un juego no van ni la cabecera ni el pie. */
+	const suelta = $derived(page.route.id === '/amigos/panel');
+
+	// Los avisos de los amigos, en cualquier página. Solo para quien tiene lista, y cuando ya cargó todo.
+	onMount(() => {
+		try {
+			if (localStorage.getItem('nini.amigos') !== '1') return;
+		} catch {
+			return;
+		}
+		const traer = () => void import(/* @vite-ignore */ `${location.origin}/amigos.js`).catch(() => {});
+		if (document.readyState === 'complete') setTimeout(traer, 500);
+		else addEventListener('load', () => setTimeout(traer, 500), { once: true });
+	});
 
 	let menuAbierto = $state(false);
 	let resumenMenu: HTMLElement | undefined = $state();
@@ -36,6 +52,7 @@
 
 <svelte:window onkeydown={cerrarConEscape} />
 
+{#if !suelta}
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 
 <header class="cabecera">
@@ -88,11 +105,13 @@
 		</details>
 	</div>
 </header>
+{/if}
 
 <div id="contenido">
 	{@render children()}
 </div>
 
+{#if !suelta}
 <footer class="pie">
 	<div class="pie-dentro">
 		<a class="marca" href="/"><span>NiniDev<span class="veinte">20</span></span></a>
@@ -118,6 +137,7 @@
 	</ul>
 	<p>Hecho en abierto. <a href={repo} rel="noopener">El código está en GitHub</a>. Escríbenos a <a href="mailto:{correo}">{correo}</a>.</p>
 </footer>
+{/if}
 
 <style>
 	/* La aclaración sale solo donde cabe: en el menú del teléfono y en pantallas anchas. */
@@ -201,6 +221,13 @@
 		gap: 2.25rem;
 	}
 
+	/* En tabletas los enlaces se juntan un poco, para que quepan todos. */
+	@media (max-width: 66rem) {
+		.escritorio ul {
+			gap: clamp(0.75rem, 1.9vw, 1.5rem);
+		}
+	}
+
 	.escritorio a {
 		display: inline-flex;
 		align-items: center;
@@ -208,6 +235,7 @@
 		color: var(--texto-suave);
 		text-decoration: none;
 		font-weight: 500;
+		white-space: nowrap;
 	}
 
 	.escritorio a:hover,

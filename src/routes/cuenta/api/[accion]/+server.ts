@@ -4,6 +4,8 @@ import { Cuentas, Malo, PESO_PARTIDA, SESION } from '#lib/cuenta/cuentas.ts';
 import { catalogo, seVende } from '#lib/cuenta/catalogo.ts';
 import { COBROS, listo, type Cobrador } from '#lib/cuenta/cobros.ts';
 import { repartir, Ventas } from '#lib/cuenta/ventas.ts';
+import { amigos } from '#lib/amigos/amigos.ts';
+import { timbre } from '#lib/amigos/llamar.ts';
 import { likes } from '#lib/gustos/gustos.ts';
 import { esDueno, Numeros } from '#lib/numeros/numeros.ts';
 import { abiertas, mandarPin, porGitHub, porGoogle, type Llaves } from '#lib/cuenta/puertas.ts';
@@ -133,9 +135,13 @@ export const POST: RequestHandler = async ({ params, url, cookies, request }) =>
 				if (params.accion === 'borrar') {
 					await compras().borrar(yo);
 					await likes(env.CUENTAS).borrar(yo);
+					await amigos(env.CUENTAS).borrar(yo);
 					await c.borrar(yo);
 				}
-				else await c.cerrar(galleta);
+				// Sus juegos abiertos dejan de recibir avisos de sus amigos.
+				const s = params.accion === 'salir' && (await c.sesion(galleta!));
+				waitUntil(timbre(env, yo).colgar(s ? s.huella : undefined).catch((e: unknown) => console.error('timbre', e)));
+				if (params.accion === 'salir') await c.cerrar(galleta);
 				cookies.delete(GALLETA, { path: '/' });
 				return bien({ cuenta: null });
 			}

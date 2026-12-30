@@ -23,11 +23,12 @@ const todos = [
 ];
 
 describe('barra global', () => {
-	it('separa intenciones: Recreo · ESSIA · Comunidad', () => {
+	it('separa intenciones: Recreo · ESSIA · Comunidad · Amigos', () => {
 		expect(barra.map((b) => [b.texto, b.href])).toEqual([
 			['Recreo', '/recreo/'],
 			['ESSIA', '/essia/'],
 			['Comunidad', '/#comunidad'],
+			['Amigos', '/amigos'],
 			['Tu cuenta', '/cuenta']
 		]);
 	});
