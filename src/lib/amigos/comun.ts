@@ -25,6 +25,7 @@ export interface Yo {
 	partida: Partida | null;
 }
 export interface Todo {
+	apodos?: string[];
 	/** `null`: tiene cuenta y todavía no escoge su usuario. */
 	yo: Yo | null;
 	amigos: Amigo[];
