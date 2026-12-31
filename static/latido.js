@@ -51,6 +51,7 @@ export function fuera() {
 
 let juego = '';
 let partidas = 0;
+let youtube = typeof location !== 'undefined' && new URLSearchParams(location.search).get('desde') === 'youtube';
 let actividad = 0;
 let turno = 0;
 
@@ -59,7 +60,9 @@ function enviar() {
 	if (fuera() || m.lleno === dia(t)) return void (partidas = 0);
 	if (!falta && !partidas) return;
 	const nueva = falta && dia(m[juego] ?? 0) !== dia(t);
-	const cuerpo = `${juego} ${+falta} ${+nueva} ${Math.min(partidas, 20)}`;
+	const origen = youtube && juego === 'pumzaka' && partidas > 0;
+	if (origen) youtube = false;
+	const cuerpo = `${juego} ${+falta} ${+nueva} ${Math.min(partidas, 20)}${origen ? " yt" : ""}`;
 	partidas = 0;
 	if (falta) guardar({ ...m, [juego]: t });
 	// `keepalive` llega aunque la página se esté cerrando; sin credenciales, ni la galleta de la cuenta viaja.

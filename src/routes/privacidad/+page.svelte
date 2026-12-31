@@ -55,7 +55,7 @@
 	</section>
 
 	<h2>Qué contamos</h2>
-	<p>Mientras juegas, el juego manda un aviso cada cinco minutos. Dice tres cosas: qué juego es, si es tu primera vez del día en ese juego y cuántas partidas empezaste.</p>
+	<p>Mientras juegas, el juego manda un aviso cada cinco minutos. Indica qué juego es, si es tu primera vez del día en ese juego y cuántas partidas empezaste. Si llegas por el enlace de YouTube de Pumzaka, el primer aviso con partida lo indica para contar esos inicios por día. No guardamos la URL ni identificamos tu canal.</p>
 	<p>Con eso sumamos totales por día: personas y partidas de cada juego. Quién juega ahora sale de contar los avisos de los últimos cinco minutos, que se borran solos al reusar su lugar.</p>
 	<p>En la página de cada juego se ve el total de partidas o, desde {MINIMO} personas a la vez, cuántas están jugando.</p>
 
