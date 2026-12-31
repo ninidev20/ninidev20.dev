@@ -247,6 +247,7 @@ describe('el pase de batalla', () => {
 	});
 	it('comprarlo tarde da también lo de los días que ya pasaron', async () => {
 		dia(30);
+		expect((await ver()).listos).toContain('l30');
 		await compra();
 		expect((await ver()).listos).toHaveLength(40);
 		await Promise.allSettled([c.recoger('ana', 'pumzaka'), c.recoger('ana', 'pumzaka')]);
