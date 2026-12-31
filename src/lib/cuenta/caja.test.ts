@@ -35,8 +35,8 @@ beforeEach(() => {
 });
 
 describe('la tienda de monedas', () => {
-	it('sale apagada, con los precios confirmados y sin picos', () => {
-		expect(daMonedas(NINARIOS)).toBe(false);
+	it('sale abierta, con los precios confirmados y sin picos', () => {
+		expect(daMonedas(NINARIOS)).toBe(true);
 		expect(NINARIOS.paquetes.map((p) => [p.monedas, p.centavos])).toEqual([[250, 299], [500, 499], [1000, 899], [2500, 1999], [5500, 3999]]);
 		for (const p of [...m.cosas.map((x) => x.precio), ...m.pases!.map((x) => x.precio), ...NINARIOS.paquetes.map((x) => x.monedas)]) expect(p % 250).toBe(0);
 		expect(new Set(m.cosas.map((x) => x.id)).size).toBe(m.cosas.length);
@@ -195,10 +195,11 @@ describe('el pase de batalla', () => {
 	const compra = async () => { await paga('1'); await c.canjear('ana', 'pumzaka', 'pase-1', 500); };
 	beforeEach(() => { c = new Caja(db, () => t, [conPase], cobros, moneda); dia(1); });
 
-	it('sale apagado: treinta días, un premio fijo cada uno y ninguno repetido', async () => {
-		expect(m.pases!.filter((p) => p.desde)).toEqual([]);
-		expect((await new Caja(db, () => t).vista('ana', 'pumzaka', llaves)).pase).toBeNull();
-		await expect(new Caja(db, () => t).canjear('ana', 'pumzaka', 'pase-1', 500)).rejects.toThrow('no está abierto');
+	it('treinta días, un premio fijo cada uno y ninguno repetido', async () => {
+		const lanzamiento = new Caja(db, () => Date.parse('2026-12-31T05:00:00Z'));
+		const vista = await lanzamiento.vista('ana', 'pumzaka', { TEBEX_AVISOS: 'si' });
+		expect(vista.pase).toMatchObject({ hoy: 1, precio: 500, directo: true });
+		expect(vista.abierta).toBe(true);
 		const todos = pase.dias.flat();
 		expect([pase.dias.length, pase.dias.filter((d) => d[1]).length]).toEqual([30, 10]);
 		const cosas = todos.filter((x) => typeof x === 'string');
