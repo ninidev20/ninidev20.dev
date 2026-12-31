@@ -10,7 +10,10 @@
 		catalogo.map((j) => {
 			const tengo = cuenta.logros[j.id] ?? [];
 			const suyo = cuenta.juegos.includes(j.id);
-			return { ...j, tengo, suyo, platino: !!j.logros && tengo.length === j.logros.length, falta: !suyo && !!ventas[j.id] };
+			const mias = cuenta.bolsa?.cosas[j.id] ?? [];
+			const cosas = mias.flatMap((id) => j.tienda?.cosas.find((c) => c.id === id)?.nombre ?? []);
+			const pases = (j.tienda?.pases ?? []).filter((p) => mias.includes(p.id)).map((p) => p.nombre);
+			return { ...j, cosas, pases, tengo, suyo, platino: !!j.logros && tengo.length === j.logros.length, falta: !suyo && !!ventas[j.id] };
 		})
 	);
 </script>
@@ -22,6 +25,9 @@
 			<div class="datos">
 				<h3>{j.nombre}{#if j.suyo || j.falta}<span class={{ suyo: j.suyo }}>{j.suyo ? 'Juego completo' : 'Demo gratis'}</span>{/if}</h3>
 				<p>{j.nota}</p>
+				{#if j.tienda && (j.cosas.length || j.pases.length)}
+					<p class="mias">{#if j.cosas.length}Tus {j.tienda.que}: {j.cosas.join(', ')}.{/if}{#if j.pases.length} Tus pases: {j.pases.join(', ')}.{/if}</p>
+				{/if}
 				<div class="fila">
 					{#if vienePronto(j.id)}<span class="pronto">Próximamente</span>
 					{:else}<a class="boton principal" href={j.jugar} rel="external">Jugar<span class="solo-lectores"> {j.nombre}</span></a>{/if}
@@ -111,6 +117,9 @@
 	.datos p {
 		margin: 0.3rem 0 0.9rem;
 		color: var(--texto-suave);
+	}
+	.datos .mias {
+		color: var(--texto);
 	}
 	.pronto {
 		align-self: center;

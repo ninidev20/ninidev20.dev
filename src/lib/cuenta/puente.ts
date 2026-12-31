@@ -1,10 +1,12 @@
 // Lo que la página de la cuenta le pide al servidor, y la ida y vuelta a Google y GitHub.
+import type { VistaMoneda } from './caja.ts';
 import type { Ficha } from './cuentas.ts';
 import type { Resumen } from '#lib/numeros/comun.ts';
 
 export interface Estado {
 	cuenta: Ficha | null;
 	ventas: Record<string, { precio: string; /** Quién cobra. */ cobra: string; /** Todavía no se puede comprar. */ pronto: boolean }>;
+	moneda: VistaMoneda;
 	/** Es la cuenta de quien lleva NiniDev20: puede ver /numeros. */
 	dueno?: boolean;
 	puertas: { google: string | null; github: string | null; correo: boolean };
@@ -60,3 +62,5 @@ export const reclamar = async (juego: string, con: { clave: string } | { ficha: 
 export const pagar = async (juego: string, con?: string) => (await pedir<{ url: string }>('pagar', { juego, con })).url;
 export const salir = () => pedir('salir', {});
 export const borrar = () => pedir('borrar', {});
+/** La página donde se paga un paquete de ninarios. */
+export const pagarNinarios = async (paquete: string, con?: string) => (await pedir<{ url: string }>('pagar', { paquete, con })).url;
