@@ -77,7 +77,7 @@ export interface Cosa {
 }
 /** Un premio fijo: el id de una cosa o una cantidad de ninarios. */
 export type Premio = string | number;
-/** Un pase de temporada: un premio por día, todos a la vista antes de pagar. Nada se sortea. */
+/** Un pase de batalla: un premio por día, todos a la vista antes de pagar. Nada se sortea. */
 export interface Pase {
 	/** No se cambia nunca: con él se guarda la compra. Empieza por `pase-`. */
 	id: string;
@@ -85,6 +85,7 @@ export interface Pase {
 	precio: number;
 	/** Primer día, `2027-02-05`, a medianoche de Panamá. Vacío: apagado. */
 	desde: string;
+	permanente?: boolean;
 	/** Lo de cada día: primero el premio de quien tiene el pase y después, si hay, el de todo el mundo. */
 	dias: readonly (readonly [Premio, Premio?])[];
 }
@@ -181,7 +182,8 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 			pases: [
 				{
 					id: 'pase-1',
-					nombre: 'Carnaval',
+					nombre: 'Pumzaka',
+					permanente: true,
 					precio: 500,
 					desde: '',
 					dias: [

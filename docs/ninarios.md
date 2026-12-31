@@ -36,14 +36,14 @@ Los ninarios no se sacan, no se regalan y no pasan de una cuenta a otra. Siempre
 
 **Sumar la tienda de otro juego:** `tienda` en su ficha. El juego lee `GET /cuenta/api/monedero?juego=<id>` y usa `canjear`, `devolver` y `recoger`. Para entrar y volver a su tienda, `/cuenta?volver=<id>&tienda`. El `id` de un pase no se repite nunca, ni en otro juego.
 
-## El pase de temporada
+## Pase permanente de Pumzaka
 
 Treinta días con un premio fijo cada uno, más diez libres para todo el mundo. Vive en `pases`, dentro de la `tienda` del juego, y está **apagado**: `desde` va vacío.
 
 - **El calendario entero se ve antes de pagar.** Nada se sortea y ningún premio cambia la pelea.
 - **Los días los cuenta el servidor**, desde la medianoche de Panamá. Cambiar la hora del aparato no adelanta nada.
 - **No entrar un día no hace perder nada.** Los premios se acumulan, y quien compra el pase tarde recibe también los de los días que ya pasaron.
-- **Al terminar** ya no se vende ni se recoge lo libre, pero quien lo compró recoge todo lo suyo cuando quiera. Por eso una temporada vieja no se borra del catálogo.
+- **Sin caducidad.** Con `permanente` activo la cuenta devuelve `hasta = 0`. El calendario se detiene en el último día. Tanto la compra como los premios libres siguen disponibles.
 - **Se devuelve** en 7 días, mientras no se haya recogido un premio pagado. Si se reembolsa el dinero, se van el pase, sus premios y sus ninarios; lo libre se queda.
 
 | En el catálogo | Qué es |
@@ -52,7 +52,7 @@ Treinta días con un premio fijo cada uno, más diez libres para todo el mundo. 
 | `50` | Ninarios. No cuentan como pago y no dan para el siguiente pase |
 | `pinta-21` | La clase de cosa y su número dentro del juego. No se cambia nunca |
 
-Para encenderlo: `desde: '2027-02-05'` (el primer día) y su arte en la base. Hace falta que los ninarios ya se vendan. El primer día de Carnaval no está decidido. Otra temporada es otra entrada al final de `pases`, con otro `id` que empiece por `pase-`.
+Mantener vacío `desde` hasta verificar la integración de pagos. El identificador del pase se conserva al añadir premios.
 
 ## Lo que falta para vender
 

@@ -143,8 +143,9 @@ export class Caja {
 	/** Los días los cuenta este reloj, no el del navegador. Lo que no se recogió un día sigue ahí al siguiente. */
 	private mirarPase(p: Pase, cuenta: string, cosas: readonly Mia[], refs: readonly string[]): VistaPase | null {
 		if (!p.desde) return null;
-		const desde = Date.parse(`${p.desde}T05:00:00Z`), hasta = desde + p.dias.length * DIA;
-		const hoy = Math.max(0, Math.floor((this.ahora() - desde) / DIA) + 1);
+		const desde = Date.parse(`${p.desde}T05:00:00Z`), hasta = p.permanente ? 0 : desde + p.dias.length * DIA;
+		const dia = Math.max(0, Math.floor((this.ahora() - desde) / DIA) + 1);
+		const hoy = p.permanente ? Math.min(dia, p.dias.length) : dia;
 		const mias = new Set(cosas.map((c) => c.cosa)), dadas = new Set(refs), tiene = mias.has(p.id);
 		const recogidos: string[] = [], listos: string[] = [];
 		p.dias.forEach((d, i) =>

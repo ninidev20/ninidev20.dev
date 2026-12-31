@@ -185,7 +185,7 @@ describe('la tienda de monedas', () => {
 	});
 });
 
-describe('el pase de temporada', () => {
+describe('el pase de batalla', () => {
 	const pase = m.pases![0], INICIO = Date.parse('2027-02-05T05:00:00Z');
 	const conPase: JuegoDeCuenta = { ...pumzaka, tienda: { ...m, pases: [{ ...pase, desde: '2027-02-05' }] } };
 	const dia = (n: number, horas = 12) => (t = INICIO + (n - 1) * DIA + horas * 3_600_000);
@@ -253,7 +253,20 @@ describe('el pase de temporada', () => {
 		expect([v.listos, v.recogidos.length]).toEqual([[], 40]);
 		expect(await saldo()).toBe(250);
 	});
+	it('un año después aún se compra y se recogen los premios una sola vez', async () => {
+		dia(365);
+		const v = await ver();
+		expect([v.hasta, v.hoy, v.listos.length]).toEqual([0, 30, 10]);
+		await compra();
+		expect((await ver()).listos).toHaveLength(40);
+		await c.recoger('ana', 'pumzaka');
+		dia(730);
+		const final = await ver();
+		expect([final.tiene, final.recogidos.length, final.listos]).toEqual([true, 40, []]);
+		await expect(c.recoger('ana', 'pumzaka')).rejects.toThrow('Ya recogiste');
+	});
 	it('al terminar ya no se vende, pero su dueño recoge todo lo suyo', async () => {
+		c = new Caja(db, () => t, [{ ...conPase, tienda: { ...m, pases: [{ ...pase, permanente: false, desde: '2027-02-05' }] } }], cobros, moneda);
 		dia(20);
 		await compra();
 		dia(31);
@@ -266,7 +279,7 @@ describe('el pase de temporada', () => {
 	});
 	it('una temporada nueva no esconde lo que quedó por recoger de la vieja', async () => {
 		await compra();
-		const otra = { ...conPase, tienda: { ...conPase.tienda!, pases: [...conPase.tienda!.pases!, { ...pase, id: 'pase-2', nombre: 'Otra', desde: '2027-04-01', dias: [['pinta-90']] as const }] } };
+		const otra = { ...conPase, tienda: { ...conPase.tienda!, pases: [{ ...pase, permanente: false, desde: '2027-02-05' }, { ...pase, id: 'pase-2', nombre: 'Otra', desde: '2027-04-01', dias: [['pinta-90']] as const }] } };
 		c = new Caja(db, () => t, [otra], cobros, moneda);
 		dia(56);
 		expect([(await ver()).id, (await ver('beto')).id]).toEqual(['pase-1', 'pase-2']);
