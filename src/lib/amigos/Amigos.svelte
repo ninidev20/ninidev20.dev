@@ -36,7 +36,6 @@
 	const donde = (a: Amigo) => (!a.conectado ? 'Desconectado' : a.juego ? `Jugando ${nombreJuego(a.juego)}` : 'En línea');
 
 	onMount(() => {
-		usuario = inventar();
 		const de = location.hash.match(/^#de-([\w-]{16})$/)?.[1] ?? recordado();
 		if (location.hash) history.replaceState(history.state, '', location.pathname);
 		void leer().then(async () => {
@@ -131,18 +130,28 @@
 		</section>
 	{:else if !yo}
 		<section class="hueco">
-			<h1>Escoge tu usuario</h1>
-			<p>Con él te encuentran tus amigos. Es lo único que ven de ti: ni tu correo ni tu nombre. Mejor uno inventado que tu nombre de verdad.</p>
-			<form onsubmit={(e) => mandar(e, () => hacer('usuario', { usuario }))}>
-				<label for="usuario">Tu usuario</label>
-				<div class="campo">
-					<input id="usuario" bind:value={usuario} maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="forma" required />
-					<button class="boton" type="button" onclick={() => (usuario = inventar())}>Otro</button>
-				</div>
-				<p class="nota" id="forma">De 3 a 16 letras sin tilde, números o guion bajo.</p>
-				<p class="falla" role="alert">{casa.falla}</p>
-				<button class="boton principal" disabled={casa.ocupado || !FORMA.test(limpio(usuario))}>Usar este</button>
-			</form>
+			<h1>Tus amigos</h1>
+			{#if todo.apodos?.length}
+				<p>Usa tu apodo para que tus amigos te encuentren. Será público en todos los juegos.</p>
+				{#each todo.apodos as apodo}
+					<button class="boton principal" disabled={casa.ocupado} onclick={() => hacer('usuario', { usuario: apodo })}>Usar @{apodo}</button>
+				{/each}
+			{:else}
+				<p>Tu apodo no está disponible como usuario público. Elige uno para todos los juegos.</p>
+			{/if}
+			<details open={!todo.apodos?.length}>
+				<summary>Elegir otro usuario</summary>
+				<form onsubmit={(e) => mandar(e, () => hacer('usuario', { usuario }))}>
+					<label for="usuario">Tu usuario</label>
+					<div class="campo">
+						<input id="usuario" bind:value={usuario} maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="forma" required />
+						<button class="boton" type="button" onclick={() => (usuario = inventar())}>Otro</button>
+					</div>
+					<p class="nota" id="forma">De 3 a 16 letras sin tilde, números o guion bajo.</p>
+					<button class="boton principal" disabled={casa.ocupado || !FORMA.test(limpio(usuario))}>Usar este</button>
+				</form>
+			</details>
+			<p class="falla" role="alert">{casa.falla}</p>
 		</section>
 	{:else}
 		<section class="lado" aria-label="Tu lista">
