@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import Seo from '#lib/Seo.svelte';
 	import Biblioteca from '#lib/cuenta/Biblioteca.svelte';
+	import Ninarios from '#lib/cuenta/Ninarios.svelte';
 	import { beneficioDe, juegoDe, volverA, type JuegoDeCuenta } from '#lib/cuenta/catalogo.ts';
 	import * as puente from '#lib/cuenta/puente.ts';
 	import { leer as leerAmigos, olvidar as olvidarAmigos } from '#lib/amigos/casa.svelte.ts';
@@ -24,9 +25,14 @@
 	let por = $state('');
 	/** El juego que lo mandó a entrar: al terminar, se vuelve ahí. */
 	let vuelve = $state<JuegoDeCuenta | undefined>();
+	/** Vino de la tienda de ese juego: se vuelve a la tienda y no al principio. */
+	let aTienda = false;
 	let yendo = $state(false);
 	/** Vino de otra página nuestra a entrar, y vuelve allá. */
 	let volver = false;
+	/** Vuelve de pagar ninarios: cuántos tenía antes. Con -1 no viene de eso. */
+	let tenia = $state(-1);
+	let llegaron = $state<'' | 'buscando' | 'lista' | 'falta'>('');
 	let correo = $state('');
 	/** A dónde se mandó el PIN; vacío, todavía no se pide. */
 	let enviado = $state('');
@@ -52,6 +58,8 @@
 		por = q.get('por') ?? '';
 		vuelve = volverA(q);
 		volver = q.get('volver') === 'amigos';
+		aTienda = q.has('tienda');
+		if (/^\d{1,9}$/.test(q.get('tenia') ?? '')) tenia = Number(q.get('tenia'));
 		// Ni la ficha del comprador ni la vuelta de Google se quedan a la vista o en el historial.
 		if (ficha || v) history.replaceState(history.state, '', `/cuenta?${pendiente()}`.replace(/\?$/, ''));
 		void hacer(async () => {
@@ -69,6 +77,8 @@
 		if (por) q.set('por', por);
 		if (vuelve) q.set('volver', vuelve.id);
 		if (volver) q.set('volver', 'amigos');
+		if (vuelve && aTienda) q.set('tienda', '');
+		if (tenia >= 0) q.set('tenia', String(tenia));
 		return q;
 	}
 	const ir = (puerta: 'google' | 'github', cliente: string) => {
@@ -106,7 +116,7 @@
 		if (vuelve && recien) {
 			yendo = true;
 			await Promise.race([gustos, new Promise((r) => setTimeout(r, 1500))]);
-			return location.replace(vuelve.jugar);
+			return location.replace(vuelve.jugar + (aTienda && vuelve.tienda ? '?tienda' : ''));
 		}
 		if (volver) return location.replace('/amigos');
 		// Si tiene lista de amigos, este navegador empieza a recibir sus avisos.
@@ -117,6 +127,7 @@
 			return;
 		}
 		comprar = undefined;
+		if (tenia >= 0) return esperarNinarios();
 		if (!gracias) return;
 		if (cuenta.juegos.includes(gracias.id)) return void (compra = 'lista');
 		compra = 'buscando';
@@ -141,6 +152,21 @@
 		}
 		compra = 'falta';
 	}
+	/** Los ninarios los abona el aviso firmado: aquí solo se espera a que suba el saldo. */
+	async function esperarNinarios() {
+		llegaron = 'buscando';
+		for (let i = 0; i < 12; i++) {
+			if (i) await new Promise((r) => setTimeout(r, 2500));
+			const n = i ? await puente.leer().catch(() => null) : estado;
+			if (n?.cuenta) estado = n;
+			if ((n?.cuenta?.bolsa?.saldo ?? 0) > tenia) return void (llegaron = 'lista');
+		}
+		llegaron = 'falta';
+	}
+	const pagarNinarios = (paquete: string) =>
+		hacer(async () => {
+			location.href = await puente.pagarNinarios(paquete, con || undefined);
+		});
 	const traer = (e: SubmitEvent, id: string) => {
 		e.preventDefault();
 		void hacer(async () => {
@@ -244,9 +270,27 @@
 				<a class="boton principal" href={espera.jugar} rel="external">Jugar la demo</a>
 			</section>
 		{/if}
+		{#if llegaron}
+			<section class="caja compra" aria-live="polite">
+				{#if llegaron === 'lista'}
+					<h1>Llegaron tus {estado.moneda.moneda[1]}</h1>
+					<p>Ya los puedes usar en cualquier juego con tienda.</p>
+				{:else if llegaron === 'buscando'}
+					<h1>Buscando tus {estado.moneda.moneda[1]}…</h1>
+					<p>Estamos confirmando tu compra. Toma unos segundos.</p>
+				{:else}
+					<h1>Tu compra todavía no aparece</h1>
+					<p>Si ya pagaste, no pagues otra vez: a veces la confirmación tarda unos minutos. Si en una hora no está, escríbenos a <a href="mailto:{contacto}">{contacto}</a> con el número de tu recibo, que empieza por «tbx-».</p>
+					<button class="boton principal" onclick={() => location.reload()}>Buscar otra vez</button>
+				{/if}
+			</section>
+		{/if}
 		{#if estado.dueno}<p><a href="/numeros">Cuánta gente juega cada juego</a> · <a href="/reportes">Reportes</a></p>{/if}
 		<h2 class="saludo">La biblioteca de {cuenta.nombre}</h2>
 		<Biblioteca {cuenta} ventas={estado.ventas} />
+		{#if estado.moneda.abierta || cuenta.bolsa?.saldo || con}
+			<Ninarios saldo={cuenta.bolsa?.saldo ?? 0} moneda={estado.moneda} ensaya={!!con} {ocupado} pagar={pagarNinarios} />
+		{/if}
 
 		{#if conClave && compra !== 'falta'}
 			<h2>¿Compraste {conClave.nombre} con otra cuenta?</h2>
@@ -272,7 +316,7 @@
 		</div>
 		{#if segura}
 			<div class="caja">
-				<p>Se borran tu correo, tu apodo, tus partidas guardadas, tus logros de la biblioteca, tus likes, tus favoritos y tu lista de amigos. No se puede deshacer. Si compraste un juego, guarda el recibo: con él lo recuperas.</p>
+				<p>Se borran tu correo, tu apodo, tus partidas guardadas, tus logros de la biblioteca, tus likes, tus favoritos, tu lista de amigos y lo que tengas de ninarios, pinturas y pases. No se puede deshacer. Si compraste un juego, guarda el recibo: con él lo recuperas.</p>
 				<div class="fila">
 					<button class="boton" disabled={ocupado} onclick={() => hacer(async () => { await puente.borrar(); mios.olvidar(); olvidarAmigos(); segura = false; poner(null); })}>Sí, borrarla</button>
 					<button class="boton principal" onclick={() => (segura = false)}>Mejor no</button>
@@ -285,7 +329,7 @@
 	</p>
 	<details class="privado">
 		<summary>Qué guardamos</summary>
-		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, tus partidas, los juegos a los que les diste like o agregaste a favoritos, y tu lista de amigos con tu usuario. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste. Aparte contamos cuánta gente juega, sin tu cuenta de por medio: está en <a href="/privacidad">privacidad</a>.</p>
+		<p>Tu correo, tu apodo, qué juegos compraste y con qué pago, los ninarios que pagaste y en qué los usaste, tus partidas, los juegos a los que les diste like o agregaste a favoritos, y tu lista de amigos con tu usuario. De Google o GitHub solo nos llegan tu correo, tu nombre y un número que te identifica allá: no podemos ver ni tocar nada más. No vemos tu tarjeta: la cobra {cobra}. Usamos una sola galleta, para recordar que entraste. Aparte contamos cuánta gente juega, sin tu cuenta de por medio: está en <a href="/privacidad">privacidad</a>.</p>
 	</details>
 </main>
 
