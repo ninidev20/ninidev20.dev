@@ -63,7 +63,7 @@ const ninarios = (monedas: number, centavos: number, paquete: string): Paquete =
 export const NINARIOS: Moneda = {
 	nombre: ['ninario', 'ninarios'],
 	cobra: 'tebex',
-	abierta: false,
+	abierta: true,
 	paquetes: [ninarios(250, 299, '7931086'), ninarios(500, 499, '7931088'), ninarios(1000, 899, '7931091'), ninarios(2500, 1999, '7931093'), ninarios(5500, 3999, '7931097')]
 };
 /** Se vende la moneda y todos los paquetes tienen con qué cobrarse. */
@@ -185,9 +185,9 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 					id: 'pase-1',
 					nombre: 'Pumzaka',
 					permanente: true,
-					directo: { paquete: '7931117', abierto: false },
+					directo: { paquete: '7931117', abierto: true },
 					precio: 500,
-					desde: '',
+					desde: '2026-12-31',
 					dias: [
 						['pinta-21', 'espray-8'], ['espray-10'], ['gente-18'], ['bocina-6', 'gente-16'], ['efecto-6'],
 						[50], ['pinta-22', 50], ['espray-11'], ['gente-19'], ['baile-6', 'bocina-5'],
