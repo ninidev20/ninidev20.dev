@@ -221,6 +221,19 @@ describe('el pase de temporada', () => {
 		dia(2, 0);
 		expect((await ver()).hoy).toBe(2);
 	});
+	it('Fundador solo se entrega al titular del primer pase y queda en su cuenta', async () => {
+		expect(pase.dias[0][0]).toBe('pinta-21');
+		expect(m.cosas.some((x) => x.id === 'pinta-21')).toBe(false);
+		await c.recoger('ana', 'pumzaka');
+		expect(await mias()).not.toContain('pinta-21');
+		await compra();
+		await c.recoger('ana', 'pumzaka');
+		expect((await mias()).filter((x) => x === 'pinta-21')).toHaveLength(1);
+		expect((await ver('beto')).tiene).toBe(false);
+		await devuelve('1');
+		expect(await mias()).not.toContain('pinta-21');
+	});
+
 	it('sin pagar se recoge lo libre, una sola vez y sin perder los días que no entraste', async () => {
 		dia(7);
 		expect((await ver()).listos).toEqual(['l1', 'l4', 'l7']);
