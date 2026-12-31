@@ -137,7 +137,21 @@ export class Amigos {
 	/** Todo lo de una persona. `hay` dice quién parece conectado: la cuenta, para preguntarle a su timbre. */
 	async todo(cuenta: string): Promise<{ todo: Todo; hay: Map<string, string> }> {
 		const p = await this.persona(cuenta);
-		if (!p) return { todo: { yo: null, amigos: [], llegan: [], mandadas: [], bloqueados: [] }, hay: new Map() };
+		if (!p) {
+			// Solo el dueño recibe las opciones. El nombre de cuenta puede venir de Google.
+			const perfil = await this.uno<{ nombre: string; correo: string; juego: unknown }>(
+				`SELECT c.nombre, c.correo, CASE WHEN json_valid(p.datos) THEN json_extract(p.datos, '$.puesto.nombre') END AS juego
+				 FROM cuentas c LEFT JOIN partidas p ON p.cuenta = c.id AND p.juego = 'pumzaka' WHERE c.id = ?`, cuenta);
+			const apodos: string[] = [];
+			if (perfil) {
+				const privado = perfil.correo.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 16);
+				for (const u of new Set([limpio(perfil.nombre), limpio(perfil.juego)])) {
+					if (!FORMA.test(u) || u === privado || u === 'invitado' || fea(u) || deLaCasa(u)) continue;
+					if (!await this.uno('SELECT 1 FROM usuarios WHERE usuario = ?', u)) apodos.push(u);
+				}
+			}
+			return { todo: { yo: null, apodos, amigos: [], llegan: [], mandadas: [], bloqueados: [] }, hay: new Map() };
+		}
 		const usuarios = (l: { usuario: string }[]) => l.map((x) => x.usuario);
 		const [amigos, llegan, mandadas, bloqueados] = await Promise.all([
 			this.lista<{ usuario: string; para: string; callado: number; juego: string | null; nuevos: number }>(
