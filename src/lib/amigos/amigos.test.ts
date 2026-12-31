@@ -35,6 +35,17 @@ beforeEach(async () => {
 });
 
 describe('el usuario', () => {
+	it('reutiliza los apodos disponibles sin publicar datos privados ni cambiar un usuario existente', async () => {
+		db.exec(`CREATE TABLE cuentas (id TEXT, nombre TEXT, correo TEXT);
+			CREATE TABLE partidas (cuenta TEXT, juego TEXT, datos TEXT);
+			INSERT INTO cuentas VALUES ('a','@Nube_7','privado@ejemplo.com'),('b','Privado','privado@otro.com');
+			INSERT INTO partidas VALUES ('a','pumzaka','{"puesto":{"nombre":"Gato_9"}}'),('b','pumzaka','{"puesto":{"nombre":"luna"}}');`);
+		expect((await lista('a')).apodos).toEqual(['nube_7','gato_9']);
+		expect((await lista('b')).apodos).toEqual([]);
+		await a.llamarse('a','Gato_9','privado@ejemplo.com');
+		expect((await lista('a')).yo?.usuario).toBe('gato_9');
+		expect((await lista('a')).apodos).toBeUndefined();
+	});
 	it('se limpia, no se repite y no puede ser el comienzo del correo', async () => {
 		await a.llamarse('beto', ' @Beto_9 ', 'x@correo.com');
 		expect((await lista('beto')).yo?.usuario).toBe('beto_9');
