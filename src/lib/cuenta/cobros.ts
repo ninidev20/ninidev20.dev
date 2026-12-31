@@ -6,6 +6,7 @@ import { tebex } from './tebex.ts';
 /** El nombre de quien cobra en `COBROS`. */
 export type Cobrador = string;
 interface Compra {
+	fechaAviso?: number;
 	orden: string;
 	producto: string;
 	/** Vacía si el aviso no dice de quién es. */

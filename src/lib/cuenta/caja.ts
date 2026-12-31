@@ -5,6 +5,8 @@ import { catalogo, daMonedas, NINARIOS, type JuegoDeCuenta, type Moneda, type Pa
 import { COBROS, listo, type Aviso, type Cobrador, type Cobros } from './cobros.ts';
 import { Malo, type Base } from './cuentas.ts';
 
+// Medianoche de Panamá. Quien compró antes puede recoger Fundador después.
+const FIN_FUNDADOR = Date.parse('2028-01-01T05:00:00Z');
 const DIA = 86_400_000;
 /** Días para devolver algo comprado con monedas, y cuántas veces seguidas: es para arrepentirse, no para alquilar. */
 export const DEVOLVER = { dias: 7, veces: 3, cada: 90 };
@@ -152,7 +154,10 @@ export class Caja {
 		const hoy = p.permanente ? Math.min(dia, p.dias.length) : dia;
 		const mias = new Set(cosas.map((c) => c.cosa)), dadas = new Set(refs), tiene = mias.has(p.id);
 		const recogidos: string[] = [], listos: string[] = [];
-		p.dias.forEach((d, i) =>
+		const compra = cosas.find(c => c.cosa === p.id);
+		const dias: Pase['dias'] = p.id === 'pase-1' && p.dias[0]?.[0] === 'pinta-21' && (compra?.creada ?? this.ahora()) >= FIN_FUNDADOR
+			? [[50, p.dias[0][1]], ...p.dias.slice(1)] : p.dias;
+		dias.forEach((d, i) =>
 			d.forEach((q, libre) => {
 				if (q === undefined) return;
 				const k = `${libre ? 'l' : 'p'}${i + 1}`;
@@ -161,7 +166,7 @@ export class Caja {
 				else if (cuenta && i < hoy && (tiene || (libre && hoy <= p.dias.length))) listos.push(k);
 			})
 		);
-		return { id: p.id, nombre: p.nombre, precio: p.precio, dias: p.dias, hoy, desde, hasta, tiene, recogidos, listos };
+		return { id: p.id, nombre: p.nombre, precio: p.precio, dias, hoy, desde, hasta, tiene, recogidos, listos };
 	}
 	/** Cuál se enseña: uno viejo con premios comprados sin recoger; si no, el último que empezó; si no, el que viene. */
 	private enTurno(l: readonly (VistaPase | null)[]) {
@@ -175,15 +180,17 @@ export class Caja {
 		const t = this.ahora();
 		// Lo del pase se entrega solo si todavía es suyo: lo mira la misma orden.
 		const si = `WHERE ?5 = 0 OR EXISTS (SELECT 1 FROM cosas WHERE cuenta = ?1 AND juego = ?2 AND cosa = ?6 AND devuelta IS NULL)`;
-		const da = (m.pases ?? []).flatMap((p) =>
-			(this.mirarPase(p, cuenta, cosas, refs)?.listos ?? []).map((k) => {
+		const da = (m.pases ?? []).flatMap((p) => {
+			const vista = this.mirarPase(p, cuenta, cosas, refs);
+			if (!vista) return [];
+			return vista.listos.map((k) => {
 				const dePago = k[0] === 'p' ? 1 : 0;
-				const premio = p.dias[+k.slice(1) - 1][dePago ? 0 : 1]!;
+				const premio = vista.dias[+k.slice(1) - 1][dePago ? 0 : 1]!;
 				return typeof premio === 'number'
 					? this.q(`INSERT INTO abonos (ref, cuenta, juego, monedas, centavos, creada) SELECT ?7, ?1, ?2, ?3, 0, ?4 ${si} ON CONFLICT (ref) DO UPDATE SET quitadas = 0`, cuenta, juego, premio, t, dePago, p.id, refDe(p, k, cuenta))
 					: this.q(`INSERT OR IGNORE INTO cosas (cuenta, juego, cosa, precio, creada, por) SELECT ?1, ?2, ?3, 0, ?4, CASE ?5 WHEN 1 THEN ?6 END ${si}`, cuenta, juego, premio, t, dePago, p.id);
-			})
-		);
+			});
+		});
 		if (!da.length) throw new Malo(409, 'Ya recogiste todo lo de hoy.');
 		await this.db.batch(await Promise.all(da));
 	}
@@ -242,7 +249,7 @@ export class Caja {
 			// El reembolso total prevalece aunque llegue antes que el pago. No se toca un canje con saldo.
 			await this.db.batch([
 				await this.q(`INSERT INTO pases_directos VALUES (?, ?, ?, ?, ?) ON CONFLICT(ref) DO UPDATE SET devuelto = MAX(devuelto, excluded.devuelto) WHERE cuenta = excluded.cuenta AND juego = excluded.juego AND pase = excluded.pase`, ref, ...datos, Number(baja)),
-				await this.q(`INSERT OR IGNORE INTO cosas (cuenta, juego, cosa, precio, creada, por) SELECT ?1, ?2, ?3, 0, ?4, 'directo' WHERE EXISTS (${activo})`, ...datos, this.ahora()),
+				await this.q(`INSERT OR IGNORE INTO cosas (cuenta, juego, cosa, precio, creada, por) SELECT ?1, ?2, ?3, 0, ?4, 'directo' WHERE EXISTS (${activo})`, ...datos, a.que === 'pagada' ? a.fechaAviso ?? this.ahora() : this.ahora()),
 				await this.q(`UPDATE cosas SET devuelta = ?4 WHERE cuenta = ?1 AND juego = ?2 AND cosa = ?3 AND por = 'directo' AND devuelta IS NULL AND NOT EXISTS (${activo})`, ...datos, this.ahora())
 			]);
 			if (baja && !(await this.tiene(...datos))) {

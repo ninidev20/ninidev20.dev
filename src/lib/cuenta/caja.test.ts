@@ -195,6 +195,23 @@ describe('el pase de batalla', () => {
 	const compra = async () => { await paga('1'); await c.canjear('ana', 'pumzaka', 'pase-1', 500); };
 	beforeEach(() => { c = new Caja(db, () => t, [conPase], cobros, moneda); dia(1); });
 
+	it('respeta la compra del último instante de 2027 aunque se recoja en 2028', async () => {
+		t = Date.parse('2028-01-01T04:59:59.999Z');
+		await compra();
+		t++;
+		expect((await ver()).dias[0][0]).toBe('pinta-21');
+		await c.recoger('ana', 'pumzaka');
+		expect(await mias()).toContain('pinta-21');
+		expect((await ver()).recogidos).toContain('p1');
+	});
+	it('a medianoche de Panamá sustituye Fundador por 50 sin quitar el premio gratis', async () => {
+		t = Date.parse('2028-01-01T05:00:00Z');
+		await compra();
+		expect((await ver()).dias[0]).toEqual([50, 'espray-8']);
+		await c.recoger('ana', 'pumzaka');
+		expect(await mias()).not.toContain('pinta-21');
+		expect((await ver()).recogidos).toContain('p1');
+	});
 	it('treinta días, un premio fijo cada uno y ninguno repetido', async () => {
 		const lanzamiento = new Caja(db, () => Date.parse('2026-12-31T05:00:00Z'));
 		const vista = await lanzamiento.vista('ana', 'pumzaka', { TEBEX_AVISOS: 'si' });
@@ -343,6 +360,12 @@ describe('productos de Tebex de Pumzaka', () => {
 	beforeEach(() => {
 		const pase = { ...m.pases![0], desde: '2000-01-01', directo: { ...m.pases![0].directo!, abierto: true } };
 		c = new Caja(db, () => t, [{ ...pumzaka, tienda: { ...m, pases: [pase] } }], { tebex: cobros.ensayo });
+	});
+	it('respeta la fecha del aviso de Tebex aunque llegue en enero', async () => {
+		t = Date.parse('2028-01-01T05:01:00Z');
+		await c.aviso('tebex', { que: 'pagada', cuenta: 'ana', producto: '7931117', orden: 'fin', centavos: 499, fechaAviso: t - 61000 });
+		await c.recoger('ana', 'pumzaka');
+		expect(await mias()).toContain('pinta-21');
 	});
 	it('cada paquete acredita una vez la cantidad correcta', async () => {
 		let suma = 0;

@@ -52,12 +52,14 @@ export const tebex: Cobro = {
 	},
 	async leer(cabezas, cuerpo, secreto) {
 		if (!(await firmado(cuerpo, cabezas.get('x-signature'), secreto))) return null;
-		const a = JSON.parse(cuerpo) as { type?: string; subject?: Pago };
+		const a = JSON.parse(cuerpo) as { type?: string; date?: string; subject?: Pago };
 		const p = a.subject, paso = que(a.type, p?.status?.id);
 		if (!paso || !p?.transaction_id) return [];
 		return (p.products ?? []).map((x): Aviso => {
 			const cuenta = p.custom?.cuenta ?? x.custom?.cuenta, producto = String(x.id ?? '');
+			const fecha = Date.parse(a.date ?? '');
 			const compra = {
+				...(Number.isFinite(fecha) ? { fechaAviso: fecha } : {}),
 				orden: `${p.transaction_id}:${producto}`,
 				producto,
 				cuenta: typeof cuenta === 'string' ? cuenta : '',
