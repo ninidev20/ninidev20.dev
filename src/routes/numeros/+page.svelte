@@ -75,6 +75,7 @@
 				<li>
 					<div class="cabeza">
 						<h2>{f.nombre}</h2>
+						{#if f.id === 'pumzaka'}<p>Hoy por el enlace de YouTube · {r.youtube ?? 0}{r.youtube === 1000 ? '+' : ''} visitas que empezaron a jugar</p>{/if}
 						<p class={{ vivo: f.ahora }}><b>{n(f.ahora)}</b> ahora</p>
 					</div>
 					{#if f.desde}

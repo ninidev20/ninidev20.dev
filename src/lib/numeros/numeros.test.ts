@@ -183,3 +183,13 @@ describe('static/latido.js, en el navegador', () => {
 		expect([decir({ ahora: 12, partidas: 900 }), decir({ partidas: 1 }), decir({ partidas: 340 }), decir(undefined), decir({ partidas: 340 }, 'en')]).toEqual(['12 jugando ahora', '1 partida jugada', '340 partidas jugadas', '', '340 matches played']);
 	});
 });
+
+it('cuenta una visita de YouTube que jugó, sin duplicar las partidas', async () => {
+	expect(leerAviso('heliara 1 1 1 yt')).toBeNull();
+	expect(leerAviso('pumzaka 1 1 0 yt')).toBeNull();
+	await n.sumar(leerAviso('pumzaka 1 1 2 yt')!);
+	await n.sumar(leerAviso('pumzaka 1 0 1')!);
+	const r = await n.resumen();
+	expect(r.youtube).toBe(1);
+	expect(r.dias.find((d) => d.juego === 'pumzaka')?.partidas).toBe(3);
+});

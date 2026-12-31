@@ -16,6 +16,7 @@ export const TOPE = 15_000;
 const CASILLA = 15_000, CASILLAS = 20;
 
 const TABLAS = [
+	`CREATE TABLE IF NOT EXISTS youtube (dia TEXT PRIMARY KEY, inicios INTEGER NOT NULL) WITHOUT ROWID`,
 	`CREATE TABLE IF NOT EXISTS dias (dia TEXT NOT NULL, juego TEXT NOT NULL, personas INTEGER NOT NULL, partidas INTEGER NOT NULL, avisos INTEGER NOT NULL, PRIMARY KEY (dia, juego)) WITHOUT ROWID`,
 	`CREATE TABLE IF NOT EXISTS ahora (juego TEXT NOT NULL, casilla INTEGER NOT NULL, tanda INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (juego, casilla)) WITHOUT ROWID`,
 	`CREATE TABLE IF NOT EXISTS totales (juego TEXT PRIMARY KEY, partidas INTEGER NOT NULL, desde TEXT NOT NULL) WITHOUT ROWID`
@@ -32,12 +33,16 @@ export interface Aviso {
 	/** El primero de hoy en ese navegador. */
 	persona: boolean;
 	partidas: number;
+	youtube?: boolean;
 }
 /** Revisa lo que llega de afuera: solo entra lo que tiene la forma exacta. */
 export function leerAviso(x: string): Aviso | null {
+	const youtube = x.endsWith(' yt');
+	if (youtube) x = x.slice(0, -3);
 	const p = x.match(/^([a-z]{3,20}) ([01]) ([01]) (\d{1,2})$/);
 	if (!p || +p[4] > 20 || !juegos.some((j) => j.id === p[1]) || (p[3] === '1' && p[2] === '0')) return null;
-	return { juego: p[1], jugando: p[2] === '1', persona: p[3] === '1', partidas: +p[4] };
+	if (youtube && (p[1] !== 'pumzaka' || !+p[4])) return null;
+	return { ...(youtube ? { youtube } : {}), juego: p[1], jugando: p[2] === '1', persona: p[3] === '1', partidas: +p[4] };
 }
 
 export class Numeros {
@@ -73,6 +78,7 @@ export class Numeros {
 		).run();
 		if (!r.meta.changes) return false;
 		const mas = [];
+		if (a.youtube && a.juego === 'pumzaka' && a.partidas) mas.push(await this.q('INSERT INTO youtube (dia, inicios) VALUES (?, 1) ON CONFLICT (dia) DO UPDATE SET inicios = inicios + 1 WHERE inicios < 1000', dia));
 		if (a.jugando)
 			mas.push(
 				await this.q(
@@ -126,6 +132,7 @@ export class Numeros {
 			hoy,
 			juegos: juegos.map(({ id, nombre }) => ({ id, nombre, ahora: ahora.get(id) ?? 0, partidas: totales.get(id)?.partidas ?? 0, desde: totales.get(id)?.desde ?? null })),
 			dias,
+			youtube: (await this.lista<{ inicios: number }>('SELECT inicios FROM youtube WHERE dia = ?', hoy))[0]?.inicios ?? 0,
 			avisos,
 			tope: this.tope
 		};

@@ -25,5 +25,6 @@ export interface Resumen {
 	juegos: { id: string; nombre: string; ahora: number; partidas: number; desde: string | null }[];
 	dias: Dia[];
 	avisos: number;
+	youtube?: number;
 	tope: number;
 }
