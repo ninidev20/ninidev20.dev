@@ -46,9 +46,10 @@ describe('la tienda de monedas', () => {
 		expect(new Set(pases).size).toBe(pases.length);
 	});
 	it('encenderla sin los números de los paquetes no vende nada', async () => {
-		expect(daMonedas({ ...NINARIOS, abierta: true })).toBe(false);
+		const incompleta = { ...NINARIOS, abierta: true, paquetes: NINARIOS.paquetes.map(p => ({ ...p, cobro: {} })) };
+		expect(daMonedas(incompleta)).toBe(false);
 		expect(listo(COBROS, 'constructor', llaves)).toBeNull();
-		const hoy = new Caja(db, () => t);
+		const hoy = new Caja(db, () => t, catalogo, COBROS, incompleta);
 		expect((await hoy.vista(null, 'pumzaka', { TEBEX_AVISOS: 'si' })).abierta).toBe(false);
 		// Ni un probador paga lo que no tiene paquete.
 		await expect(hoy.pagar('ana', undefined, '500', { TEBEX_AVISOS: 'si' }, true)).rejects.toThrow('Todavía no se venden ninarios');
@@ -332,5 +333,39 @@ describe('el pase de batalla', () => {
 		for (const x of ['pinta-21', 'pinta-22']) await db.prepare('INSERT INTO arte VALUES (?, ?, ?)').bind('pumzaka', x, `arte-${x}`).run();
 		await c.recoger('ana', 'pumzaka');
 		expect(await c.arte('ana', 'pumzaka')).toEqual({ 'pinta-21': 'arte-pinta-21' });
+	});
+});
+
+describe('productos de Tebex de Pumzaka', () => {
+	const aviso = (orden: string, baja = false) => c.aviso('tebex', { que: baja ? 'devuelta' : 'pagada', cuenta: 'ana', producto: '7931117', orden, centavos: 499, parte: 1 });
+	beforeEach(() => {
+		const pase = { ...m.pases![0], desde: '2000-01-01', directo: { ...m.pases![0].directo!, abierto: true } };
+		c = new Caja(db, () => t, [{ ...pumzaka, tienda: { ...m, pases: [pase] } }], { tebex: cobros.ensayo });
+	});
+	it('cada paquete acredita una vez la cantidad correcta', async () => {
+		let suma = 0;
+		for (const [producto, n] of [['7931086', 250], ['7931088', 500], ['7931091', 1000], ['7931093', 2500], ['7931097', 5500]] as const) {
+			for (let i = 0; i < 2; i++) await c.aviso('tebex', { que: 'pagada', orden: producto, producto, cuenta: 'ana', centavos: 499 });
+			expect(await c.saldo('ana')).toBe(suma += n);
+		}
+	});
+	it('compra directa sin monedas, reintentos y reembolso de Fundador', async () => {
+		expect(await c.pagar('ana', 'pumzaka', 'pase-1', llaves)).toBe('7931117?cuenta=ana');
+		await aviso('x'); await aviso('x');
+		expect(await c.saldo('ana')).toBe(0);
+		await expect(c.pagar('ana', 'pumzaka', 'pase-1', llaves)).rejects.toThrow('Ya tienes');
+		await c.recoger('ana', 'pumzaka');
+		expect(await mias()).toContain('pinta-21');
+		await aviso('x', true); await aviso('x');
+		expect(await mias()).not.toContain('pinta-21');
+		expect(await mias()).toContain('espray-8');
+		expect(await mias()).not.toContain('pase-1');
+	});
+	it('un aviso invertido no elimina el pase canjeado con ninarios', async () => {
+		await c.aviso('tebex', { que: 'pagada', orden: 'm', producto: '7931088', cuenta: 'ana', centavos: 499 });
+		await c.canjear('ana', 'pumzaka', 'pase-1', 500);
+		await aviso('y', true); await aviso('y');
+		expect(await mias()).toContain('pase-1');
+		expect(await c.saldo('ana')).toBe(0);
 	});
 });

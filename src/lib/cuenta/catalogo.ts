@@ -64,7 +64,7 @@ export const NINARIOS: Moneda = {
 	nombre: ['ninario', 'ninarios'],
 	cobra: 'tebex',
 	abierta: false,
-	paquetes: [ninarios(250, 299, ''), ninarios(500, 499, ''), ninarios(1000, 899, ''), ninarios(2500, 1999, ''), ninarios(5500, 3999, '')]
+	paquetes: [ninarios(250, 299, '7931086'), ninarios(500, 499, '7931088'), ninarios(1000, 899, '7931091'), ninarios(2500, 1999, '7931093'), ninarios(5500, 3999, '7931097')]
 };
 /** Se vende la moneda y todos los paquetes tienen con qué cobrarse. */
 export const daMonedas = (m: Moneda) => m.abierta && m.paquetes.every((p) => p.cobro[m.cobra]?.pago && p.cobro[m.cobra]?.producto);
@@ -86,6 +86,7 @@ export interface Pase {
 	/** Primer día, `2027-02-05`, a medianoche de Panamá. Vacío: apagado. */
 	desde: string;
 	permanente?: boolean;
+	directo?: { paquete: string; abierto: boolean };
 	/** Lo de cada día: primero el premio de quien tiene el pase y después, si hay, el de todo el mundo. */
 	dias: readonly (readonly [Premio, Premio?])[];
 }
@@ -184,6 +185,7 @@ export const catalogo: readonly JuegoDeCuenta[] = [
 					id: 'pase-1',
 					nombre: 'Pumzaka',
 					permanente: true,
+					directo: { paquete: '7931117', abierto: false },
 					precio: 500,
 					desde: '',
 					dias: [

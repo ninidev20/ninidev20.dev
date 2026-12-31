@@ -13,6 +13,8 @@ export const TOPE_MES = 5000;
 
 // `abonos.juego` va vacío en lo que se pagó, porque sirve en cualquier juego, y dice cuál en lo que regaló un pase.
 const TABLAS = [
+	`CREATE TABLE IF NOT EXISTS pases_directos (ref TEXT PRIMARY KEY, cuenta TEXT NOT NULL, juego TEXT NOT NULL, pase TEXT NOT NULL, devuelto INTEGER NOT NULL)`,
+	`CREATE INDEX IF NOT EXISTS pases_directos_cuenta ON pases_directos(cuenta, juego, pase, devuelto)`,
 	`CREATE TABLE IF NOT EXISTS abonos (ref TEXT PRIMARY KEY, cuenta TEXT NOT NULL, juego TEXT NOT NULL, monedas INTEGER NOT NULL, quitadas INTEGER NOT NULL DEFAULT 0, centavos INTEGER NOT NULL, creada INTEGER NOT NULL)`,
 	`CREATE INDEX IF NOT EXISTS abonos_cuenta ON abonos(cuenta)`,
 	`CREATE TABLE IF NOT EXISTS cosas (id INTEGER PRIMARY KEY, cuenta TEXT NOT NULL, juego TEXT NOT NULL, cosa TEXT NOT NULL, precio INTEGER NOT NULL, creada INTEGER NOT NULL, devuelta INTEGER, por TEXT)`,
@@ -57,6 +59,7 @@ export interface VistaPase {
 	desde: number;
 	hasta: number;
 	tiene: boolean;
+	directo?: boolean;
 	/** `p3` es el premio del pase del día 3 y `l3` el libre. */
 	recogidos: string[];
 	/** Lo que se puede recoger ya. */
@@ -121,6 +124,7 @@ export class Caja {
 			this.lista<{ monedas: number; quitadas: number; centavos: number; creada: number }>(`SELECT monedas, quitadas, centavos, creada FROM abonos WHERE cuenta = ? AND NOT ${DE_PASE} ORDER BY creada DESC LIMIT 50`, cuenta)
 		]);
 		v.pase = this.enTurno((m.pases ?? []).map((p) => this.mirarPase(p, cuenta, cosas, refs)));
+		if (v.pase && !v.pase.tiene && v.pase.hoy > 0 && v.pase.hoy <= v.pase.dias.length && m.pases?.find((p) => p.id === v.pase?.id)?.directo?.abierto && listo(this.cobros, 'tebex', llaves)) v.pase.directo = true;
 		// Un premio no se devuelve, y el pase solo antes de recoger el primero.
 		const fijo = (c: Mia) => !c.precio || (v.pase?.id === c.cosa && v.pase.recogidos.some((k) => k[0] === 'p'));
 		const hasta = (c: Mia) => (!fijo(c) && c.creada + DEVOLVER.dias * DIA > t ? c.creada + DEVOLVER.dias * DIA : 0);
@@ -207,6 +211,13 @@ export class Caja {
 	 */
 	async pagar(cuenta: string, id: unknown, paquete: unknown, llaves: object, ensaya = false) {
 		const m = this.moneda, j = id ? this.juegos.find((x) => x.id === this.de(id).juego) : undefined;
+		const pase = j?.tienda?.pases?.find((p) => p.id === paquete);
+		if (j && pase) {
+			const d = pase.directo, va = this.mirarPase(pase, cuenta, [], []), l = listo(this.cobros, 'tebex', llaves);
+			if (!cuenta || !d?.abierto || !d.paquete || !va || !(va.hoy > 0 && va.hoy <= pase.dias.length) || !l) throw new Malo(503, 'Ese pase no está abierto.');
+			if (await this.tiene(cuenta, j.id, pase.id)) throw new Malo(409, 'Ya tienes el pase.');
+			return l.cobro.abrir({ pago: d.paquete, producto: d.paquete, cuenta, vuelta: j.jugar + '?tienda', atras: j.jugar + '?tienda' });
+		}
 		const p = m.paquetes.find((x) => x.id === paquete);
 		if (!p) throw new Malo(404, 'Ese paquete no existe.');
 		const l = listo(this.cobros, m.cobra, llaves), c = p.cobro[m.cobra];
@@ -220,6 +231,26 @@ export class Caja {
 	/** Un aviso ya comprobado. Puede venir repetido, tarde o al revés; cada orden cuenta una sola vez. */
 	async aviso(cobra: Cobrador, a: Aviso): Promise<'nada' | 'listo' | 'sin dueño'> {
 		if (a.que !== 'pagada' && a.que !== 'devuelta') return 'nada';
+		// Un pago directo comparte el derecho de juego con el canje, pero nunca suma ninarios.
+		if (cobra === 'tebex' && a.producto) for (const j of this.juegos) {
+			const pase = j.tienda?.pases?.find((p) => p.directo?.paquete === a.producto);
+			if (!pase) continue;
+			if (!a.cuenta || !a.orden) return 'sin dueño';
+			const ref = cobra + ':' + a.orden, baja = a.que === 'devuelta' && a.parte >= 1;
+			const datos = [a.cuenta, j.id, pase.id] as const;
+			const activo = 'SELECT 1 FROM pases_directos WHERE cuenta = ?1 AND juego = ?2 AND pase = ?3 AND devuelto = 0';
+			// El reembolso total prevalece aunque llegue antes que el pago. No se toca un canje con saldo.
+			await this.db.batch([
+				await this.q(`INSERT INTO pases_directos VALUES (?, ?, ?, ?, ?) ON CONFLICT(ref) DO UPDATE SET devuelto = MAX(devuelto, excluded.devuelto) WHERE cuenta = excluded.cuenta AND juego = excluded.juego AND pase = excluded.pase`, ref, ...datos, Number(baja)),
+				await this.q(`INSERT OR IGNORE INTO cosas (cuenta, juego, cosa, precio, creada, por) SELECT ?1, ?2, ?3, 0, ?4, 'directo' WHERE EXISTS (${activo})`, ...datos, this.ahora()),
+				await this.q(`UPDATE cosas SET devuelta = ?4 WHERE cuenta = ?1 AND juego = ?2 AND cosa = ?3 AND por = 'directo' AND devuelta IS NULL AND NOT EXISTS (${activo})`, ...datos, this.ahora())
+			]);
+			if (baja && !(await this.tiene(...datos))) {
+				await this.quitarPase(a.cuenta, j.id, pase);
+				await this.cuadrar(a.cuenta);
+			}
+			return 'listo';
+		}
 		const p = a.producto && this.moneda.paquetes.find((x) => x.cobro[cobra]?.producto === a.producto);
 		// Los juegos enteros también avisan: no son de aquí.
 		if (!p) return 'nada';
@@ -289,6 +320,6 @@ export class Caja {
 	}
 	/** Se va todo menos el pago, que queda sin dueño: hace falta si después hay un reembolso. */
 	async borrar(cuenta: string) {
-		await this.db.batch([await this.q('DELETE FROM cosas WHERE cuenta = ?', cuenta), await this.q(`DELETE FROM abonos WHERE cuenta = ? AND ${DE_PASE}`, cuenta), await this.q(`UPDATE abonos SET cuenta = '' WHERE cuenta = ?`, cuenta)]);
+		await this.db.batch([await this.q("UPDATE pases_directos SET cuenta = '' WHERE cuenta = ?", cuenta), await this.q('DELETE FROM cosas WHERE cuenta = ?', cuenta), await this.q(`DELETE FROM abonos WHERE cuenta = ? AND ${DE_PASE}`, cuenta), await this.q(`UPDATE abonos SET cuenta = '' WHERE cuenta = ?`, cuenta)]);
 	}
 }
